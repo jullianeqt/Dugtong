@@ -6,7 +6,7 @@ Status key: ✅ done · 🟡 in progress · ⬜ not started (as of 2026-11-24)
 
 ---
 
-### 01 · Project Initialization and Setup 🟡
+### 01 · Project Initialization and Setup ✅
 - ✅ ASP.NET Core MVC project with Individual Accounts (Identity)
 - ✅ LocalDB `DugOngDB`
 - ✅ Git + GitHub repo
