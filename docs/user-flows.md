@@ -1,128 +1,150 @@
-# DUG+ONG — User Flows & User Stories
+# DUG+ONG — User Flows & User Stories (Revision 2)
 
-## 1. End-to-end donation flow
+## 1. End-to-end flow
 
 ```mermaid
 flowchart TD
-    A[Requester registers] --> B[Submits verification]
-    B --> C{Admin reviews}
-    C -- Rejected --> B
-    C -- Approved --> D[Requester posts blood request<br/>Status: Open]
-    D --> E[System finds compatible, available,<br/>non-cooldown donors]
-    E --> F[Donor sees request:<br/>'Your O− blood is compatible with this A+ request']
+    A[Register: name, Gmail, mobile, Metro Manila address,<br/>blood type, government ID, blood type proof] --> B[Verification: Pending]
+    B --> C{Admin reviews documents}
+    C -- Rejected --> R[Re-upload] --> B
+    C -- Approved --> V[Verified account]
+    V --> SW{Switch mode}
+    SW -- Requester mode --> D[Post request + hospital pin<br/>Status: Open]
+    SW -- Donor mode --> L[Share my location<br/>toggle availability]
+    D --> E[System: compatible, available, verified,<br/>not in cooldown, not self → sort by distance]
+    L --> E
+    E --> F[Donor sees: 'Your O− blood is compatible<br/>with this A+ request · 2.4 km away']
     F --> G{Donor decides}
-    G -- Decline --> H[Response: Declined<br/>no contact shared]
-    G -- Accept --> I[Response: Accepted<br/>Request: Matched]
-    I --> J[Requester sees donor's contact]
-    J --> K[Donation happens at hospital / blood bank]
-    K --> L[Requester marks donation Completed]
-    L --> M[DonationHistory saved<br/>Donor cooldown starts: 3 months]
-    M --> N{Units met?}
-    N -- No --> E
-    N -- Yes --> O[Requester marks request Fulfilled]
-    D -. deadline passes .-> P[Status: Expired<br/>hidden from donors]
+    G -- Decline --> H[Declined: nothing shared]
+    G -- Accept --> I[Accepted → Request Matched]
+    I --> J[Requester sees donor's contact + location pin]
+    J --> K[Donation at hospital / blood bank]
+    K --> M[Requester marks Completed]
+    M --> N[DonationHistory saved<br/>Donor cooldown: 3 months]
+    N --> O{Enough units?<br/>'X of Y completed'}
+    O -- No --> E
+    O -- Yes --> P[Requester marks Fulfilled manually]
+    D -. deadline passes .-> Q[Expired on next read]
 ```
 
-## 2. Flows by role
+## 2. Flows
 
-### 2.1 Donor
-1. **Register** → choose *Donor* → log in.
-2. **Create profile** (blood type, city, contact, availability). The app redirects here until a profile exists.
-3. **Dashboard** shows availability toggle, cooldown status, and the top compatible requests.
-4. **Browse** "Where your blood is needed" and filter by city.
-5. **Accept** → confirmation modal: *"Your name and contact number will be shared with this requester only."* → Accepted.
-6. **Decline** → no contact shared.
-7. After the requester marks the donation completed, it appears in **History** and the dashboard shows *"Next eligible: Feb 24, 2027"*.
+### 2.1 Registration & verification
+1. **Register** with full name (as on ID), Gmail, mobile, address line, **city (Metro Manila dropdown)**, blood type, **government ID upload**, **proof type + upload**, password, and a privacy-notice checkbox.
+2. The user is signed in with a **"Pending verification"** banner. Donor/requester actions are disabled.
+3. **Admin** opens the queue, views the ID and proof, checks that the name and blood type match, and approves or rejects with remarks.
+4. **Rejected:** the user sees the remarks, clicks **Re-upload**, and goes back to Pending.
+5. **Approved:** the banner disappears and everything unlocks.
 
-### 2.2 Requester
-1. **Register** → choose *Requester* → log in.
-2. Dashboard shows **"Not verified yet"** → **Submit verification** with a short note (relation to patient, hospital).
-3. Wait for an admin. The dashboard shows Pending / Approved / Rejected + remarks.
-4. Once approved: **Post request** (initials, blood type, hospital, city, units, urgency, deadline).
-5. **Request details** show compatible donors (no contact) and accepted donors (**with contact**).
-6. Contact donors outside the app and coordinate at the hospital.
-7. **Mark completed** per donor, with the donation date.
-8. **Mark fulfilled** when enough units are in.
+### 2.2 Switching modes
+- The navbar shows "🩸 Donor mode | Switch to Requester" (or the reverse). One click saves `ActiveMode` and redirects to that dashboard.
+- A user in donor cooldown can still switch to Requester mode and post. **Requests have no limit.**
 
-### 2.3 Admin
-1. Log in with the seeded admin account.
-2. **Verifications** → approve, or reject with remarks.
-3. **Requests** → remove spam/invalid.
-4. **Users** → lock/unlock abusive accounts.
-5. **Dashboard** → stats.
+### 2.3 Donor mode
+1. Dashboard shows availability, location status ("Location shared 2 hours ago" or "Using Pasig (approx.)"), cooldown, and the nearest requests.
+2. **Share my location** → the browser asks for permission → saved (must be in Metro Manila).
+3. Browse requests, **nearest first** (optional max distance). Each card shows the blood type, hospital, distance, urgency, and deadline. The hospital pin can be viewed on a map.
+4. **Accept** → confirmation: *"Your name, mobile number and shared location will be visible to this requester only."*
+5. After completion: added to history and the next eligible date is shown.
+
+### 2.4 Requester mode
+1. **Post request:** initials, blood type, hospital, city, **drop a pin on the hospital** (or "use my current location"), units, urgency, deadline.
+2. **Details:** "1 of 2 units completed". Compatible donors nearest first (blood type, city, ≈ distance, no contact). Accepted donors with **mobile number + map pin**.
+3. **Mark completed** per donor. **Mark fulfilled** when done (manual).
+
+### 2.5 Admin
+Verification queue → review page (documents side by side) → approve/reject · Users (filter, lock) · Requests (remove) · Stats.
 
 ## 3. User stories
 
-Format: *As a … I want … so that …* — with acceptance criteria (AC).
-
-### Donor
+### Account
 | ID | Story | AC |
 |---|---|---|
-| US-D1 | As a donor, I want to register my blood type and city so the app can match me. | Profile saved. Blood type shows as `O−` etc. |
-| US-D2 | As a donor, I want to turn my availability off when I can't donate. | Toggle takes 1 click. I disappear from requester match lists right away. |
-| US-D3 | As a donor, I want to see only requests my blood can help. | Only compatible, open, non-expired requests from verified requesters are shown. |
-| US-D4 | As a donor, I want to know *why* a request matches me. | Each card shows the explanation sentence. |
-| US-D5 | As a donor, I want my number hidden until I agree. | Requesters cannot see my number before I accept, even by editing URLs. |
-| US-D6 | As a donor, I want to see when I can donate again. | Dashboard shows last donation date + next eligible date. |
-| US-D7 | As a donor, I want a record of my donations. | History lists date, hospital, and blood type requested. |
+| US-1 | As a new user, I want to register once with my details and documents. | One form. Gmail, mobile, and Metro Manila city are validated. Two uploads ≤ 5 MB (JPG/PNG/PDF). |
+| US-2 | As a user, I want to know my verification status. | Banner + `/Verification` page with remarks. |
+| US-3 | As a rejected user, I want to re-upload. | New Pending submission. Old one kept for the audit trail. |
+| US-4 | As a user, I want to switch between donating and requesting without a second account. | 1-click switch. Dashboards change. No re-login. |
 
-### Requester
+### Donor mode
 | ID | Story | AC |
 |---|---|---|
-| US-R1 | As a requester, I want to get verified so I can post. | Submit form exists. Status is visible. Posting is blocked until Approved. |
-| US-R2 | As a requester, I want to post a request quickly. | Form has 7 fields, validates, and defaults urgency to Normal. |
-| US-R3 | As a requester, I want to see compatible donors for my request. | Sorted exact → same city. No contact shown. |
-| US-R4 | As a requester, I want contact info of donors who accepted. | Shown only on my own request's details page. |
-| US-R5 | As a requester, I want to record completed donations. | Creates history. Donor goes into cooldown. |
-| US-R6 | As a requester, I want to close my request when it's fulfilled. | Status Fulfilled. Hidden from donors. |
-| US-R7 | As a requester, I want to see who donated for my past requests. | Received-donations list. |
+| US-D1 | As a donor, I want to share my location so I see the nearest requests first. | Button → browser permission → saved. Rejected outside Metro Manila. Can clear it. |
+| US-D2 | As a donor, I want to turn availability off. | 1 click. I disappear from requester lists right away. |
+| US-D3 | As a donor, I want to see only requests my blood can help, closest first. | Compatible, open, verified requesters only, not mine, sorted by km. |
+| US-D4 | As a donor, I want to know why and how far. | "Your O− … · 2.4 km away". |
+| US-D5 | As a donor, I want my number and location hidden until I agree. | Not in any pre-accept response, including the page source. |
+| US-D6 | As a donor, I want to see when I can donate again. | Next eligible date = last completed donation + 3 months. |
+
+### Requester mode
+| ID | Story | AC |
+|---|---|---|
+| US-R1 | As a requester, I want to pin the hospital so nearby donors see it first. | Map pin or GPS. Falls back to the city centroid with an "approx." label. |
+| US-R2 | As a requester, I want to post as often as I need. | No posting limit or cooldown. |
+| US-R3 | As a requester, I want nearby compatible donors. | Sorted by distance. Shows ≈ km + city. No contact. |
+| US-R4 | As a requester, I want accepted donors' number and location. | Only on my own request details page. |
+| US-R5 | As a requester, I want to track units. | "X of Y units completed". Fulfilled is manual. |
 
 ### Admin
 | ID | Story | AC |
 |---|---|---|
-| US-A1 | As an admin, I want to approve or reject requesters. | Pending list. Approve/Reject with remarks. Reviewer and date saved. |
-| US-A2 | As an admin, I want to remove fake requests. | Removed requests disappear from all match lists. |
-| US-A3 | As an admin, I want system stats. | Donors by type, request counts by status, completed donations. |
-| US-A4 | As an admin, I want to lock abusive users. | Locked users cannot log in. |
+| US-A1 | As an admin, I want to review IDs and blood type proofs. | Inline viewer. Approve/reject with remarks. Reviewer and date saved. |
+| US-A2 | As an admin, I want to remove fake requests. | → Removed. Gone from all lists. |
+| US-A3 | As an admin, I want stats by blood type and city. | Dashboard counts. |
 
-## 4. Screen wireframes (low-fi)
+## 4. Wireframes (low-fi)
+
+### Registration
+```
+┌──────────────────────── Create your DUG+ONG account ─────────────────────┐
+│ Full name (as on your ID) [_______________________]                       │
+│ Gmail                     [__________@gmail.com___]                       │
+│ Mobile number             [09_________]                                   │
+│ House no., street, brgy   [_______________________]                       │
+│ City (Metro Manila)       [ Pasig                ▾]                       │
+│ Blood type                [ O−                   ▾]                       │
+│ Government ID             [Choose file…] JPG/PNG/PDF ≤ 5 MB               │
+│ Blood type proof          ( ) Blood donor card ( ) Medical certificate    │
+│                           ( ) Blood type certification  [Choose file…]    │
+│ Password / Confirm        [********] [********]                           │
+│ [✓] I agree to the privacy notice                                         │
+│                                         [ Submit for verification ]       │
+└──────────────────────────────────────────────────────────────────────────┘
+```
 
 ### Donor dashboard
 ```
-┌──────────────────────────────────────────────────────────────┐
-│ DUG+ONG                     Dashboard  Requests  History  ▾  │
-├──────────────────────────────────────────────────────────────┤
-│ Hi, Paolo                         [ O− ]  Quezon City        │
-│ Available to donate  [■■■ ON ]    Next eligible: Now ✔       │
-├──────────────────────────────────────────────────────────────┤
-│ WHERE YOUR BLOOD IS NEEDED                         See all → │
-│ ┌──────────────────────────────────────────────────────────┐ │
-│ │ [A+] CRITICAL  📍 Same city   St. Luke's QC  · 2 units   │ │
-│ │ Your O− blood is compatible with this A+ request.        │ │
-│ │ Deadline: Nov 27, 5:00 PM          [Decline] [Accept]    │ │
-│ └──────────────────────────────────────────────────────────┘ │
-├──────────────────────────────────────────────────────────────┤
-│ MY RESPONSES   Accepted · St. Luke's QC · A+ · Nov 24        │
-│ HISTORY        Aug 12, 2026 · PGH · B+                        │
-├──────────────────────────────────────────────────────────────┤
-│ For coordination only. Always confirm with the hospital or   │
-│ blood bank.                                                  │
-└──────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│ DUG+ONG   🩸 Donor mode  [Switch to Requester]   Dashboard  History ▾ │
+├──────────────────────────────────────────────────────────────────────┤
+│ ✔ Verified    [ O− ]  Pasig                                           │
+│ Available [■■ ON]   📍 Location shared 2h ago [Update] [Clear]        │
+│ Next eligible: Now ✔                                                  │
+├──────────────────────────────────────────────────────────────────────┤
+│ NEAREST REQUESTS FOR YOUR BLOOD               Max distance [Any ▾]    │
+│ ┌──────────────────────────────────────────────────────────────────┐ │
+│ │ 1.8 km  [A+] CRITICAL  The Medical City · Pasig · 2 units          │ │
+│ │ Your O− blood is compatible with this A+ request.                  │ │
+│ │ Deadline Nov 27, 5:00 PM   [View map] [Decline] [Accept]           │ │
+│ └──────────────────────────────────────────────────────────────────┘ │
+│ ┌──────────────────────────────────────────────────────────────────┐ │
+│ │ 11 km   [O−] HIGH  Manila hospital · 1 unit                        │ │
+│ └──────────────────────────────────────────────────────────────────┘ │
+├──────────────────────────────────────────────────────────────────────┤
+│ For coordination only. Always confirm with the hospital or blood bank.│
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
-### Requester — request details
+### Requester: request details
 ```
-┌──────────────────────────────────────────────────────────────┐
-│ Request #12   [A+]  CRITICAL   Status: MATCHED               │
-│ Patient: J.D.C. · St. Luke's QC · Quezon City                │
-│ Units: 1 of 2 completed · Deadline Nov 27, 5:00 PM           │
-│                                  [Mark Fulfilled] [Cancel]   │
-├──────────────────────────────────────────────────────────────┤
-│ ACCEPTED DONORS                                              │
-│ Paolo R.  O−  Quezon City  0917 xxx xxxx  [Mark Completed]   │
-├──────────────────────────────────────────────────────────────┤
-│ COMPATIBLE AVAILABLE DONORS (contact hidden until they accept)│
-│ A+  · exact match · 📍 same city                              │
-│ O+  · compatible  · Manila                                    │
-└──────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│ Request #12 [A+] CRITICAL  MATCHED     1 of 2 units completed          │
+│ J.D.C. · The Medical City · Pasig     [Mark Fulfilled] [Cancel]        │
+│ ┌──────────────── map ────────────────┐                                │
+│ │  🏥 hospital pin   🧍 accepted donor │                                │
+│ └──────────────────────────────────────┘                               │
+│ ACCEPTED DONORS                                                        │
+│ Paolo R.  O−  1.8 km  0917 xxx xxxx   [Mark Completed] [Cancel]        │
+│ COMPATIBLE DONORS NEARBY (contact hidden until they accept)            │
+│ ≈ 2.5 km · Pasig · A+ exact    ≈ 4 km · Mandaluyong · O+              │
+└──────────────────────────────────────────────────────────────────────┘
 ```

@@ -1,6 +1,6 @@
 # Blood Type Compatibility & Matching
 
-This document is the reference for **Milestone 06**. The table below is the **single source of truth**. It is implemented once, in `Services/BloodCompatibilityService.cs`. Never hard-code compatibility in controllers or views.
+This document is the reference for **Milestone 07**. The table below is the **single source of truth**. It is implemented once, in `Services/BloodCompatibilityService.cs`. Never hard-code compatibility in controllers or views.
 
 > ⚠️ Compatibility shown by DUG+ONG is for **coordination only**. It is **not** a substitute for hospital or blood bank screening and crossmatching.
 
@@ -139,7 +139,7 @@ Examples:
 
 ## 5. Matching rules
 
-A donor is a **match** for a request only when **all five** are true:
+A donor is a **match** for a request only when **all six** are true:
 
 | # | Rule | Source |
 |---|---|---|
@@ -147,61 +147,79 @@ A donor is a **match** for a request only when **all five** are true:
 | 2 | `donor.IsAvailable == true` | `DonorProfile` |
 | 3 | Not in cooldown | `DonationCooldownService` |
 | 4 | `request.Status` is `Open` or `Matched`, **and** `request.Deadline > now` | `BloodRequest` |
-| 5 | The requester has an **Approved** verification | `RequesterVerification` |
+| 5 | **Both** the donor and the requester have a latest `AccountVerification` that is **Approved** | `AccountVerificationService` |
+| 6 | `donor.UserId != request.RequesterId` (no self-matching) | — |
 
-**Location is not a compatibility rule.** City is used to **sort** (same city first) and as an optional **filter**.
+**Location is not a compatibility rule.** It decides the **order**: closest first. See [`location-and-distance.md`](location-and-distance.md).
 
 ### Sort order
-1. Exact blood type match first (`donor.BloodType == request.BloodType`)
-2. Same city first (case-insensitive, trimmed)
+1. **Distance**, nearest first (Haversine km. Uses the city centroid if no location was shared.)
+2. Exact blood type match first (`donor.BloodType == request.BloodType`)
 3. Urgency: Critical → High → Normal
 4. Nearest deadline first
 
 ### Explanation text
-Every match card shows **why** it matched:
+Every match card shows **why** it matched and **how far** it is:
 
 | Case | Text |
 |---|---|
-| Exact | "Your **A+** blood is an exact match for this **A+** request." |
-| Compatible | "Your **O−** blood is compatible with this **A+** request." |
-| Requester view | "**O−** donor, compatible with your **A+** request." |
-| Same city | Add the badge "📍 Same city" |
+| Exact | "Your **A+** blood is an exact match for this **A+** request · 1.2 km away." |
+| Compatible | "Your **O−** blood is compatible with this **A+** request · 2.4 km away." |
+| Approximate | "… · ≈ 3 km away (approx.)" |
+| Requester view (before accept) | "**O−** donor, compatible with your **A+** request · ≈ 2.5 km · Pasig" |
 
 ### Service
 
 ```csharp
 public interface IDonorMatchingService
 {
-    // Donor side: "where your blood is needed"
+    // Donor side: "where your blood is needed", nearest first. Excludes the donor's own requests.
     Task<IReadOnlyList<MatchResultViewModel>> GetCompatibleRequestsForDonorAsync(
-        int donorProfileId, string? cityFilter = null);
+        string userId, double? maxKm = null);
 
-    // Requester side: compatible available donors for one request (no contact info)
+    // Requester side: compatible available donors for one request, nearest first.
+    // No contact, no coordinates. Distance rounded to 0.5 km.
     Task<IReadOnlyList<MatchResultViewModel>> GetCompatibleDonorsForRequestAsync(
-        int bloodRequestId, string? cityFilter = null);
+        int bloodRequestId, double? maxKm = null);
 }
 ```
 
-### Query strategy (keep it in SQL)
+### Query strategy (filter in SQL, sort by distance in memory)
 
 ```csharp
 var allowedDonorTypes = _compat.CanReceiveFrom(request.BloodType);   // e.g. A+ → [O−, O+, A−, A+]
 var today = _time.GetLocalNow().Date;
 
-var donors = await _db.DonorProfiles
+var candidates = await _db.DonorProfiles
     .Where(d => d.IsAvailable && allowedDonorTypes.Contains(d.BloodType))
+    .Where(d => d.UserId != request.RequesterId)
+    // verified = latest verification is Approved
+    .Where(d => _db.AccountVerifications
+        .Where(v => v.UserId == d.UserId)
+        .OrderByDescending(v => v.SubmittedAt)
+        .Select(v => v.Status)
+        .FirstOrDefault() == VerificationStatus.Approved)
     // in cooldown while today < DonationDate + 3 months (EF translates AddMonths to DATEADD(month, ...))
     .Where(d => !d.DonationHistories.Any(h => h.DonationDate.AddMonths(3) > today))
-    .Select(d => new { d.DonorProfileId, d.BloodType, d.City, d.User.FullName })
+    .Select(d => new { d.DonorProfileId, d.BloodType, d.User.FullName, d.User.City,
+                       d.User.Latitude, d.User.Longitude })   // coords used server-side only
     .ToListAsync();
-// then sort in memory with the rules above and map to MatchResultViewModel
+
+var requestPoint = new GeoPoint((double)request.Latitude, (double)request.Longitude, request.IsLocationApproximate);
+var results = candidates
+    .Select(c => new { c, km = _distance.Kilometers(_distance.Resolve(c.Latitude, c.Longitude, c.City), requestPoint) })
+    .Where(x => maxKm is null || x.km <= maxKm)
+    .OrderBy(x => x.km)
+    .ThenByDescending(x => x.c.BloodType == request.BloodType)
+    .Select(x => /* map to MatchResultViewModel, round km to 0.5, drop coords */)
+    .ToList();
 ```
 
 > ⚠️ Do **not** rewrite this as `DonationDate > today.AddMonths(-3)`. The two forms disagree at month ends because `AddMonths` clamps to the last day of the month. Example: donation on Aug 31, today Nov 30. Aug 31 + 3 months = Nov 30, so the donor is eligible. But Nov 30 − 3 months = Aug 30, and Aug 31 > Aug 30, so the rewritten form says "in cooldown". Always add months to the **donation date**, the same way `DonationCooldownService` does, so the query and the dashboard agree.
 
 ---
 
-## 6. Unit tests (Milestone 06)
+## 6. Unit tests (Milestone 07)
 
 | Test | Expectation |
 |---|---|
@@ -213,5 +231,6 @@ var donors = await _db.DonorProfiles
 | Cooldown: no history | Eligible |
 | Cooldown: exactly 3 months | Eligible |
 | Cooldown: 3 months minus 1 day | In cooldown |
-| Matching excludes unavailable / cooldown / expired / unverified | Not returned |
-| Matching sort | Exact → same city → urgency → deadline |
+| Matching excludes unavailable / cooldown / expired / unverified donor / unverified requester / own request | Not returned |
+| Matching sort | Distance → exact → urgency → deadline |
+| Requester-side results | No contact number or coordinates. Distance rounded to 0.5 km. |
