@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# DUG+ONG verification uploads (government IDs, blood type proofs) — never commit
+App_Data/uploads/
