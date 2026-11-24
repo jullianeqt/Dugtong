@@ -4,14 +4,16 @@ Start with [`/AGENTS.md`](../AGENTS.md), the source of truth. These docs expand 
 
 | Doc | What's inside | Read when |
 |---|---|---|
+| [decisions.md](decisions.md) | Answered product questions + defaults (Revision 2) | Before changing behavior |
 | [idea.md](idea.md) | Problem, concept, what makes it different, what it is NOT | Pitching / onboarding |
 | [prd.md](prd.md) | Goals, roles, numbered requirements, business rules, NFRs, acceptance script, open questions | Planning a feature |
 | [system-design.md](system-design.md) | Architecture, components, services, DI, state machines, sequence diagrams, design decisions | Writing code |
 | [database-design.md](database-design.md) | ERD, tables, enums, indexes, delete behavior, `OnModelCreating`, migrations, seed data | Milestone 02 |
-| [blood-compatibility.md](blood-compatibility.md) | Compatibility table + matrix, service code, cooldown, matching rules, sorting, tests | Milestone 06 |
+| [blood-compatibility.md](blood-compatibility.md) | Compatibility table + matrix, service code, cooldown, matching rules, sorting, tests | Milestone 07 |
+| [location-and-distance.md](location-and-distance.md) | Geolocation, maps, Haversine, Metro Manila cities and bounds, location privacy | Milestones 05–07 |
 | [routes-and-pages.md](routes-and-pages.md) | Every route by role, ViewModels, view folder layout | Building controllers/views |
 | [user-flows.md](user-flows.md) | End-to-end flow, per-role flows, user stories, wireframes | UI work |
-| [security-and-privacy.md](security-and-privacy.md) | Data inventory, authorization matrix, contact disclosure, OWASP checklist | Any action touching another user's data |
+| [security-and-privacy.md](security-and-privacy.md) | Data inventory, authorization matrix, contact/location disclosure, upload security, RA 10173 | Any action touching another user's data |
 | [testing-plan.md](testing-plan.md) | Unit, integration, and manual test cases | Before every PR / demo |
 | [setup-guide.md](setup-guide.md) | Install, DB, secrets, run, troubleshooting | First day |
 | [roadmap.md](roadmap.md) | Milestones 01–11 with issues and "done when" | Sprint planning |

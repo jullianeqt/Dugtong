@@ -1,6 +1,6 @@
-# DUG+ONG — Security & Privacy
+# DUG+ONG — Security & Privacy (Revision 2)
 
-DUG+ONG handles personal contact details and health-adjacent data (blood types, hospital locations). Treat it with care, even as a school project.
+Revision 2 adds **government IDs**, **blood type documents**, and **location**. These are the most sensitive data in the app. Treat them carefully, even in a class project.
 
 ---
 
@@ -8,84 +8,112 @@ DUG+ONG handles personal contact details and health-adjacent data (blood types, 
 
 | Data | Sensitivity | Who can see it |
 |---|---|---|
-| Email, password hash | High | Owner. Admin sees email only. Hash is never shown. |
-| Full name | Medium | Owner, Admin. Requesters see the donor's **first name + last initial** before accept and the full name after accept. |
-| Donor contact number | **High** | Owner, Admin, and the **requester of a request the donor has Accepted** |
-| Donor blood type, city | Medium | Owner, Admin, requesters (as match info) |
-| Patient initials | Medium | Request owner, matched donors, Admin |
-| Hospital, city, urgency | Low | Compatible donors, owner, Admin |
-| Donation history | Medium | Owner donor, the requester of the related request, Admin |
-| Verification remarks | Medium | Requester (own), Admin |
+| Password hash | High | Nobody (Identity) |
+| **Government ID file** | **Very high** | Owner, Admin |
+| **Blood type proof file** (may include medical info) | **Very high** | Owner, Admin |
+| Email (Gmail), address line | High | Owner, Admin |
+| Mobile number | High | Owner, Admin, requester of a request the donor **accepted** |
+| **Donor shared location (lat/lng)** | High | Owner, Admin, requester of a request the donor **accepted** |
+| Donor city, blood type, rounded distance | Medium | Requesters viewing compatible donors |
+| Full name | Medium | Owner, Admin. Requesters see first name + last initial before accept and the full name after. |
+| Hospital name + pin | Low | Compatible verified donors |
+| Patient initials | Medium | Request owner, donors viewing the request, Admin |
+| Donation history | Medium | Donor, requester of the related request, Admin |
 
-**Never collected:** full patient name, diagnosis, medical records, IDs, certificates, photos.
+**Never collected:** full patient name, diagnosis, medical records beyond the blood type proof, continuous location tracking.
 
 ## 2. Authorization matrix
 
-| Action | Donor | Requester | Admin | Server check |
-|---|:-:|:-:|:-:|---|
-| Edit donor profile | own | — | — | `DonorProfile.UserId == me` |
-| See compatible requests | ✔ | — | ✔ | role |
-| Accept/decline request | ✔ | — | — | role + eligibility re-check |
-| Create request | — | verified | — | `IsVerifiedAsync(me)` |
-| Edit/cancel request | — | own | — | `RequesterId == me` |
-| View request details + donor contact | — | own | ✔ | `RequesterId == me` **and** response Accepted/Completed |
-| Mark completed | — | own | ✔ | `request.RequesterId == me` or Admin |
-| Mark fulfilled | — | own | ✔ | same |
-| Approve/reject requester | — | — | ✔ | role |
-| Remove request, lock user | — | — | ✔ | role |
+| Action | Unverified user | Verified user | Request owner | Admin |
+|---|:-:|:-:|:-:|:-:|
+| Switch mode, edit own profile, view own status/docs | ✔ | ✔ | ✔ | — |
+| Share/clear own location, toggle availability | ✔ | ✔ | ✔ | — |
+| See compatible requests | — | ✔ | (not own) | ✔ |
+| Accept/decline | — | ✔ (not own request) | — | — |
+| Create request | — | ✔ | — | — |
+| Edit/cancel request | — | — | ✔ | — |
+| See donor contact + pin | — | — | ✔ (accepted donors only) | ✔ |
+| Mark completed / fulfilled | — | — | ✔ | ✔ |
+| View anyone's documents | — | — | — | ✔ |
+| Approve/reject, lock users, remove requests | — | — | — | ✔ |
 
 Rules:
-1. **Every** controller has `[Authorize]` or `[Authorize(Roles=...)]`. Only `HomeController` and Identity's login/register pages allow anonymous access.
-2. Ownership is checked **in the service query** (`.Where(r => r.RequesterId == userId)`), never only in the view.
-3. If a resource isn't yours, return **`NotFound()`**, not `Forbid()`, so other IDs can't be discovered.
-4. Never trust IDs from the form for "who am I". Always use `User.FindFirstValue(ClaimTypes.NameIdentifier)` / `UserManager.GetUserId(User)`.
-5. Never bind EF entities to forms (prevents over-posting `Status`, `RequesterId`, `IsVerified`…). Use ViewModels only.
+1. Every controller has `[Authorize]` except `HomeController`, Login, and Register.
+2. Writes use the **`VerifiedAccount`** policy **and** a service re-check.
+3. Ownership lives in the **query**: `.Where(r => r.RequesterId == userId)`.
+4. For resources that aren't yours, return **`NotFound()`**.
+5. The current user always comes from `UserManager.GetUserId(User)`, never from form fields.
+6. ViewModels only. Never bind entities (so `Status`, `ActiveMode` tricks, `RequesterId`, and `IsVerified` can't be over-posted).
+7. **Mode is not a permission.** Never write `if (user.ActiveMode == Requester) allow…`.
 
-## 3. Contact disclosure rule (Business Rule #6)
+## 3. Contact & location disclosure
 
 ```csharp
-// BloodRequestService.GetDetailsForRequesterAsync
+// BloodRequestService.GetDetailsForOwnerAsync
 var request = await _db.BloodRequests
     .Where(r => r.BloodRequestId == id && (isAdmin || r.RequesterId == userId))
     .SingleOrDefaultAsync();
-if (request is null) return null;                     // → 404
+if (request is null) return null;                                    // → 404
 
 var accepted = await _db.DonationResponses
     .Where(x => x.BloodRequestId == id &&
-               (x.ResponseStatus == ResponseStatus.Accepted ||
-                x.ResponseStatus == ResponseStatus.Completed))
+               (x.ResponseStatus == ResponseStatus.Accepted || x.ResponseStatus == ResponseStatus.Completed))
     .Select(x => new AcceptedDonorViewModel {
-        ResponseId    = x.DonationResponseId,
-        FullName      = x.DonorProfile.User.FullName,
-        ContactNumber = x.DonorProfile.ContactNumber,   // only here
+        FullName    = x.DonorProfile.User.FullName,
+        PhoneNumber = x.DonorProfile.User.PhoneNumber!,               // only here
+        Latitude    = x.DonorProfile.User.Latitude,                   // only here
+        Longitude   = x.DonorProfile.User.Longitude,
         // ...
     }).ToListAsync();
 ```
 
-- The compatible-donor list (before accept) **never selects** `ContactNumber`. A projection without the column is safer than hiding it in the view.
-- If a donor **cancels**, their contact is no longer shown.
-- Test: requester B requests `/BloodRequest/Details/{A's id}` → 404.
+- The compatible-donor list (before accept) **never selects** phone or coordinates into the ViewModel. Distance is computed on the server and **rounded to 0.5 km**, so an exact position can't be triangulated from repeated views.
+- After a **Cancel**, the donor's contact and pin disappear again.
+- After a **Completed** donation, they stay visible to that requester in history (needed for follow-up). Remove the coordinates from history views if the team prefers.
 
-## 4. OWASP basics checklist
+## 4. File upload security
 
 | Risk | Mitigation |
 |---|---|
-| Broken access control | §2 matrix, ownership in queries, tests for cross-user access |
-| CSRF | `[ValidateAntiForgeryToken]` on all POSTs (or the global `AutoValidateAntiforgeryTokenAttribute`). Forms use the `<form asp-…>` tag helper. |
-| XSS | Razor encodes by default. Never use `Html.Raw` on user input. |
-| SQL injection | EF Core LINQ only. No string-concatenated SQL. If raw SQL is needed, use `FromSqlInterpolated`. |
-| Over-posting | ViewModels. Status fields set only by services. |
-| Weak passwords | Identity defaults (6+ chars, digit, upper, lower, non-alphanumeric) |
-| Brute force | Identity lockout: `lockoutOnFailure: true` in Login |
-| Secrets in repo | Seed passwords in **User Secrets**. `appsettings.json` has only the LocalDB connection string (no password). |
-| Transport | `UseHttpsRedirection`, `UseHsts` in production |
-| Error leakage | Developer exception page in development only |
+| Malicious file types | Allow-list `.jpg .jpeg .png .pdf`, **and** check magic bytes (`FF D8 FF`, `89 50 4E 47`, `25 50 44 46`). Reject everything else. |
+| Huge uploads | 5 MB per file (`MaxFileBytes`), plus the request body limit in `FormOptions` |
+| Path traversal | Never use the uploaded file name in a path. Save as `{Guid}.{ext}`. Keep `OriginalFileName` for display only. |
+| Direct access | Stored in `App_Data/uploads` (**not** `wwwroot`). Served only by `/Verification/Document/{id}` (owner) and `/Admin/Document/{id}` (admin), with `PhysicalFile` and `X-Content-Type-Options: nosniff`. |
+| Script in PDFs/images | Display inline in an `<iframe sandbox>` / `<img>`. Never with `Html.Raw`. |
+| Leaking into Git | Add `App_Data/uploads/` to `.gitignore`. Seeds generate "SAMPLE — NOT REAL" images at runtime. |
+| Orphan files | Registration saves files first, then the DB in a transaction. If the DB step fails, delete the files. |
 
-## 5. Privacy principles
+## 5. Location security
 
-1. **Data minimization.** Patient initials only. No medical data.
-2. **Consent before disclosure.** Contact is shared only on Accept.
-3. **Purpose limitation.** Contact numbers are used only to coordinate the specific request.
-4. **Fake seed data.** `.test` emails, `0900 000 00xx` numbers, no real names. This rule applies to screenshots in docs and presentations too.
-5. **Disclaimer** on every relevant page: **"For coordination only. Always confirm with the hospital or blood bank."**
-6. If ever deployed for real users, it would need to comply with the **Philippine Data Privacy Act of 2012 (RA 10173)**: a privacy notice, consent capture, and a way for users to request deletion of their data. This is out of scope for the class build, but the Privacy page should say so.
+| Rule | How |
+|---|---|
+| Consent | Only on a button click (`getCurrentPosition`). No `watchPosition`, no background tracking. |
+| Validation | Server checks the Metro Manila bounds and the lat/lng ranges. |
+| Precision | Stored to 5 decimals. Pre-accept lists show only distance rounded to 0.5 km + city. |
+| Right to remove | "Clear location" sets lat/lng to null. |
+| Transport | Geolocation requires HTTPS (already enabled). |
+| Map tiles | Requested by the browser from OpenStreetMap. Only the map area is sent, never user IDs. |
+
+## 6. OWASP basics
+
+| Risk | Mitigation |
+|---|---|
+| Broken access control | Matrix §2, ownership in queries, 404 for others, integration tests |
+| CSRF | Global `AutoValidateAntiforgeryTokenAttribute`. JS location posts go through a form with the token. |
+| XSS | Razor encoding. No `Html.Raw` on user input. |
+| SQL injection | EF LINQ only |
+| Brute force | Identity lockout (5 attempts) |
+| Secrets | User Secrets for the seed admin password |
+| Error leakage | Developer page in Development only |
+
+## 7. Privacy (Philippine Data Privacy Act, RA 10173)
+
+Collecting government IDs means the app processes **sensitive personal information** under RA 10173. For the class build:
+
+1. **Privacy notice** on `/Home/Privacy` and a **required consent checkbox** on Register. It explains what is collected (ID, blood type proof, contact, location), why (verification and matching), who sees it (admins; requesters only after you accept), and how to request deletion.
+2. **Data minimization.** Patient initials only. Location only when the user shares it. No extra ID fields typed into the DB (the ID stays an image).
+3. **Purpose limitation.** IDs are used only for verification. Contact and location only for the accepted request.
+4. **Retention.** Default: keep documents while the account exists and delete them when it's deleted (PRD Q7).
+5. **Fake data only** in the repo, screenshots, and demos.
+
+A real public launch would also need a Data Protection Officer, encryption at rest for documents, a breach response plan, and possibly registration with the National Privacy Commission (check the NPC's current rules). These are out of scope here but worth mentioning in the presentation.
