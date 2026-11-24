@@ -23,4 +23,14 @@ public class ApplicationUser : IdentityUser
     public DateTime? LocationUpdatedAt { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public DonorProfile? DonorProfile { get; set; }
+
+    /// <summary>Verification submissions made by this user.</summary>
+    public ICollection<AccountVerification> VerificationsSubmitted { get; set; } = [];
+
+    /// <summary>Verification submissions reviewed by this user (Admin).</summary>
+    public ICollection<AccountVerification> VerificationsReviewed { get; set; } = [];
+
+    // BloodRequests navigation is added with BloodRequest in #11.
 }
