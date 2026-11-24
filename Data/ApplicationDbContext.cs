@@ -6,5 +6,8 @@ namespace Dugtong.Data
 {
     public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<ApplicationUser>(options)
     {
+        public DbSet<DonorProfile> DonorProfiles => Set<DonorProfile>();
+        public DbSet<AccountVerification> AccountVerifications => Set<AccountVerification>();
+        public DbSet<VerificationDocument> VerificationDocuments => Set<VerificationDocument>();
     }
 }
