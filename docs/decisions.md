@@ -1,0 +1,43 @@
+# DUG+ONG — Decision Log
+
+Product decisions answered by the team. When a decision changes, add a new entry. Don't rewrite old ones.
+
+---
+
+## 2026-11-24 — Open questions answered (Revision 2)
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 | Can one account be both Donor and Requester? | **Yes.** One account with a **switch button** between Donor mode and Requester mode. The **donor side** has a 3-month cooldown that starts only when a donation is **completed**. The **requester side** has **no limit**. A user can request at any time. |
+| Q2 | What does a requester submit for verification? | Nothing extra as a requester. **Every account** is verified once at registration. Required: **name, Gmail, mobile number, address (Metro Manila only), government ID, and blood type proof** (blood donor card, medical certificate, or blood type certification). An admin reviews and approves or rejects. |
+| Q3 | Should requests auto-become Fulfilled? | **No.** The requester marks it manually. The UI shows "X of Y units completed". |
+| Q4 | How is expiry applied? | **On read** in queries, plus a status update when the request is loaded. No background service in MVP. |
+| Q5 | Is the cooldown the same for all donation types? | **Yes.** 3 calendar months for all types in MVP. |
+| Q6 | (New) Location | Donors and requesters **share location**. Matches are sorted **by distance, closest first**. |
+
+## Defaults chosen to implement the answers
+
+These follow from the answers above. Change them here if the team disagrees.
+
+| # | Topic | Default | Why |
+|---|---|---|---|
+| D-1 | Identity roles | `User` (everyone) + `Admin`. The mode is a field (`ActiveMode`), not a role. | Switching modes shouldn't require re-login or role changes |
+| D-2 | Does mode affect permissions? | **No.** Mode only changes the UI. Verification and ownership decide permissions. | Simpler and safer |
+| D-3 | Self-matching | A user can't accept their own request | Prevents fake "completed" donations |
+| D-4 | Unverified users | Can log in, see status, and resubmit. Can't request, donate, or appear in matches. | Matches Q2 |
+| D-5 | Blood type / name change after approval | Triggers re-verification | Keeps verification meaningful |
+| D-6 | "Gmail" | Email must end in `@gmail.com` | Taken literally from Q2. Relax to any email if the team prefers. |
+| D-7 | Metro Manila limit | City dropdown of the **17 LGUs**. Shared GPS/pins must fall inside the Metro Manila bounding box. | Matches Q2 |
+| D-8 | How location is captured | Browser **Geolocation API** ("Use my current location" button) **or** clicking a pin on a **Leaflet/OpenStreetMap** map. No paid geocoding API. | Free, no new server dependencies, fits the stack |
+| D-9 | If a donor never shares location | Use their **city centroid** and label the distance "approx." | Everyone still gets sorted |
+| D-10 | What the requester sees of the donor's location | **Before accept:** distance (rounded to 0.5 km) + city. **After accept:** donor's shared pin on a map + contact. | Same consent rule as contact info. A home location is sensitive. |
+| D-11 | Distance method | Straight-line (Haversine) km. No road routing. | No external API needed |
+| D-12 | Sort order | Distance → exact type → urgency → deadline | Q6 asked for distance first |
+| D-13 | Upload limits | JPG/PNG/PDF, ≤ 5 MB each, stored in `App_Data/uploads` with random names, git-ignored | Privacy and safety |
+| D-14 | Request status `Removed` | Adopted (requester cancel / admin removal, soft delete) | Keeps history intact |
+
+## Superseded
+
+- Revision 1's **"Requester" and "Donor" Identity roles** and **requester-only verification** were replaced by D-1 and Q2.
+- Revision 1's **"same city first"** sort was replaced by **distance first** (D-12).
+- Revision 1 listed **maps** as out of scope. Maps are now **in scope** for location sharing (P1).

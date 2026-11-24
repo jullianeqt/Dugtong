@@ -1,4 +1,4 @@
-# DUG+ONG — Database Design
+# DUG+ONG — Database Design (Revision 2)
 
 | | |
 |---|---|
@@ -14,10 +14,11 @@
 
 ```mermaid
 erDiagram
-    AspNetUsers ||--o| DonorProfiles : "has (Donor)"
-    AspNetUsers ||--o{ BloodRequests : "posts (Requester)"
-    AspNetUsers ||--o{ RequesterVerifications : "submits"
-    AspNetUsers |o--o{ RequesterVerifications : "reviews (Admin)"
+    AspNetUsers ||--|| DonorProfiles : "has"
+    AspNetUsers ||--o{ BloodRequests : "posts (Requester mode)"
+    AspNetUsers ||--o{ AccountVerifications : "submits"
+    AspNetUsers |o--o{ AccountVerifications : "reviews (Admin)"
+    AccountVerifications ||--o{ VerificationDocuments : "has"
     DonorProfiles ||--o{ DonationResponses : "responds"
     BloodRequests ||--o{ DonationResponses : "receives"
     DonorProfiles ||--o{ DonationHistories : "donated"
@@ -26,38 +27,65 @@ erDiagram
     AspNetUsers {
         nvarchar450 Id PK
         nvarchar100 FullName
-        nvarchar256 Email
-        nvarchar256 UserName
-        string PasswordHash "Identity-managed"
+        nvarchar256 Email "Gmail, unique"
+        nvarchar20 PhoneNumber "Identity column"
+        nvarchar200 AddressLine
+        int City "MetroManilaCity"
+        int ActiveMode "Donor/Requester"
+        decimal Latitude "nullable"
+        decimal Longitude "nullable"
+        datetime2 LocationUpdatedAt "nullable"
+        datetime2 CreatedAt
     }
     DonorProfiles {
         int DonorProfileId PK
         nvarchar450 UserId FK "unique"
-        int BloodType "enum"
-        nvarchar100 City
-        nvarchar20 ContactNumber
+        int BloodType
         bit IsAvailable
         datetime2 CreatedAt
         datetime2 UpdatedAt
+    }
+    AccountVerifications {
+        int AccountVerificationId PK
+        nvarchar450 UserId FK
+        nvarchar450 AdminId FK "nullable"
+        int Status
+        int DeclaredBloodType
+        datetime2 SubmittedAt
+        datetime2 DateVerified "nullable"
+        nvarchar500 Remarks "nullable"
+    }
+    VerificationDocuments {
+        int VerificationDocumentId PK
+        int AccountVerificationId FK
+        int DocumentType
+        nvarchar100 StoredFileName "unique"
+        nvarchar255 OriginalFileName
+        nvarchar100 ContentType
+        bigint SizeBytes
+        datetime2 UploadedAt
     }
     BloodRequests {
         int BloodRequestId PK
         nvarchar450 RequesterId FK
         nvarchar10 PatientInitials
-        int BloodType "enum, needed"
+        int BloodType
         nvarchar150 Hospital
-        nvarchar100 City
+        int City "MetroManilaCity"
+        decimal Latitude
+        decimal Longitude
+        bit IsLocationApproximate
         int UnitsNeeded
-        int Urgency "enum"
+        int Urgency
         datetime2 Deadline
-        int Status "enum"
+        int Status
         datetime2 CreatedAt
     }
     DonationResponses {
         int DonationResponseId PK
         int DonorProfileId FK
         int BloodRequestId FK
-        int ResponseStatus "enum"
+        int ResponseStatus
         datetime2 ResponseDate
     }
     DonationHistories {
@@ -69,122 +97,116 @@ erDiagram
         nvarchar150 Hospital
         datetime2 CreatedAt
     }
-    RequesterVerifications {
-        int RequesterVerificationId PK
-        nvarchar450 RequesterId FK
-        nvarchar450 AdminId FK "nullable"
-        int Status "enum"
-        datetime2 SubmittedAt
-        datetime2 DateVerified "nullable"
-        nvarchar500 Remarks "nullable"
-    }
 ```
 
-Identity's own tables (`AspNetRoles`, `AspNetUserRoles`, `AspNetUserClaims`, `AspNetUserLogins`, `AspNetUserTokens`, `AspNetRoleClaims`) already exist from the scaffold migration `00000000000000_CreateIdentitySchema` and are not shown.
+Identity's own tables come from the scaffold migration `00000000000000_CreateIdentitySchema`.
 
-## 2. Enums
+## 2. Enums (stored as `int`)
 
-| Enum | Values (stored as `int`) |
+| Enum | Values |
 |---|---|
 | `BloodType` | `ONegative`=0, `OPositive`=1, `ANegative`=2, `APositive`=3, `BNegative`=4, `BPositive`=5, `ABNegative`=6, `ABPositive`=7 |
 | `Urgency` | `Normal`=0, `High`=1, `Critical`=2 |
-| `RequestStatus` | `Open`=0, `Matched`=1, `Fulfilled`=2, `Expired`=3, *(optional)* `Removed`=4 |
+| `RequestStatus` | `Open`=0, `Matched`=1, `Fulfilled`=2, `Expired`=3, `Removed`=4 |
 | `ResponseStatus` | `Pending`=0, `Accepted`=1, `Declined`=2, `Completed`=3, `Cancelled`=4 |
 | `VerificationStatus` | `Pending`=0, `Approved`=1, `Rejected`=2 |
+| `AccountMode` | `Donor`=0, `Requester`=1 |
+| `DocumentType` | `GovernmentId`=0, `BloodDonorCard`=1, `MedicalCertificate`=2, `BloodTypeCertification`=3 |
+| `MetroManilaCity` | `Caloocan`=0, `LasPinas`=1, `Makati`=2, `Malabon`=3, `Mandaluyong`=4, `Manila`=5, `Marikina`=6, `Muntinlupa`=7, `Navotas`=8, `Paranaque`=9, `Pasay`=10, `Pasig`=11, `Pateros`=12, `QuezonCity`=13, `SanJuan`=14, `Taguig`=15, `Valenzuela`=16 |
 
-`Urgency` values go up with severity, so `OrderByDescending(r => r.Urgency)` gives Critical → High → Normal.
+Use `[Display(Name = "Las Piñas")]` etc. for display names.
 
 ## 3. Tables
 
 ### 3.1 `AspNetUsers` (ApplicationUser)
 | Column | Type | Rules |
 |---|---|---|
-| *(Identity columns)* | | Managed by Identity |
+| *(Identity columns)* | | `Email` unique (`RequireUniqueEmail`), must end in `@gmail.com` |
 | `FullName` | `nvarchar(100)` | Required |
+| `PhoneNumber` | `nvarchar(20)` | **Required** (Identity column, made required in the ViewModel), PH mobile |
+| `AddressLine` | `nvarchar(200)` | Required (house no., street, barangay) |
+| `City` | `int` | Required, `MetroManilaCity` |
+| `ActiveMode` | `int` | Default `Donor` |
+| `Latitude`, `Longitude` | `decimal(8,5)` | Nullable. Donor's last shared location. |
+| `LocationUpdatedAt` | `datetime2` | Nullable |
+| `CreatedAt` | `datetime2` | Required |
 
 ### 3.2 `DonorProfiles`
 | Column | Type | Rules |
 |---|---|---|
 | `DonorProfileId` | `int` identity | PK |
-| `UserId` | `nvarchar(450)` | FK → `AspNetUsers.Id`, **unique**, required |
-| `BloodType` | `int` | Required |
-| `City` | `nvarchar(100)` | Required |
-| `ContactNumber` | `nvarchar(20)` | Required, PH mobile format |
+| `UserId` | `nvarchar(450)` | FK, **unique** |
+| `BloodType` | `int` | Required. Changed only through re-verification. |
 | `IsAvailable` | `bit` | Default `1` |
-| `CreatedAt`, `UpdatedAt` | `datetime2` | Required |
+| `CreatedAt`, `UpdatedAt` | `datetime2` | |
 
-### 3.3 `BloodRequests`
+> City and contact number moved to `ApplicationUser` because every account has them.
+
+### 3.3 `AccountVerifications`
+| Column | Type | Rules |
+|---|---|---|
+| `AccountVerificationId` | `int` identity | PK |
+| `UserId` | `nvarchar(450)` | FK → users |
+| `AdminId` | `nvarchar(450)` | FK → users, nullable until reviewed |
+| `Status` | `int` | Default `Pending` |
+| `DeclaredBloodType` | `int` | The blood type the user claimed for this submission |
+| `SubmittedAt` | `datetime2` | Required |
+| `DateVerified` | `datetime2` | Set on approve/reject |
+| `Remarks` | `nvarchar(500)` | Required when rejected |
+
+On **approve**, the service copies `DeclaredBloodType` → `DonorProfile.BloodType` (they match unless it's a blood-type change).
+
+### 3.4 `VerificationDocuments`
+| Column | Type | Rules |
+|---|---|---|
+| `VerificationDocumentId` | `int` identity | PK |
+| `AccountVerificationId` | `int` | FK |
+| `DocumentType` | `int` | One `GovernmentId` + one of the three proof types per verification |
+| `StoredFileName` | `nvarchar(100)` | **Unique**, e.g. `2026/11/3f2a…e1.pdf` |
+| `OriginalFileName` | `nvarchar(255)` | Display only. Never used as a path. |
+| `ContentType` | `nvarchar(100)` | `image/jpeg`, `image/png`, `application/pdf` |
+| `SizeBytes` | `bigint` | ≤ 5,242,880 |
+| `UploadedAt` | `datetime2` | |
+
+### 3.5 `BloodRequests`
 | Column | Type | Rules |
 |---|---|---|
 | `BloodRequestId` | `int` identity | PK |
-| `RequesterId` | `nvarchar(450)` | FK → `AspNetUsers.Id`, required |
-| `PatientInitials` | `nvarchar(10)` | Required. Initials only, e.g. `J.D.C.` |
-| `BloodType` | `int` | Required (type the patient needs) |
+| `RequesterId` | `nvarchar(450)` | FK → users |
+| `PatientInitials` | `nvarchar(10)` | Initials only |
+| `BloodType` | `int` | Type the patient needs |
 | `Hospital` | `nvarchar(150)` | Required |
-| `City` | `nvarchar(100)` | Required |
-| `UnitsNeeded` | `int` | Required, CHECK 1–10 |
-| `Urgency` | `int` | Required |
-| `Deadline` | `datetime2` | Required, in the future when created |
+| `City` | `int` | `MetroManilaCity` |
+| `Latitude`, `Longitude` | `decimal(8,5)` | Required (pin, GPS, or city centroid) |
+| `IsLocationApproximate` | `bit` | `1` if the city centroid was used |
+| `UnitsNeeded` | `int` | CHECK 1–10 |
+| `Urgency` | `int` | |
+| `Deadline` | `datetime2` | Future when created |
 | `Status` | `int` | Default `Open` |
-| `CreatedAt` | `datetime2` | Required |
+| `CreatedAt` | `datetime2` | |
 
-### 3.4 `DonationResponses`
-| Column | Type | Rules |
-|---|---|---|
-| `DonationResponseId` | `int` identity | PK |
-| `DonorProfileId` | `int` | FK → `DonorProfiles` |
-| `BloodRequestId` | `int` | FK → `BloodRequests` |
-| `ResponseStatus` | `int` | Required |
-| `ResponseDate` | `datetime2` | Required, updated on each status change |
-| | | **Unique (`DonorProfileId`, `BloodRequestId`)** |
-
-### 3.5 `DonationHistories`
-| Column | Type | Rules |
-|---|---|---|
-| `DonationHistoryId` | `int` identity | PK |
-| `DonorProfileId` | `int` | FK → `DonorProfiles`, required |
-| `BloodRequestId` | `int?` | FK → `BloodRequests`, nullable |
-| `DonationDate` | `date` | Required, ≤ today |
-| `DonationType` | `nvarchar(50)` | Default `"Whole Blood"` |
-| `Hospital` | `nvarchar(150)` | Required (copied from the request when it is created) |
-| `CreatedAt` | `datetime2` | Required |
-
-### 3.6 `RequesterVerifications`
-| Column | Type | Rules |
-|---|---|---|
-| `RequesterVerificationId` | `int` identity | PK |
-| `RequesterId` | `nvarchar(450)` | FK → `AspNetUsers.Id`, required |
-| `AdminId` | `nvarchar(450)` | FK → `AspNetUsers.Id`, nullable until reviewed |
-| `Status` | `int` | Default `Pending` |
-| `SubmittedAt` | `datetime2` | Required |
-| `DateVerified` | `datetime2?` | Set on approve/reject |
-| `Remarks` | `nvarchar(500)` | Requester's note on submit. Admin remarks on review (required on reject). |
-
-> If you want the requester's note and the admin's remarks kept separately, add a `Note nvarchar(500)` column. Default: one `Remarks` field, as in AGENTS.md.
+### 3.6 `DonationResponses` and 3.7 `DonationHistories`
+Unchanged from Revision 1. `DonationResponses` has a unique index on (`DonorProfileId`, `BloodRequestId`). `DonationHistories.DonationDate` is a `date`, and `DonationType` defaults to `"Whole Blood"`.
 
 ## 4. Indexes
 
 | Table | Index | Purpose |
 |---|---|---|
-| `DonorProfiles` | Unique `UserId` | 1:1 with user |
-| `DonorProfiles` | `(IsAvailable, BloodType)` | Matching filter |
-| `BloodRequests` | `(Status, Deadline)` | Open-request lists |
+| `DonorProfiles` | Unique `UserId` | 1:1 |
+| `DonorProfiles` | `(IsAvailable, BloodType)` | Matching |
+| `AccountVerifications` | `(UserId, SubmittedAt DESC)` | Latest verification |
+| `AccountVerifications` | `Status` | Admin queue |
+| `VerificationDocuments` | Unique `StoredFileName` | |
+| `BloodRequests` | `(Status, Deadline)` | Open lists |
 | `BloodRequests` | `RequesterId` | Requester dashboard |
-| `DonationResponses` | Unique `(DonorProfileId, BloodRequestId)` | One response per donor per request |
-| `DonationHistories` | `(DonorProfileId, DonationDate DESC)` | Cooldown lookup |
-| `RequesterVerifications` | `(RequesterId, SubmittedAt DESC)` | Latest verification |
+| `DonationResponses` | Unique `(DonorProfileId, BloodRequestId)` | One response each |
+| `DonationHistories` | `(DonorProfileId, DonationDate)` | Cooldown |
 
 ## 5. Delete behavior
 
-| FK | Behavior | Reason |
-|---|---|---|
-| `DonorProfiles.UserId` → Users | `Restrict` | Deleting a user must not wipe donation history. Use Identity lockout instead. |
-| `BloodRequests.RequesterId` → Users | `Restrict` | Same |
-| `DonationResponses.*` | `Restrict` | Keeps the audit trail |
-| `DonationHistories.DonorProfileId` | `Restrict` | **History is never lost** |
-| `DonationHistories.BloodRequestId` | `Restrict` (or `SetNull`) | Never cascade |
-| `RequesterVerifications.RequesterId` | `Restrict` | |
-| `RequesterVerifications.AdminId` | `Restrict` (or `SetNull`) | Two FKs to `AspNetUsers`. SQL Server rejects multiple cascade paths anyway. |
+Everything is `Restrict`. Two FKs from `AccountVerifications` to `AspNetUsers` (`UserId`, `AdminId`) would create multiple cascade paths anyway. `VerificationDocuments → AccountVerifications` may be `Cascade` (documents belong to their verification). The service must also delete the **files** on disk when it deletes rows.
+
+Users are never hard-deleted in normal use. Lock the account with Identity lockout instead.
 
 ## 6. `OnModelCreating` sketch
 
@@ -193,16 +215,24 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<DonorProfile> DonorProfiles => Set<DonorProfile>();
+    public DbSet<AccountVerification> AccountVerifications => Set<AccountVerification>();
+    public DbSet<VerificationDocument> VerificationDocuments => Set<VerificationDocument>();
     public DbSet<BloodRequest> BloodRequests => Set<BloodRequest>();
     public DbSet<DonationResponse> DonationResponses => Set<DonationResponse>();
     public DbSet<DonationHistory> DonationHistories => Set<DonationHistory>();
-    public DbSet<RequesterVerification> RequesterVerifications => Set<RequesterVerification>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
-        base.OnModelCreating(b); // keep Identity mappings
+        base.OnModelCreating(b);
 
-        b.Entity<ApplicationUser>().Property(u => u.FullName).HasMaxLength(100).IsRequired();
+        b.Entity<ApplicationUser>(e =>
+        {
+            e.Property(u => u.FullName).HasMaxLength(100).IsRequired();
+            e.Property(u => u.AddressLine).HasMaxLength(200).IsRequired();
+            e.Property(u => u.Latitude).HasPrecision(8, 5);
+            e.Property(u => u.Longitude).HasPrecision(8, 5);
+            e.Property(u => u.ActiveMode).HasDefaultValue(AccountMode.Donor);
+        });
 
         b.Entity<DonorProfile>(e =>
         {
@@ -210,8 +240,27 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasIndex(x => new { x.IsAvailable, x.BloodType });
             e.HasOne(x => x.User).WithOne(u => u.DonorProfile)
              .HasForeignKey<DonorProfile>(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
-            e.Property(x => x.City).HasMaxLength(100).IsRequired();
-            e.Property(x => x.ContactNumber).HasMaxLength(20).IsRequired();
+        });
+
+        b.Entity<AccountVerification>(e =>
+        {
+            e.HasIndex(x => new { x.UserId, x.SubmittedAt });
+            e.HasIndex(x => x.Status);
+            e.HasOne(x => x.User).WithMany(u => u.VerificationsSubmitted)
+             .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Admin).WithMany(u => u.VerificationsReviewed)
+             .HasForeignKey(x => x.AdminId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Remarks).HasMaxLength(500);
+        });
+
+        b.Entity<VerificationDocument>(e =>
+        {
+            e.HasIndex(x => x.StoredFileName).IsUnique();
+            e.Property(x => x.StoredFileName).HasMaxLength(100).IsRequired();
+            e.Property(x => x.OriginalFileName).HasMaxLength(255);
+            e.Property(x => x.ContentType).HasMaxLength(100);
+            e.HasOne(x => x.AccountVerification).WithMany(v => v.Documents)
+             .HasForeignKey(x => x.AccountVerificationId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<BloodRequest>(e =>
@@ -219,9 +268,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasIndex(x => new { x.Status, x.Deadline });
             e.HasOne(x => x.Requester).WithMany(u => u.BloodRequests)
              .HasForeignKey(x => x.RequesterId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Latitude).HasPrecision(8, 5);
+            e.Property(x => x.Longitude).HasPrecision(8, 5);
             e.Property(x => x.PatientInitials).HasMaxLength(10).IsRequired();
             e.Property(x => x.Hospital).HasMaxLength(150).IsRequired();
-            e.Property(x => x.City).HasMaxLength(100).IsRequired();
             e.ToTable(t => t.HasCheckConstraint("CK_BloodRequest_Units", "[UnitsNeeded] BETWEEN 1 AND 10"));
         });
 
@@ -244,48 +294,31 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasOne(x => x.BloodRequest).WithMany(r => r.DonationHistories)
              .HasForeignKey(x => x.BloodRequestId).OnDelete(DeleteBehavior.Restrict);
         });
-
-        b.Entity<RequesterVerification>(e =>
-        {
-            e.HasIndex(x => new { x.RequesterId, x.SubmittedAt });
-            e.HasOne(x => x.Requester).WithMany(u => u.VerificationsSubmitted)
-             .HasForeignKey(x => x.RequesterId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne(x => x.Admin).WithMany(u => u.VerificationsReviewed)
-             .HasForeignKey(x => x.AdminId).OnDelete(DeleteBehavior.Restrict);
-            e.Property(x => x.Remarks).HasMaxLength(500);
-        });
     }
 }
 ```
 
+> Latitude/longitude use `decimal(8,5)`, enough for ±180.00000. Convert to `double` in `DistanceService` for the math.
+
 ## 7. Migrations
 
-Run these in **Package Manager Console** (Visual Studio):
-
 ```powershell
-# after creating ApplicationUser, enums, and models, and updating the DbContext
 Add-Migration InitialBloodDonationSchema
 Update-Database
 ```
 
-Or with the .NET CLI: `dotnet ef migrations add InitialBloodDonationSchema` then `dotnet ef database update`.
+> Switching to `ApplicationUser` adds required columns to `AspNetUsers`. On a dev DB with existing test users, run `Drop-Database` then `Update-Database`, or give the columns defaults in the migration.
 
-> ⚠️ Switching from `IdentityUser` to `ApplicationUser` adds a `FullName` column to `AspNetUsers`. If the dev database already has users, either give `FullName` a default value in the migration or reset the DB with `Drop-Database` then `Update-Database`. Only do this on a local dev DB.
+Rules: never edit pushed migrations, commit the migration and snapshot together, and use PascalCase names.
 
-Rules:
-- Never edit a migration that has been pushed. Add a new one.
-- One migration per logical change, named in PascalCase (`AddRemovedRequestStatus`).
-- Commit the migration and the model snapshot together.
+## 8. Seed data (fake only, Development)
 
-## 8. Seed data (fake only)
-
-`Data/SeedData.cs` runs at startup (development only) and is idempotent:
-
-1. Roles: `Donor`, `Requester`, `Admin`
-2. Admin: `admin@dugtong.test` (password from User Secrets)
-3. Demo requesters: `requester1@dugtong.test` (Approved), `requester2@dugtong.test` (Pending)
-4. Demo donors: one per blood type, spread across Manila, Quezon City, Pasig, Calapan. Names like `Demo Donor A+`. Contact numbers `0900 000 00xx`.
-5. Demo requests: mixed urgency and deadlines, including one already expired
-6. One donor with a completed donation 1 month ago (to show cooldown)
-
-Use the reserved `.test` domain and obviously fake numbers. **No real names, numbers, or patient data.**
+1. Roles: `User`, `Admin`
+2. Admin: `admin@dugtong.test`. The password comes from User Secrets.
+3. Demo users (role `User`), all **Approved** unless noted. One per blood type, spread across Manila, Quezon City, Pasig, Makati, Taguig, and Caloocan, with coordinates near each city centroid:
+   - Names like `Demo Donor OPos`, emails like `donor.opos@dugtong.test`, mobiles `0900 000 00xx`
+   - Seed data uses the reserved **`.test`** domain, **not** `@gmail.com`, because a made-up Gmail address could belong to a real person. Seeding goes through `UserManager` directly, so the Gmail-only rule (which lives in the Register ViewModel) doesn't block it.
+   - One **Pending** user and one **Rejected** user (for the admin queue)
+4. Placeholder documents: generate a simple PNG saying **"SAMPLE ID — NOT REAL"** at seed time into `App_Data/uploads/seed/`. Never commit real ID images.
+5. Demo requests: mixed urgency, cities, and deadlines, including one expired and one with an approximate location
+6. One user with a completed donation 1 month ago (cooldown demo) who also owns an open request (both modes demo)

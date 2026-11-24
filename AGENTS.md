@@ -1,18 +1,22 @@
 # DUG+ONG — Project Context for AI Agents
 
 > Read this file before writing any code. It is the source of truth for what DUG+ONG is, how it is built, and which rules must never be broken. If a request conflicts with this file, stop and ask.
+>
+> **Revision 2 (2026-11-24):** single account with a Donor/Requester mode switch; every account is verified by an admin using uploaded documents; Metro Manila only; location sharing and distance-based sorting. See [`docs/decisions.md`](docs/decisions.md).
 
 ---
 
 ## 1. What DUG+ONG is
 
-**DUG+ONG** ("Dugtong") is a **Blood Donation Coordination Web Application**.
+**DUG+ONG** ("Dugtong") is a **Blood Donation Coordination Web Application** for **Metro Manila**.
 
-It connects **people who need blood (Requesters)** with **people who can give blood (Donors)**. Matching uses **blood type compatibility** and **location**.
+It connects **people who need blood (Requesters)** with **people who can give blood (Donors)**. Matching uses **blood type compatibility**. Results are sorted by **distance**, closest first.
 
+- **One account, two modes.** Every user has one account and can switch between **Donor mode** and **Requester mode** with a button.
+- Every account is **verified by an Admin** before it can donate or request. Users upload a government ID and a blood type proof at registration.
 - It is a **web application only**. There is **no mobile app**, and no native or mobile-specific code should be written. The web UI should still be responsive (Bootstrap).
-- It is **NOT** a medical certificate verification system. Ignore any earlier context, code, or naming that describes it that way.
 - It **coordinates** donations. It does **not** collect blood, diagnose, assess medical eligibility, perform lab crossmatching, or manage hospital blood inventory.
+- It is **not** a medical certificate verification system. Blood type documents are checked by an admin only to confirm the user's identity and declared blood type at sign-up.
 
 Footer disclaimer, shown on all relevant pages:
 
@@ -24,16 +28,19 @@ Footer disclaimer, shown on all relevant pages:
 
 | Layer | Technology |
 |---|---|
-| Backend | C# / ASP.NET Core MVC |
+| Backend | C# / ASP.NET Core MVC (.NET 11) |
 | Frontend | Razor Views, HTML, CSS, JavaScript, Bootstrap |
-| Database | Microsoft SQL Server LocalDB |
+| Maps (P1) | Leaflet.js + OpenStreetMap tiles (plain JS library, no framework) |
+| Location | Browser Geolocation API (with user consent) |
+| Database | Microsoft SQL Server LocalDB (`DugOngDB`) |
 | ORM | Entity Framework Core |
 | DB approach | Code-First with Migrations |
 | Auth | ASP.NET Core Identity (already set up — preserve it) |
+| File storage | Local disk outside `wwwroot` (`App_Data/uploads`), admin-only access |
 | IDE | Microsoft Visual Studio |
 | Version control | Git + GitHub |
 
-**Do NOT introduce:** React, Next.js, Node.js, Python, a separate SPA, a mobile framework, or a custom password/account system.
+**Do NOT introduce:** React, Next.js, Node.js, Python, a separate SPA, a mobile framework, a paid maps/geocoding API, or a custom password/account system.
 
 **Do NOT create a new project.** Build on the existing Dugtong ASP.NET Core MVC solution and keep its working Identity configuration.
 
@@ -43,50 +50,92 @@ Footer disclaimer, shown on all relevant pages:
 
 - **MVC** with server-side rendering (Razor Views).
 - **Controllers** handle requests and authorization. Keep them thin.
-- **Services** hold business logic: matching, compatibility, cooldown, verification.
+- **Services** hold business logic: matching, compatibility, cooldown, distance, verification, file storage.
 - **ViewModels** shape data for screens. Never bind EF entities directly to forms.
 - **EF Core** (`ApplicationDbContext`) for all data access.
-- **Identity roles** for access control.
+- **Identity roles** for admin access. A **verified-account policy** for donor/requester actions.
 - Follow SOLID principles and standard ASP.NET Core MVC conventions.
 
 ```
-Users (Donor · Requester · Admin)
+Users (one account: Donor mode ⇄ Requester mode · Admin)
         │
-Presentation  → Razor Views, Bootstrap, JS
+Presentation  → Razor Views, Bootstrap, JS (Geolocation, Leaflet)
         │
 Application   → Controllers · Services · ViewModels · Identity
         │
 Data Access   → EF Core · ApplicationDbContext · Migrations
         │
-SQL Server LocalDB
+SQL Server LocalDB   +   App_Data/uploads (verification files)
 ```
 
 ---
 
-## 4. Roles
+## 4. Accounts, modes, and roles
 
-| Role | Can do |
+### 4.1 One account, two modes
+
+| Mode | Can do |
 |---|---|
-| **Donor** | Manage profile (blood type, city, contact, availability), see compatible open requests, accept/decline requests, view own donation history dashboard |
-| **Requester** | Get verified by an Admin, post blood requests (blood type needed, hospital, units, urgency, deadline), see matched donors, see accepted donors' contact info, mark donations completed and requests fulfilled, view own request/donation history dashboard |
-| **Admin** | Verify or reject requesters, manage users, remove spam or invalid requests, view system-wide dashboard and statistics |
+| **Donor mode** | Toggle availability, share location, see compatible open requests sorted by distance, accept/decline, view own donation history and cooldown |
+| **Requester mode** | Post blood requests (with the hospital's location), see compatible donors sorted by distance, see accepted donors' contact and location, mark donations completed and requests fulfilled, view request history |
 
-Roles are **Identity roles**: `Donor`, `Requester`, `Admin`.
+- The **mode switch** is a button in the navbar. It is stored on the user (`ActiveMode`) and only changes which dashboard and menu the user sees.
+- **Permissions don't depend on the mode.** They depend on **verification** and **ownership**.
+- A user can **never respond to their own request**. Their own requests are excluded from their donor list.
+
+### 4.2 Cooldowns
+
+| Side | Limit |
+|---|---|
+| **Donor** | 3 calendar months after a **completed** donation (from `DonationHistory.DonationDate`). Accepting does **not** start it. |
+| **Requester** | **No limit.** A user can post requests at any time, even while their donor side is in cooldown. |
+
+### 4.3 Identity roles
+
+| Role | Who |
+|---|---|
+| `User` | Every registered account (assigned at registration) |
+| `Admin` | Seeded moderators. Verify accounts, manage users, remove spam or invalid requests, view statistics |
 
 ---
 
-## 5. Blood type compatibility & matchmaking (core feature)
+## 5. Registration & account verification
 
-### 5.1 How it works
+### 5.1 Required at registration
 
-1. A **Requester posts** a request for the blood type the patient needs.
-2. A **Donor registers** the blood type they have.
+| Field | Rule |
+|---|---|
+| Full name | Required, must match the government ID |
+| Email | Required, **Gmail address** (`@gmail.com`) |
+| Mobile number | Required, PH mobile (`09XXXXXXXXX`) |
+| Address | Street/barangay + **City**, chosen from the **17 Metro Manila LGUs** only |
+| Blood type | Required (enum) |
+| Government ID | Upload, required (JPG/PNG/PDF, ≤ 5 MB) |
+| Blood type proof | Upload, required. One of: **Blood donor card**, **Medical certificate**, **Blood type certification** |
+| Password | Identity rules |
+
+### 5.2 Verification
+
+1. On registration, an `AccountVerification` row is created with status **Pending**, with its documents attached.
+2. An **Admin** reviews the documents. The name must match the ID, and the blood type must match the proof. The admin then **approves** or **rejects** with remarks.
+3. **Unverified** users can log in, see their status, and edit/resubmit documents. They **cannot** post requests, accept requests, or appear in matches.
+4. Changing **blood type** or **full name** after approval requires a new verification.
+5. A user is verified when their **latest** `AccountVerification` is `Approved`.
+
+---
+
+## 6. Blood type compatibility & matchmaking (core feature)
+
+### 6.1 How it works
+
+1. A user in **Requester mode** posts a request for the blood type the patient needs and **shares the hospital's location** (pin).
+2. A user in **Donor mode** **shares their location** (browser GPS with consent). If they don't, their registered city is used as an approximate location.
 3. The **system matches** them when the donor's blood is **compatible** with the requested type, not only when the types are identical.
-4. Each side sees the matches:
-   - **Donors** see open requests **where their blood can be given** (where it is needed and compatible).
+4. Both sides see matches **sorted by distance, closest first**:
+   - **Donors** see open requests **where their blood can be given**.
    - **Requesters** see **available donors whose blood is compatible** with their request.
 
-### 5.2 Compatibility table (red blood cell donation)
+### 6.2 Compatibility table (red blood cell donation)
 
 Use this as the single source of truth. Implement it once in a `BloodCompatibilityService`. Do not hard-code it in controllers or views.
 
@@ -103,8 +152,6 @@ Use this as the single source of truth. Implement it once in a `BloodCompatibili
 
 Store blood type as an **enum** (`OPositive`, `ONegative`, `APositive`, …) with display names (`O+`, `O−`, …).
 
-Suggested service interface:
-
 ```csharp
 public interface IBloodCompatibilityService
 {
@@ -114,7 +161,7 @@ public interface IBloodCompatibilityService
 }
 ```
 
-### 5.3 Matching rules
+### 6.3 Matching rules
 
 A donor is a **match** for a request only if **all** of these are true:
 
@@ -122,29 +169,44 @@ A donor is a **match** for a request only if **all** of these are true:
 2. The donor's `IsAvailable` is `true`.
 3. The donor is **not in cooldown**. Their last *completed* donation was **3 or more calendar months ago**, or they have no donations.
 4. The request `Status` is `Open` or `Matched`, and its `Deadline` has not passed.
-5. The request was posted by a **verified** requester.
+5. **Both** the donor and the requester are **verified accounts**.
+6. The donor is **not** the requester (no self-matching).
 
-**Location:** show same-city matches first, or filter by city. Location is a filter or sort, not a compatibility rule.
+### 6.4 Sorting (distance first)
 
-**Sorting suggestion:** exact blood type match first, then other compatible types; same city first; urgency (Critical → High → Normal); nearest deadline.
+1. **Distance**, nearest first. Use straight-line (Haversine) km between the donor's location and the request's hospital location.
+2. Exact blood type match before other compatible types
+3. Urgency: Critical → High → Normal
+4. Nearest deadline
 
-The UI must show **why** a match is compatible, e.g. *"Your O− blood is compatible with this A+ request."* It must also show the footer disclaimer. Compatibility shown by the app is **not** a substitute for hospital or blood bank crossmatching.
+A location is either **shared** (GPS/pin) or **approximate** (city centroid). Approximate distances are labeled "approx." Logic lives in `DistanceService`. See [`docs/location-and-distance.md`](docs/location-and-distance.md).
 
-Logic lives in `DonorMatchingService`, which uses `IBloodCompatibilityService` and `DonationCooldownService`.
+The UI must show **why** a match is compatible and **how far** it is, e.g. *"Your O− blood is compatible with this A+ request · 2.4 km away."* Compatibility shown by the app is **not** a substitute for hospital or blood bank crossmatching.
+
+Logic lives in `DonorMatchingService`, which uses `IBloodCompatibilityService`, `IDonationCooldownService`, and `IDistanceService`.
+
+### 6.5 Location privacy
+
+| Location | Before donor accepts | After donor accepts |
+|---|---|---|
+| Hospital location (request) | Visible to compatible donors (pin + distance) | Same |
+| Donor location | Requester sees **distance (rounded to 0.5 km) and city only** | Requester of **that request** sees the donor's shared location on a map, plus contact |
+
+Enforce this on the server, like contact info.
 
 ---
 
-## 6. Donation flow & history
+## 7. Donation flow & history
 
 ```
-Requester (verified) posts request ──► Status: Open
+Verified user (Requester mode) posts request + hospital pin ──► Status: Open
         │
-System shows compatible donors / donors see compatible requests
+System shows compatible donors by distance / donors see compatible requests by distance
         │
 Donor ACCEPTS ──► DonationResponse = Accepted ──► Request Status: Matched
-        │           (donor contact now visible to THIS requester only)
+        │           (donor contact + location now visible to THIS requester only)
         │
-Donor DECLINES ──► DonationResponse = Declined (no contact shared)
+Donor DECLINES ──► DonationResponse = Declined (nothing shared)
         │
 Donation actually happens at hospital / blood bank
         │
@@ -154,124 +216,99 @@ DonationHistory record created (saved to database)
 DonationResponse = Completed
 Donor cooldown starts (3 months from DonationDate)
         │
-When units needed are met ──► Requester marks request Fulfilled
-Deadline passes while not fulfilled ──► Status: Expired
+Requester marks request Fulfilled manually (UI shows "X of Y units completed")
+Deadline passes while not fulfilled ──► Status: Expired (applied on read)
 ```
 
 **Key rule:** a `DonationHistory` row is created **only when a donation is actually completed**. Never create one just because a donor accepted.
 
 ### Request statuses
-`Open` → `Matched` → `Fulfilled`, or `Expired` (deadline passed).
+`Open` → `Matched` → `Fulfilled`, or `Expired` (deadline passed), or `Removed` (cancelled by requester / removed by admin).
 
 ### Response statuses
 `Pending`, `Accepted`, `Declined`, `Completed`, `Cancelled`.
 
+### Expiry
+Applied **on read**. Queries filter `Deadline > now`, and the stored status is updated to `Expired` when the request is loaded. No background service in MVP.
+
 ---
 
-## 7. Dashboards
+## 8. Dashboards
 
 | Dashboard | Shows |
 |---|---|
-| **Donor dashboard** | Profile summary, availability toggle, cooldown status and next eligible date, compatible open requests ("where your blood is needed"), pending/accepted responses, **donation history** (date, request, hospital, blood type requested) |
-| **Requester dashboard** | Verification status, active requests and their status, compatible available donors per request, accepted donors with contact info, **history of requests and received donations** (which donors donated, when, for which request) |
-| **Admin dashboard** | Pending requester verifications, user management, request moderation, statistics (donors by blood type, open/fulfilled/expired requests, completed donations) |
+| **Donor mode** | Verification status, profile summary, availability toggle, "share my location", cooldown status and next eligible date, compatible open requests by distance, pending/accepted responses, **donation history** |
+| **Requester mode** | Verification status, active requests and their status, "X of Y units completed", compatible donors per request by distance, accepted donors with contact + location, **history of requests and received donations** |
+| **Admin** | Pending account verifications (with document viewer), user management, request moderation, statistics (users by blood type and city, open/fulfilled/expired requests, completed donations) |
 
 ---
 
-## 8. Data model (EF Core Code-First)
+## 9. Data model (EF Core Code-First)
 
-> Conceptual design. Configure exact keys, unique indexes, and delete behavior in `ApplicationDbContext.OnModelCreating`. Prefer `DeleteBehavior.Restrict` on history-related FKs so records are never lost by cascading deletes.
+> Full detail in [`docs/database-design.md`](docs/database-design.md). Prefer `DeleteBehavior.Restrict` on history-related FKs.
 
 ### ApplicationUser (extends `IdentityUser`)
-- `FullName`
-- Identity manages `Email`, `PasswordHash`, etc.
-
-### DonorProfile (1:1 with ApplicationUser)
-- `DonorProfileId` (PK)
-- `UserId` (FK → AspNetUsers, unique)
-- `BloodType` (enum)
-- `City`
-- `ContactNumber`
-- `IsAvailable` (bool)
-- `CreatedAt`, `UpdatedAt`
-
-### BloodRequest (M:1 with ApplicationUser as requester)
-- `BloodRequestId` (PK)
-- `RequesterId` (FK → AspNetUsers)
-- `PatientInitials` (initials only, never a full patient name)
-- `BloodType` (enum, type the patient needs)
-- `Hospital`
-- `City`
-- `UnitsNeeded`
-- `Urgency` (enum: `Normal`, `High`, `Critical`)
-- `Deadline`
-- `Status` (enum: `Open`, `Matched`, `Fulfilled`, `Expired`)
+- `FullName`, `PhoneNumber` (Identity), `AddressLine`, `City` (enum `MetroManilaCity`)
+- `ActiveMode` (enum `AccountMode`: `Donor`, `Requester`)
+- `Latitude?`, `Longitude?`, `LocationUpdatedAt?` (donor's last shared location)
 - `CreatedAt`
+
+### DonorProfile (1:1 with ApplicationUser, created at registration)
+- `DonorProfileId` (PK), `UserId` (FK, unique), `BloodType` (enum), `IsAvailable` (bool), `CreatedAt`, `UpdatedAt`
+
+### BloodRequest
+- `BloodRequestId` (PK), `RequesterId` (FK → AspNetUsers)
+- `PatientInitials` (initials only), `BloodType`, `Hospital`, `City` (enum), `Latitude`, `Longitude`
+- `UnitsNeeded`, `Urgency` (`Normal`, `High`, `Critical`), `Deadline`
+- `Status` (`Open`, `Matched`, `Fulfilled`, `Expired`, `Removed`), `CreatedAt`
 
 ### DonationResponse
-- `DonationResponseId` (PK)
-- `DonorProfileId` (FK)
-- `BloodRequestId` (FK)
-- `ResponseStatus` (enum: `Pending`, `Accepted`, `Declined`, `Completed`, `Cancelled`)
-- `ResponseDate`
-- Unique index on (`DonorProfileId`, `BloodRequestId`): one response per donor per request
+- `DonationResponseId` (PK), `DonorProfileId` (FK), `BloodRequestId` (FK), `ResponseStatus`, `ResponseDate`
+- Unique index on (`DonorProfileId`, `BloodRequestId`)
 
 ### DonationHistory
-- `DonationHistoryId` (PK)
-- `DonorProfileId` (FK)
-- `BloodRequestId` (FK, nullable; links the donation to the request so the requester's history works)
-- `DonationDate`
-- `DonationType` (e.g. Whole Blood)
-- `Hospital`
-- `CreatedAt`
+- `DonationHistoryId` (PK), `DonorProfileId` (FK), `BloodRequestId` (FK, nullable), `DonationDate`, `DonationType`, `Hospital`, `CreatedAt`
 
-### RequesterVerification
-- `RequesterVerificationId` (PK)
-- `RequesterId` (FK → AspNetUsers)
-- `AdminId` (FK → AspNetUsers, nullable until reviewed)
-- `Status` (enum: `Pending`, `Approved`, `Rejected`)
-- `SubmittedAt`, `DateVerified`
-- `Remarks`
+### AccountVerification (replaces RequesterVerification)
+- `AccountVerificationId` (PK), `UserId` (FK), `AdminId` (FK, nullable), `Status` (`Pending`, `Approved`, `Rejected`), `DeclaredBloodType`, `SubmittedAt`, `DateVerified`, `Remarks`
 
-### Relationships
-| Relationship | Cardinality |
-|---|---|
-| ApplicationUser → DonorProfile | 1 : 1 |
-| ApplicationUser (Requester) → BloodRequest | 1 : M |
-| DonorProfile → DonationResponse | 1 : M |
-| BloodRequest → DonationResponse | 1 : M |
-| DonorProfile → DonationHistory | 1 : M |
-| BloodRequest → DonationHistory | 1 : M |
-| ApplicationUser (Requester) → RequesterVerification | 1 : M |
-| ApplicationUser (Admin) → RequesterVerification | 1 : M (as reviewer) |
+### VerificationDocument
+- `VerificationDocumentId` (PK), `AccountVerificationId` (FK), `DocumentType` (`GovernmentId`, `BloodDonorCard`, `MedicalCertificate`, `BloodTypeCertification`), `StoredFileName`, `OriginalFileName`, `ContentType`, `SizeBytes`, `UploadedAt`
 
 ---
 
-## 9. Business rules (never break these)
+## 10. Business rules (never break these)
 
-1. Only **verified** requesters can publish blood requests.
-2. Donors can change their own availability at any time.
-3. Donors who donated within the last **3 calendar months** are excluded from matching. Calculate this from the latest completed `DonationHistory.DonationDate`. Never manually hide donors permanently.
-4. Matching uses the **compatibility table** in §5.2, not exact type equality only.
-5. A donor can **accept or decline** a request.
-6. Donor contact info is **private** until the donor accepts. After that it is visible **only to the requester of that specific request**, enforced server-side with authorization checks, not only hidden in the view.
-7. Only the request's requester (or an Admin) can mark a donation completed or a request fulfilled.
-8. Expired requests (past deadline) must not appear as open.
-9. `DonationHistory` records **only completed donations**, never mere acceptances.
-10. Demo/seed data must be **fake**. No real names, phone numbers, or patient data in the repo.
-11. Footer on relevant pages: **"For coordination only. Always confirm with the hospital or blood bank."**
-12. Web app only. No mobile app code.
+1. Only **verified** accounts can post requests, accept requests, or appear in matches.
+2. Every account submits a **government ID** and a **blood type proof** at registration and is reviewed by an Admin.
+3. Addresses and request locations are limited to **Metro Manila**.
+4. One account can switch between Donor and Requester mode. The mode changes the UI only. Permissions come from verification and ownership.
+5. A user can never respond to their own request.
+6. Donors who donated within the last **3 calendar months** are excluded from matching, based on the latest completed `DonationHistory.DonationDate`. Requesters have **no** posting limit.
+7. Matching uses the **compatibility table** in §6.2, not only identical types. Results are sorted **by distance**.
+8. Donor **contact info and exact location** are private until the donor accepts. After that they are visible **only to the requester of that specific request**, enforced on the server.
+9. Only the request's requester (or an Admin) can mark a donation completed or a request fulfilled. Fulfilled is **manual**.
+10. Expired requests (past deadline) must not appear as open.
+11. `DonationHistory` records **only completed donations**.
+12. Verification files are stored **outside `wwwroot`**, never committed to Git, and viewable **only by Admins** (and the owner).
+13. Location is collected **only with consent** (a button press). The app never tracks in the background.
+14. Demo/seed data must be **fake**. No real names, phone numbers, IDs, or patient data in the repo.
+15. Footer on relevant pages: **"For coordination only. Always confirm with the hospital or blood bank."**
+16. Web app only. No mobile app code.
 
 ---
 
-## 10. Folder structure
+## 11. Folder structure
 
 ```
 Dugtong/
+├── App_Data/uploads/          (git-ignored)
 ├── Areas/Identity/
 ├── Controllers/
 │   ├── HomeController.cs
 │   ├── DashboardController.cs
+│   ├── AccountModeController.cs
+│   ├── VerificationController.cs
 │   ├── DonorController.cs
 │   ├── BloodRequestController.cs
 │   ├── DonationResponseController.cs
@@ -283,61 +320,48 @@ Dugtong/
 │   ├── BloodRequest.cs
 │   ├── DonationResponse.cs
 │   ├── DonationHistory.cs
-│   ├── RequesterVerification.cs
-│   └── Enums/ (BloodType, RequestStatus, ResponseStatus, Urgency, VerificationStatus)
+│   ├── AccountVerification.cs
+│   ├── VerificationDocument.cs
+│   └── Enums/ (BloodType, RequestStatus, ResponseStatus, Urgency, VerificationStatus,
+│               AccountMode, MetroManilaCity, DocumentType)
 ├── Data/
 │   ├── ApplicationDbContext.cs
+│   ├── MetroManilaCities.cs   (city centroids + bounds)
 │   └── SeedData.cs
 ├── Services/
 │   ├── BloodCompatibilityService.cs
 │   ├── DonorMatchingService.cs
 │   ├── DonationCooldownService.cs
-│   └── RequesterVerificationService.cs
+│   ├── DistanceService.cs
+│   ├── AccountVerificationService.cs
+│   └── FileStorageService.cs
 ├── ViewModels/
-│   ├── DonorProfileViewModel.cs
-│   ├── BloodRequestViewModel.cs
-│   ├── MatchResultViewModel.cs
-│   ├── DonorDashboardViewModel.cs
-│   ├── RequesterDashboardViewModel.cs
-│   └── AdminDashboardViewModel.cs
 ├── Views/
-├── wwwroot/
+├── wwwroot/  (js/location.js, js/map.js)
 ├── Migrations/
 ├── Program.cs
 └── appsettings.json
 ```
 
-Register services with dependency injection in `Program.cs`, e.g. `builder.Services.AddScoped<IBloodCompatibilityService, BloodCompatibilityService>();`.
+Register services with dependency injection in `Program.cs`.
 
 ---
 
-## 11. GitHub milestones
+## 12. GitHub milestones
 
 | # | Milestone |
 |---|---|
 | 01 | Project Initialization and Setup |
 | 02 | Database Design and Configuration |
-| 03 | Authentication and Role Management |
-| 04 | Donor Profile Management |
-| 05 | Blood Request Management |
-| 06 | Blood Compatibility, Donor Matching and Availability |
-| 07 | Donation Responses and History |
-| 08 | Dashboards (Donor, Requester) |
-| 09 | Requester Verification and Admin Dashboard |
-| 10 | UI, Testing, and Quality Assurance |
+| 03 | Authentication, Registration, and Account Modes |
+| 04 | Account Verification (uploads + Admin review) |
+| 05 | Donor Profile, Availability, and Location |
+| 06 | Blood Request Management |
+| 07 | Blood Compatibility, Distance, and Donor Matching |
+| 08 | Donation Responses and History |
+| 09 | Dashboards (Donor, Requester, Admin) |
+| 10 | UI, Maps, Testing, and Quality Assurance |
 | 11 | Documentation and Deployment |
-
----
-
-## 12. Immediate next steps
-
-1. Review the existing `ApplicationDbContext.cs`.
-2. Create `ApplicationUser.cs` and switch Identity to use it.
-3. Create the enums and the five domain models.
-4. Configure relationships, unique indexes, and delete behavior.
-5. Add the migration (`Add-Migration InitialBloodDonationSchema`) and `Update-Database`.
-6. Implement and unit-test `BloodCompatibilityService` against the table in §5.2.
-7. Seed roles (`Donor`, `Requester`, `Admin`) and fake demo users.
 
 ---
 
@@ -346,7 +370,7 @@ Register services with dependency injection in `Program.cs`, e.g. `builder.Servi
 - Do not change the tech stack or create a new project.
 - Do not remove or replace the existing Identity setup.
 - Put business logic in Services, not Controllers or Views.
-- Enforce authorization on the server for every action that reads or changes another user's data.
-- Do not build features outside this document (notifications, maps, SMS, etc.) unless asked.
+- Enforce authorization on the server for every action that reads or changes another user's data, including documents, contact info, and location.
+- Do not build features outside this document (notifications, SMS, chat, payments, routing/directions, etc.) unless asked.
 - Use clear, conventional C# naming and keep commits small and descriptive.
 - When unsure about a requirement, ask instead of guessing.
