@@ -34,7 +34,9 @@ Prefixes: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `style`.
    - [ ] `[Authorize]` and ownership checks on new actions
    - [ ] `[ValidateAntiForgeryToken]` on new POSTs
    - [ ] Migrations included with their snapshot (if the model changed)
-   - [ ] No real personal data in code, seeds, or screenshots
+   - [ ] No real personal data in code, seeds, or screenshots (especially IDs)
+   - [ ] Nothing from `App_Data/uploads/` committed
+   - [ ] Contact, location, and documents only reach authorized users
    - [ ] Docs updated if behavior changed
 4. At least one teammate reviews before merging. Use squash merge.
 
@@ -50,5 +52,5 @@ Prefixes: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `style`.
 
 - Don't change the stack or create a new project.
 - Don't remove or replace Identity.
-- Don't add features outside AGENTS.md (notifications, maps, SMS…) without team agreement.
+- Don't add features outside AGENTS.md (notifications, SMS, chat, directions…) without team agreement. Record new product decisions in `docs/decisions.md`.
 - Don't edit migrations that have already been pushed.

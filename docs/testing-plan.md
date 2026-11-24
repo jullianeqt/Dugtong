@@ -1,15 +1,13 @@
-# DUG+ONG — Testing Plan
+# DUG+ONG — Testing Plan (Revision 2)
 
 ## 1. Strategy
 
 | Level | Tool | Scope |
 |---|---|---|
-| **Unit** | xUnit (+ FluentAssertions optional) | `BloodCompatibilityService`, `DonationCooldownService`, status-transition rules |
-| **Integration** | xUnit + EF Core **SQLite in-memory** (or a LocalDB test DB) | `DonorMatchingService`, `DonationResponseService`, `BloodRequestService` ownership queries |
-| **Manual / UAT** | Browser, seeded data | Acceptance script in [`prd.md` §7](prd.md#7-acceptance-criteria-mvp-demo-script) |
-| **Responsive** | Browser dev tools | 375 px, 768 px, 1280 px |
-
-Test project: `Dugtong.Tests` (xUnit), added to the solution and referencing `Dugtong`.
+| **Unit** | xUnit | Compatibility, cooldown, distance/bounds, file validation, status transitions |
+| **Integration** | xUnit + EF Core (SQLite in-memory, or a LocalDB test DB) | Matching, verification gating, ownership/disclosure queries, registration transaction |
+| **Manual / UAT** | Browser + seeded data | Acceptance script in [`prd.md` §7](prd.md#7-acceptance-criteria-mvp-demo-script) |
+| **Responsive** | Dev tools | 375 / 768 / 1280 px |
 
 ```powershell
 dotnet new xunit -n Dugtong.Tests -o ..\Dugtong.Tests
@@ -18,72 +16,102 @@ dotnet add ..\Dugtong.Tests reference .\Dugtong.csproj
 dotnet test
 ```
 
-> SQLite in-memory doesn't behave exactly like SQL Server, for example in date functions and case sensitivity. Run the cooldown/matching integration tests against LocalDB at least once before each milestone demo.
+> Run the cooldown (`DATEADD`) and matching tests against **LocalDB** before each demo. SQLite translates dates differently.
 
 ## 2. Unit tests
 
-### BloodCompatibilityService
+### Compatibility
 | # | Case | Expected |
 |---|---|---|
-| U1 | All 64 donor/recipient pairs (`[Theory]` + `MemberData`) | Matches the matrix in `blood-compatibility.md` |
-| U2 | `CanDonateTo(O−)` | 8 types |
-| U3 | `CanDonateTo(AB+)` | `[AB+]` |
-| U4 | `CanReceiveFrom(AB+)` | 8 types |
-| U5 | `CanReceiveFrom(O−)` | `[O−]` |
-| U6 | `CanReceiveFrom(A+)` | `{O−, O+, A−, A+}` |
-| U7 | Consistency between the three methods | Holds for all pairs |
+| U1 | All 64 pairs | Matches the matrix (27 compatible) |
+| U2–U6 | `CanDonateTo(O−)`=8, `CanDonateTo(AB+)`=[AB+], `CanReceiveFrom(AB+)`=8, `CanReceiveFrom(O−)`=[O−], `CanReceiveFrom(A+)`={O−,O+,A−,A+} | ✔ |
+| U7 | The three methods agree | All pairs |
 
-### DonationCooldownService (fixed `TimeProvider`)
+### Cooldown (fixed `TimeProvider`)
 | # | Last donation | Today | Expected |
 |---|---|---|---|
-| U8 | none | any | Eligible, next = null |
+| U8 | none | any | Eligible |
 | U9 | 2026-08-24 | 2026-11-24 | Eligible |
-| U10 | 2026-08-25 | 2026-11-24 | Cooldown, next = 2026-11-25 |
-| U11 | 2026-08-31 | 2026-11-30 | Eligible (AddMonths clamps) |
-| U12 | Two donations | — | Uses the **latest** |
-| U13 | Accepted but not completed | — | Ignored (no history) |
+| U10 | 2026-08-25 | 2026-11-24 | Cooldown, next 2026-11-25 |
+| U11 | 2026-08-31 | 2026-11-30 | Eligible |
+| U12 | Two donations | — | Uses the latest |
+| U13 | Accepted only | — | No cooldown |
+| U14 | Donor in cooldown | — | **Can still create a request** |
+
+### Distance & bounds
+| # | Case | Expected |
+|---|---|---|
+| U15 | Haversine Manila ↔ Makati centroids | ≈ 6.6 km |
+| U16 | Same point | 0 |
+| U17 | `IsInsideMetroManila(14.5995, 120.9842)` | true |
+| U18 | `IsInsideMetroManila(14.20, 121.00)` | false |
+| U19 | No shared location | City centroid, approximate |
+| U20 | Rounding 2.26 km → 2.5, 0.3 → "< 0.5" | ✔ |
+
+### File validation
+| # | Case | Expected |
+|---|---|---|
+| U21 | Valid PDF/PNG/JPG ≤ 5 MB | Accepted |
+| U22 | 5 MB + 1 byte | Rejected |
+| U23 | `.exe` renamed to `.pdf` (bad magic bytes) | Rejected |
+| U24 | Filename `../../web.config` | Saved as a GUID. Original name not used as a path. |
 
 ## 3. Integration tests
 
+### Verification gating
 | # | Scenario | Expected |
 |---|---|---|
-| I1 | Donor A+ / request A+ | Match, `IsExactMatch = true` |
-| I2 | Donor O− / request A+ | Match, explanation "Your O− blood is compatible with this A+ request." |
-| I3 | Donor B+ / request A+ | No match |
-| I4 | Donor unavailable | No match |
-| I5 | Donor in cooldown | No match |
-| I6 | Request deadline passed (status still Open) | No match, not listed as open |
-| I7 | Request Fulfilled | No match |
-| I8 | Requester not verified | Request not shown to donors. `CreateAsync` fails. |
-| I9 | Sorting with mixed types/cities/urgency | Exact → same city → Critical → nearest deadline |
-| I10 | Accept → request Open becomes Matched | ✔ |
-| I11 | Accept twice | Single row (unique index), friendly error |
-| I12 | Accept creates no DonationHistory | Count unchanged |
-| I13 | Complete → DonationHistory created, response Completed, in one transaction | ✔ |
-| I14 | Complete by a different requester | Fails / null |
-| I15 | Details by a non-owner requester | null → 404 |
-| I16 | Compatible-donor projection | Has no contact number |
-| I17 | Contact shown after Accept, hidden after Cancel | ✔ |
-| I18 | Latest verification Rejected after an earlier Approved | Not verified |
+| I1 | Registration creates user + DonorProfile + Pending verification + 2 docs | All saved, role `User` |
+| I2 | Registration DB failure | No user, files deleted |
+| I3 | Unverified user creates a request | Fails |
+| I4 | Unverified user accepts | Fails |
+| I5 | Unverified donor | Not in any match list |
+| I6 | Approve → verified. Reject → not verified. Resubmit → Pending. | ✔ |
+| I7 | Blood type change after approval | New Pending, not verified |
+| I8 | Gmail rule: `x@yahoo.com` | Validation error |
+| I9 | City outside the enum (posted value 99) | Validation error |
 
-## 4. Manual test checklist
+### Matching & distance
+| # | Scenario | Expected |
+|---|---|---|
+| I10 | O− donor / A+ request | Match + explanation + km |
+| I11 | B+ donor / A+ request | No match |
+| I12 | Unavailable / cooldown / expired / fulfilled / removed | No match |
+| I13 | Own request | Not in own donor list. Accept is rejected. |
+| I14 | Sorting: 1 km O+ vs 5 km A+ (A+ request) | 1 km first |
+| I15 | Equal distance | Exact type first, then urgency, then deadline |
+| I16 | Requester's donor list | No phone, no coordinates in the ViewModel |
+| I17 | Location POST outside Metro Manila | Rejected |
 
-- [ ] Register Donor / Requester. Correct role assigned and redirected.
-- [ ] Donor without a profile is redirected to create one.
-- [ ] Availability toggle works and updates matches immediately.
-- [ ] Unverified requester cannot reach Create (UI **and** direct POST via dev tools).
-- [ ] Admin approve/reject works. Remarks are shown to the requester.
-- [ ] Patient full name cannot be entered (initials validation).
-- [ ] Past deadline is rejected on create.
-- [ ] Expired request shows as Expired and is gone from donor lists.
-- [ ] Contact is hidden before accept and visible after, only to the owner.
-- [ ] Tampering with IDs in URLs/forms returns 404.
-- [ ] All POST forms have anti-forgery tokens (remove the token → 400).
-- [ ] Disclaimer footer is visible on all main pages.
-- [ ] Blood types display as `O−`, not `ONegative`.
-- [ ] Layout works at 375 px wide.
-- [ ] Seed data is all fake.
+### Responses & disclosure
+| # | Scenario | Expected |
+|---|---|---|
+| I18 | Accept → Open becomes Matched | ✔ |
+| I19 | Accept twice | One row, friendly error |
+| I20 | Accept creates no history | ✔ |
+| I21 | Complete → history + Completed (one transaction). "X of Y" updates. | ✔ |
+| I22 | Complete by a non-owner | Fails |
+| I23 | Details by a non-owner | 404 |
+| I24 | Contact + pin after Accept, hidden after Cancel | ✔ |
+| I25 | `/Verification/Document/{otherUsersDoc}` | 404 |
+| I26 | `/Admin/Document/{id}` as a non-admin | 403/redirect |
+| I27 | Mode switch doesn't change what the server allows | ✔ |
 
-## 5. Bug reporting
+## 4. Manual checklist
 
-GitHub Issue with the label `bug`, plus: steps to reproduce, expected vs actual, role used, screenshot (fake data only), and the milestone.
+- [ ] Register with each proof type. Uploads over 5 MB and wrong types are rejected with clear messages.
+- [ ] A non-Gmail address is rejected. A mobile number in the wrong format is rejected. Only the 17 cities are in the dropdown.
+- [ ] Pending banner appears. Donor/requester actions are disabled.
+- [ ] Admin views a PDF and an image inline. Approve/reject works. Remarks are shown to the user.
+- [ ] Mode switch works and the badge updates.
+- [ ] "Share my location": the permission prompt appears, the location saves, and "Clear" works. A spoofed outside location (dev tools → Sensors) is rejected.
+- [ ] Create request with a map pin and with "use my location". The no-pin fallback shows "approx."
+- [ ] Lists are sorted nearest first. Distance labels are correct.
+- [ ] Contact + map hidden before accept, visible after (owner only), hidden after cancel.
+- [ ] URL tampering returns 404 for requests and documents.
+- [ ] A user in cooldown can still post a request.
+- [ ] Expired requests are hidden from donors.
+- [ ] `App_Data/uploads` doesn't appear in `git status`.
+- [ ] Disclaimer on all main pages. Blood types show as `O−`. City names show ñ.
+- [ ] 375 px layout, including the map.
+- [ ] All seed data is fake ("SAMPLE — NOT REAL" docs).

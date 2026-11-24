@@ -1,83 +1,86 @@
-# DUG+ONG — Roadmap & Milestones
+# DUG+ONG — Roadmap & Milestones (Revision 2)
 
-These match the GitHub milestones in AGENTS.md §11. Each bullet is a suggested GitHub issue.
+Matches AGENTS.md §12. Each bullet is a suggested GitHub issue.
 
 Status key: ✅ done · 🟡 in progress · ⬜ not started (as of 2026-11-24)
 
 ---
 
-### 01 · Project Initialization and Setup ✅
-- ✅ Create the ASP.NET Core MVC project with Individual Accounts (Identity)
-- ✅ Connect LocalDB (`DugOngDB`)
-- ✅ Git + GitHub repo, `.gitignore`
-- ⬜ Add `AGENTS.md`, `README.md`, `/docs`
+### 01 · Project Initialization and Setup 🟡
+- ✅ ASP.NET Core MVC project with Individual Accounts (Identity)
+- ✅ LocalDB `DugOngDB`
+- ✅ Git + GitHub repo
+- 🟡 `AGENTS.md`, `README.md`, `/docs` (Revision 2)
+- ⬜ Add `App_Data/uploads/` to `.gitignore`
 
 ### 02 · Database Design and Configuration ⬜
-- Create `ApplicationUser : IdentityUser` with `FullName`. Switch `Program.cs`, `ApplicationDbContext`, `_LoginPartial`.
-- Create the enums: `BloodType`, `Urgency`, `RequestStatus`, `ResponseStatus`, `VerificationStatus`
-- Create the models: `DonorProfile`, `BloodRequest`, `DonationResponse`, `DonationHistory`, `RequesterVerification`
-- `OnModelCreating`: relationships, unique indexes, `Restrict` deletes, check constraint
+- `ApplicationUser` (FullName, AddressLine, City, ActiveMode, Latitude/Longitude, LocationUpdatedAt, CreatedAt). Switch `Program.cs`, DbContext, `_LoginPartial`.
+- Enums: BloodType, Urgency, RequestStatus (+Removed), ResponseStatus, VerificationStatus, AccountMode, DocumentType, MetroManilaCity
+- Models: DonorProfile, AccountVerification, VerificationDocument, BloodRequest, DonationResponse, DonationHistory
+- `OnModelCreating`: precision, indexes, `Restrict`, check constraint
 - `Add-Migration InitialBloodDonationSchema` + `Update-Database`
-- **Done when:** the DB has all tables, keys, and indexes from `database-design.md`
+- **Done when:** schema matches `database-design.md`
 
-### 03 · Authentication and Role Management ⬜
-- `.AddRoles<IdentityRole>()`, seed roles + fake admin
-- Scaffold the Register page: add `FullName` + a role choice (Donor/Requester only)
-- `RequireConfirmedAccount = false` (dev)
-- `DashboardController` role redirect, role-aware navbar
-- **Done when:** each role logs in and lands on its own (placeholder) dashboard
+### 03 · Authentication, Registration, and Account Modes ⬜
+- `.AddRoles<IdentityRole>()`. Seed `User`/`Admin` + fake admin.
+- Scaffold + extend **Register**: all fields, Gmail/mobile/city validation, privacy consent, multipart form
+- `FileStorageService` (validation, GUID names, App_Data)
+- Registration transaction: user + DonorProfile + Pending verification + docs
+- `AccountModeController` + navbar switch + mode badge
+- `DashboardController` redirect by mode
+- **Done when:** a user can register with documents, log in, and switch modes
 
-### 04 · Donor Profile Management ⬜
-- `IDonorProfileService`, `DonorController` create/edit profile, `DonorProfileViewModel`
+### 04 · Account Verification ⬜
+- `AccountVerificationService` (IsVerified, approve, reject, resubmit, re-verify on blood type/name change)
+- `VerifiedAccount` authorization policy + handler
+- User: `/Verification` status + resubmit + own document streaming
+- Admin: queue, review page with document viewer, approve/reject
+- **Done when:** unverified users are blocked server-side and admins can approve
+
+### 05 · Donor Profile, Availability, and Location ⬜
 - Availability toggle
-- Redirect donors with no profile
-- **Done when:** a donor can create/edit their profile and toggle availability
+- `location.js` (Geolocation), `POST /Donor/Location`, Clear
+- `DistanceService`: Haversine, `MetroManilaCities` centroids, bounds check
+- Profile edit (address/city/mobile)
+- **Done when:** a donor can share/clear their location and outside locations are rejected
 
-### 05 · Blood Request Management ⬜
-- `IRequesterVerificationService.IsVerifiedAsync` (stub returns the latest status)
-- `IBloodRequestService` create/edit/cancel/fulfil, ownership checks, expiry-on-read
-- `BloodRequestController` + views, `BloodRequestViewModel` with initials/deadline validation
-- **Done when:** a verified requester can manage requests and an unverified one cannot post
+### 06 · Blood Request Management ⬜
+- `BloodRequestService`: create (verified, no limit), edit, cancel → Removed, fulfil (manual), expiry on read, X of Y units
+- Create form: "use my location" (P0) + Leaflet pin picker (P1), city-centroid fallback
+- **Done when:** verified users can manage requests with a location
 
-### 06 · Blood Compatibility, Donor Matching and Availability ⬜
-- `BloodCompatibilityService` + **64-pair unit tests**
-- `DonationCooldownService` + `TimeProvider` + tests
-- `DonorMatchingService`: SQL-side filters, sorting, explanation text
-- Donor "Where your blood is needed" page, requester "Compatible donors" section
-- Public `/Home/Compatibility` chart
-- **Done when:** integration tests I1–I9 pass
-
-### 07 · Donation Responses and History ⬜
-- `IDonationResponseService`: accept/decline/cancel/complete, transactions
-- Request status Open ↔ Matched transitions
-- Contact disclosure on request details (ownership-checked projection)
-- `DonationHistoryController` lists
+### 07 · Blood Compatibility, Distance, and Donor Matching ⬜
+- `BloodCompatibilityService` + 64-pair tests
+- `DonationCooldownService` + tests
+- `DonorMatchingService`: SQL filters (incl. both verified, no self) → distance sort → explanation
+- Donor "Nearest requests" page with max-distance filter
+- Requester "Compatible donors nearby" (rounded, no contact)
 - **Done when:** integration tests I10–I17 pass
 
-### 08 · Dashboards (Donor, Requester) ⬜
-- `IDashboardService`, `DonorDashboardViewModel`, `RequesterDashboardViewModel`
-- Cooldown/next-eligible display, history tables, counts
-- **Done when:** the dashboards show every item in AGENTS.md §7
+### 08 · Donation Responses and History ⬜
+- Accept/decline/cancel/complete with guards and transactions
+- Disclosure: contact + donor pin on request details (owner only)
+- History pages
+- **Done when:** integration tests I18–I24 pass
 
-### 09 · Requester Verification and Admin Dashboard ⬜
-- Requester submit/resubmit verification
-- Admin: verifications approve/reject, users list + lock/unlock, request moderation (Removed), stats
-- **Done when:** the acceptance script steps 1 and 12 pass
+### 09 · Dashboards (Donor, Requester, Admin) ⬜
+- `DashboardService` + the three ViewModels
+- Admin: users (filter/lock), request moderation, stats by blood type/city/status
+- **Done when:** the dashboards show everything in AGENTS.md §8
 
-### 10 · UI, Testing, and Quality Assurance ⬜
-- Bootstrap polish, badges, empty states, TempData alerts, disclaimer footer partial
-- Responsive check (375/768/1280)
-- Full manual checklist in `testing-plan.md`
-- Fix bugs and confirm seed data is fake
-- **Done when:** the full acceptance script passes on a fresh DB
+### 10 · UI, Maps, Testing, and Quality Assurance ⬜
+- Leaflet maps: request details (hospital + accepted donors), optional donor map view
+- Bootstrap polish, badges, empty states, alerts, disclaimer
+- Full manual checklist + responsive check
+- **Done when:** the acceptance script passes on a fresh DB
 
 ### 11 · Documentation and Deployment ⬜
-- Update the docs to match the final code, add screenshots (fake data)
-- Optional demo deployment (IIS / Azure App Service + Azure SQL)
-- Final presentation
+- Update docs to match the code, add screenshots (fake data)
+- Optional deployment (needs persistent storage for uploads)
+- Presentation (include the RA 10173 privacy notes)
 
 ---
 
-## Future ideas (out of scope unless asked)
+## Still out of scope
 
-Email/SMS notifications · map view and distance sorting · donor reminders when cooldown ends · blood bank directory · request sharing link · Filipino-language UI · data export for users (RA 10173).
+Email/SMS/push notifications · chat · turn-by-turn directions/travel time · areas outside Metro Manila · mobile apps · payments.
