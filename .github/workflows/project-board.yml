@@ -43,8 +43,8 @@ jobs:
         if: env.PROJECT_TOKEN != ''
         uses: actions/github-script@v8
         with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
           script: |
-            const projects = getOctokit(process.env.PROJECT_TOKEN);
             const {
               PROJECT_OWNER, PROJECT_NUMBER, STATUS_FIELD,
               STATUS_TODO, STATUS_IN_PROGRESS, STATUS_IN_REVIEW, STATUS_DONE,
@@ -83,7 +83,7 @@ jobs:
               }
             }
 
-            const { user } = await projects.graphql(
+            const { user } = await github.graphql(
               `query($owner: String!, $number: Int!) {
                 user(login: $owner) {
                   projectV2(number: $number) {
@@ -111,14 +111,14 @@ jobs:
             }
 
             for (const item of items) {
-              const { addProjectV2ItemById } = await projects.graphql(
+              const { addProjectV2ItemById } = await github.graphql(
                 `mutation($project: ID!, $content: ID!) {
                   addProjectV2ItemById(input: { projectId: $project, contentId: $content }) { item { id } }
                 }`,
                 { project: project.id, content: item.id },
               );
               if (!option) continue;
-              await projects.graphql(
+              await github.graphql(
                 `mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
                   updateProjectV2ItemFieldValue(input: {
                     projectId: $project, itemId: $item, fieldId: $field,
