@@ -141,6 +141,14 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task OriginalFileName_LongerThan255_IsTruncatedToFitColumn()
+    {
+        var stored = await _sut.SaveAsync(MakeFile(Pdf, new string('a', 300) + ".pdf"));
+
+        Assert.Equal(255, stored.OriginalFileName.Length);
+    }
+
+    [Fact]
     public void U24_TraversalFileNameWithoutAllowedExtension_IsRejected()
     {
         Assert.False(_sut.Validate(MakeFile(Pdf, "../../web.config")).IsValid);
