@@ -23,7 +23,7 @@ env:
   PROJECT_OWNER: jullianeqt
   PROJECT_NUMBER: "2"
   STATUS_FIELD: Status
-  STATUS_TODO: Todo
+  STATUS_TODO: Backlog
   STATUS_IN_PROGRESS: In Progress
   STATUS_IN_REVIEW: In Review
   STATUS_DONE: Done
