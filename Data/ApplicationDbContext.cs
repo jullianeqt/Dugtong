@@ -9,5 +9,8 @@ namespace Dugtong.Data
         public DbSet<DonorProfile> DonorProfiles => Set<DonorProfile>();
         public DbSet<AccountVerification> AccountVerifications => Set<AccountVerification>();
         public DbSet<VerificationDocument> VerificationDocuments => Set<VerificationDocument>();
+        public DbSet<BloodRequest> BloodRequests => Set<BloodRequest>();
+        public DbSet<DonationResponse> DonationResponses => Set<DonationResponse>();
+        public DbSet<DonationHistory> DonationHistories => Set<DonationHistory>();
     }
 }
