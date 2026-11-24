@@ -24,6 +24,8 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<IBloodCompatibilityService, BloodCompatibilityService>();
 
+builder.Services.AddSingleton<IDistanceService, DistanceService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
