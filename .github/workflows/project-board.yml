@@ -1,0 +1,136 @@
+# Keeps the "Dugtong" user project board in sync with issues and pull requests.
+# Needs a repository secret PROJECT_TOKEN: a classic PAT with the `project` scope
+# (GITHUB_TOKEN cannot write to user-owned Projects v2). Without it the job skips.
+name: Project board automation
+
+on:
+  issues:
+    types: [opened, reopened, closed]
+  # Runs from the base branch and never checks out PR code, so the PAT stays safe.
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, converted_to_draft, closed]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: project-board-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+env:
+  PROJECT_OWNER: jullianeqt
+  PROJECT_NUMBER: "2"
+  STATUS_FIELD: Status
+  STATUS_TODO: Todo
+  STATUS_IN_PROGRESS: In Progress
+  STATUS_IN_REVIEW: In Review
+  STATUS_DONE: Done
+
+jobs:
+  update-board:
+    name: Sync project board
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+    steps:
+      - name: Warn when PROJECT_TOKEN is missing
+        if: env.PROJECT_TOKEN == ''
+        run: echo "::warning::PROJECT_TOKEN secret is not set; skipping project board sync."
+
+      - name: Add to board and update status
+        if: env.PROJECT_TOKEN != ''
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const projects = getOctokit(process.env.PROJECT_TOKEN);
+            const {
+              PROJECT_OWNER, PROJECT_NUMBER, STATUS_FIELD,
+              STATUS_TODO, STATUS_IN_PROGRESS, STATUS_IN_REVIEW, STATUS_DONE,
+            } = process.env;
+            const { eventName, payload } = context;
+            const action = payload.action;
+
+            // Issues drive the board. PR events move the issues the PR closes.
+            let status;
+            let items = [];
+            if (eventName === 'issues') {
+              items = [{ id: payload.issue.node_id, number: payload.issue.number }];
+              status = action === 'closed' ? STATUS_DONE
+                : action === 'reopened' ? STATUS_IN_PROGRESS
+                : STATUS_TODO;
+            } else {
+              const pr = payload.pull_request;
+              if (action === 'closed') status = pr.merged ? STATUS_DONE : STATUS_IN_PROGRESS;
+              else status = pr.draft ? STATUS_IN_PROGRESS : STATUS_IN_REVIEW;
+
+              const { node } = await github.graphql(
+                `query($id: ID!) {
+                  node(id: $id) {
+                    ... on PullRequest {
+                      closingIssuesReferences(first: 25) { nodes { id number state } }
+                    }
+                  }
+                }`,
+                { id: pr.node_id },
+              );
+              items = node.closingIssuesReferences.nodes
+                .filter((i) => i.state !== 'CLOSED' || status === STATUS_DONE);
+              if (items.length === 0) {
+                core.info(`PR #${pr.number} has no open linked issues; nothing to move.`);
+                return;
+              }
+            }
+
+            const { user } = await projects.graphql(
+              `query($owner: String!, $number: Int!) {
+                user(login: $owner) {
+                  projectV2(number: $number) {
+                    id
+                    fields(first: 50) {
+                      nodes { ... on ProjectV2SingleSelectField { id name options { id name } } }
+                    }
+                  }
+                }
+              }`,
+              { owner: PROJECT_OWNER, number: Number(PROJECT_NUMBER) },
+            );
+            const project = user?.projectV2;
+            if (!project) {
+              core.setFailed(`Project ${PROJECT_OWNER}/${PROJECT_NUMBER} not found or PROJECT_TOKEN cannot see it.`);
+              return;
+            }
+
+            const same = (a, b) => a?.toLowerCase() === b.toLowerCase();
+            const field = project.fields.nodes.find((f) => same(f?.name, STATUS_FIELD));
+            const option = field?.options.find((o) => same(o.name, status));
+            if (!option) {
+              const available = field ? field.options.map((o) => o.name).join(', ') : 'no such field';
+              core.warning(`Status "${status}" not found in field "${STATUS_FIELD}" (${available}). Items will be added without a status change.`);
+            }
+
+            for (const item of items) {
+              const { addProjectV2ItemById } = await projects.graphql(
+                `mutation($project: ID!, $content: ID!) {
+                  addProjectV2ItemById(input: { projectId: $project, contentId: $content }) { item { id } }
+                }`,
+                { project: project.id, content: item.id },
+              );
+              if (!option) continue;
+              await projects.graphql(
+                `mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
+                  updateProjectV2ItemFieldValue(input: {
+                    projectId: $project, itemId: $item, fieldId: $field,
+                    value: { singleSelectOptionId: $option }
+                  }) { projectV2Item { id } }
+                }`,
+                {
+                  project: project.id,
+                  item: addProjectV2ItemById.item.id,
+                  field: field.id,
+                  option: option.id,
+                },
+              );
+              core.info(`#${item.number} -> ${status}`);
+            }
