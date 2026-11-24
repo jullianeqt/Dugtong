@@ -32,5 +32,6 @@ public class ApplicationUser : IdentityUser
     /// <summary>Verification submissions reviewed by this user (Admin).</summary>
     public ICollection<AccountVerification> VerificationsReviewed { get; set; } = [];
 
-    // BloodRequests navigation is added with BloodRequest in #11.
+    /// <summary>Requests this user posted in Requester mode.</summary>
+    public ICollection<BloodRequest> BloodRequests { get; set; } = [];
 }
