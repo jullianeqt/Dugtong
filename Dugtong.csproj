@@ -17,4 +17,12 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.0" />
   </ItemGroup>
 
+  <!-- The test project lives inside this folder (the repo root); keep its files out of the web project. -->
+  <ItemGroup>
+    <Compile Remove="Dugtong.Tests/**" />
+    <Content Remove="Dugtong.Tests/**" />
+    <EmbeddedResource Remove="Dugtong.Tests/**" />
+    <None Remove="Dugtong.Tests/**" />
+  </ItemGroup>
+
 </Project>
