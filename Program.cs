@@ -1,5 +1,6 @@
 using Dugtong.Data;
 using Dugtong.Models;
+using Dugtong.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +19,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     })
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<IBloodCompatibilityService, BloodCompatibilityService>();
 
 var app = builder.Build();
 
