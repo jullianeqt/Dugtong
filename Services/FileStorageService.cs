@@ -7,6 +7,7 @@ namespace Dugtong.Services;
 public sealed class FileStorageService : IFileStorageService
 {
     private const string InvalidTypeMessage = "Please upload a JPG, PNG or PDF file.";
+    private const int MaxOriginalFileNameLength = 255;
 
     private readonly string _root;
     private readonly long _maxBytes;
@@ -41,6 +42,8 @@ public sealed class FileStorageService : IFileStorageService
         }
 
         var original = Path.GetFileName(file.FileName ?? string.Empty);
+        if (original.Length > MaxOriginalFileNameLength)
+            original = original[..MaxOriginalFileNameLength];   // VerificationDocument.OriginalFileName is nvarchar(255)
         return new StoredFile(relative, original, kind.ContentType, file.Length);
     }
 
