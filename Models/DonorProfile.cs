@@ -22,5 +22,7 @@ public class DonorProfile
 
     public DateTime UpdatedAt { get; set; }
 
-    // DonationResponses and DonationHistories navigations are added with those entities in #11.
+    public ICollection<DonationResponse> DonationResponses { get; set; } = [];
+
+    public ICollection<DonationHistory> DonationHistories { get; set; } = [];
 }
