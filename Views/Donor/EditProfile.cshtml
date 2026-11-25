@@ -1,0 +1,91 @@
+@using Dugtong.Models.Enums
+@model Dugtong.ViewModels.ProfileEditViewModel
+@{
+    ViewData["Title"] = "Edit profile";
+    var cities = Enum.GetValues<MetroManilaCity>().Select(c => new SelectListItem(c.GetDisplayName(), c.ToString()));
+    var bloodTypes = Enum.GetValues<BloodType>().Select(b => new SelectListItem(b.GetDisplayName(), b.ToString()));
+    var proofTypes = Enum.GetValues<DocumentType>().Where(t => t.IsBloodTypeProof())
+        .Select(t => new SelectListItem(t.GetDisplayName(), t.ToString()));
+}
+
+<h1 class="h3 mb-3">Edit profile</h1>
+
+<div class="row">
+    <div class="col-md-7 col-lg-6">
+        <form asp-action="EditProfile" method="post" enctype="multipart/form-data" novalidate>
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="form-floating mb-3">
+                <input asp-for="FullName" class="form-control" placeholder="Full name" />
+                <label asp-for="FullName"></label>
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <input asp-for="PhoneNumber" class="form-control" placeholder="09XXXXXXXXX" />
+                <label asp-for="PhoneNumber"></label>
+                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <input asp-for="AddressLine" class="form-control" placeholder="Address" />
+                <label asp-for="AddressLine"></label>
+                <span asp-validation-for="AddressLine" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <select asp-for="City" asp-items="cities" class="form-select"></select>
+                <label asp-for="City"></label>
+                <span asp-validation-for="City" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                @if (Model.IsVerified)
+                {
+                    <select asp-for="BloodType" asp-items="bloodTypes" class="form-select"></select>
+                }
+                else
+                {
+                    <select asp-for="BloodType" asp-items="bloodTypes" class="form-select" disabled></select>
+                }
+                <label asp-for="BloodType"></label>
+                <span asp-validation-for="BloodType" class="text-danger"></span>
+            </div>
+            @if (!Model.IsVerified)
+            {
+                <p class="form-text">Your blood type can be changed once your account is verified. Until then it is decided by your pending verification.</p>
+            }
+
+            @if (Model.NeedsReverification)
+            {
+                <div class="alert alert-warning">
+                    <strong>This will require re-verification.</strong>
+                    Changing your name or blood type makes your account unverified until an admin approves new documents.
+                    Upload new documents to continue.
+                </div>
+                <div class="mb-3">
+                    <label asp-for="GovernmentId" class="form-label"></label>
+                    <input asp-for="GovernmentId" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
+                    <span asp-validation-for="GovernmentId" class="text-danger"></span>
+                </div>
+                <div class="form-floating mb-3">
+                    <select asp-for="ProofType" asp-items="proofTypes" class="form-select">
+                        <option value="">Select proof type</option>
+                    </select>
+                    <label asp-for="ProofType"></label>
+                    <span asp-validation-for="ProofType" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="BloodTypeProof" class="form-label"></label>
+                    <input asp-for="BloodTypeProof" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
+                    <span asp-validation-for="BloodTypeProof" class="text-danger"></span>
+                </div>
+                <div class="form-check mb-3">
+                    <input asp-for="ConfirmReverification" class="form-check-input" value="true" />
+                    <label asp-for="ConfirmReverification" class="form-check-label"></label>
+                </div>
+            }
+
+            <button type="submit" class="btn btn-primary">@(Model.NeedsReverification ? "Confirm and submit" : "Save changes")</button>
+            <a asp-action="Dashboard" class="btn btn-link">Cancel</a>
+        </form>
+    </div>
+</div>
+
+<p class="text-muted small mt-3">For coordination only. Always confirm with the hospital or blood bank.</p>

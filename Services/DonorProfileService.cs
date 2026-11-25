@@ -1,10 +1,15 @@
 using Dugtong.Data;
 using Dugtong.Models;
+using Dugtong.Models.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dugtong.Services;
 
-public class DonorProfileService(ApplicationDbContext db, IDistanceService distance, TimeProvider time) : IDonorProfileService
+public class DonorProfileService(
+    ApplicationDbContext db,
+    IDistanceService distance,
+    IAccountVerificationService verifications,
+    TimeProvider time) : IDonorProfileService
 {
     public Task<DonorProfile?> GetForUserAsync(string userId) =>
         db.DonorProfiles.Include(p => p.User).FirstOrDefaultAsync(p => p.UserId == userId);
@@ -44,6 +49,62 @@ public class DonorProfileService(ApplicationDbContext db, IDistanceService dista
         await db.SaveChangesAsync();
         return true;
     }
+
+    public async Task<bool> RequiresReverificationAsync(string userId, string fullName, BloodType bloodType)
+    {
+        var profile = await GetForUserAsync(userId);
+        return profile is not null
+            && await verifications.IsVerifiedAsync(userId)
+            && IdentityChanged(profile, fullName, bloodType);
+    }
+
+    public async Task<ProfileUpdateResult> UpdateProfileAsync(
+        string userId, ProfileUpdate update, IReadOnlyList<StoredDocument>? newDocuments)
+    {
+        var profile = await GetForUserAsync(userId);
+        if (profile is null) return ProfileUpdateResult.NotFound;
+
+        var verified = await verifications.IsVerifiedAsync(userId);
+        var reverify = verified && IdentityChanged(profile, update.FullName, update.BloodType);
+
+        if (reverify && (newDocuments is null || newDocuments.Count == 0))
+            return ProfileUpdateResult.DocumentsRequired;
+
+        var user = profile.User;
+        user.PhoneNumber = update.PhoneNumber.Trim();
+        user.AddressLine = update.AddressLine.Trim();
+        user.City = update.City;
+        user.FullName = update.FullName.Trim();
+        profile.UpdatedAt = Now();
+        await db.SaveChangesAsync();
+
+        if (!reverify) return ProfileUpdateResult.Saved;
+
+        // Profile.BloodType stays the old value until an admin approves the new declaration.
+        await verifications.RequireReverificationAsync(userId, update.BloodType);
+        var latest = await verifications.GetLatestAsync(userId);
+        var pending = await db.AccountVerifications
+            .FirstAsync(v => v.AccountVerificationId == latest!.AccountVerificationId);
+        var now = Now();
+        foreach (var d in newDocuments!)
+        {
+            pending.Documents.Add(new VerificationDocument
+            {
+                DocumentType = d.DocumentType,
+                StoredFileName = d.File.StoredFileName,
+                OriginalFileName = d.File.OriginalFileName,
+                ContentType = d.File.ContentType,
+                SizeBytes = d.File.SizeBytes,
+                UploadedAt = now,
+            });
+        }
+        await db.SaveChangesAsync();
+        return ProfileUpdateResult.ReverificationStarted;
+    }
+
+    private static bool IdentityChanged(DonorProfile profile, string fullName, BloodType bloodType) =>
+        profile.BloodType != bloodType
+        || !string.Equals(profile.User.FullName.Trim(), fullName.Trim(), StringComparison.Ordinal);
 
     private DateTime Now() => time.GetUtcNow().UtcDateTime;
 }
