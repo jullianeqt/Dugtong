@@ -40,7 +40,7 @@ public sealed class DonationResponseServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private DateTime LocalNow => _clock.GetLocalNow().DateTime;
+    private DateTime LocalNow => _clock.GetUtcNow().UtcDateTime;   // UTC, like every stored timestamp
     private static readonly DateOnly Today = new(2026, 11, 25);
 
     private ApplicationUser AddUser(bool verified = true)

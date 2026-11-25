@@ -171,7 +171,7 @@ public class DonorMatchingService(
     /// <summary>Verified, available donors who are not in cooldown. Translates to SQL.</summary>
     private IQueryable<DonorProfile> EligibleDonors()
     {
-        var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+        var today = Helpers.ManilaTime.DateOf(timeProvider.GetUtcNow().UtcDateTime);   // cooldown uses the Manila calendar date
         var verifiedIds = verification.WhereVerified(db.Users.AsNoTracking()).Select(u => u.Id);
         return db.DonorProfiles.AsNoTracking()
             .Where(p => p.IsAvailable)
@@ -184,15 +184,14 @@ public class DonorMatchingService(
     {
         var verifiedIds = verification.WhereVerified(db.Users.AsNoTracking()).Select(u => u.Id);
         return db.BloodRequests.AsNoTracking()
-            .Where(IsOpenAt(timeProvider.GetLocalNow().DateTime))
+            .Where(IsOpenAt(timeProvider.GetUtcNow().UtcDateTime))
             .Where(r => verifiedIds.Contains(r.RequesterId));
     }
 
     // Single home of the open-request rule so #33's shared expiry filter can replace it.
-    // Deadlines are naive Manila local times (datetime-local form), so compare against local now,
-    // the same clock BloodRequestService.IsOpen uses. Does not write the Expired status.
-    private static Expression<Func<BloodRequest, bool>> IsOpenAt(DateTime localNow) =>
-        r => (r.Status == RequestStatus.Open || r.Status == RequestStatus.Matched) && r.Deadline > localNow;
+    // Deadlines are stored in UTC, so compare against UTC now, the same clock BloodRequestService.IsOpen uses. Does not write the Expired status.
+    private static Expression<Func<BloodRequest, bool>> IsOpenAt(DateTime utcNow) =>
+        r => (r.Status == RequestStatus.Open || r.Status == RequestStatus.Matched) && r.Deadline > utcNow;
 
     /// <summary>Distance, exact type first, urgency (Critical first), nearest deadline.</summary>
     private static List<MatchResultViewModel> Sort(List<MatchResultViewModel> list) =>

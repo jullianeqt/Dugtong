@@ -40,7 +40,7 @@ public sealed class BloodRequestServiceTests : IDisposable
         _db.Database.EnsureCreated();
         _db.Users.AddRange(NewUser("owner"), NewUser("other"), NewUser("unverified"), NewUser("admin"));
         _db.SaveChanges();
-        _clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+        _clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("PHT", TimeSpan.FromHours(8), "PHT", "PHT"));
         _clock.SetUtcNow(new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero));
         _sut = new BloodRequestService(_db, _verification, new DistanceService(), _clock);
     }
@@ -327,6 +327,72 @@ public sealed class BloodRequestServiceTests : IDisposable
 
         Assert.Equal(RequestOutcome.InvalidState, (await _sut.CancelAsync("owner", r.BloodRequestId)).Outcome);
         Assert.Equal(RequestStatus.Matched, (await _db.BloodRequests.SingleAsync()).Status);
+    }
+
+    // ---- UTC storage regressions ----
+
+    private void SetUtc(int y, int mo, int d, int h, int mi = 0) =>
+        _clock.SetUtcNow(new DateTimeOffset(y, mo, d, h, mi, 0, TimeSpan.Zero));
+
+    [Fact]
+    public async Task DeadlinePassedOneHourAgoUtc_IsNotOpenAtManila8Am()
+    {
+        SetUtc(2026, 11, 26, 0);                       // 8:00 AM in Manila
+        var past = Seed("owner", RequestStatus.Open, _sut.Now.AddHours(-1));
+        var future = Seed("owner", RequestStatus.Open, _sut.Now.AddHours(1));
+
+        var open = await _sut.WhereOpen(_db.BloodRequests).Select(r => r.BloodRequestId).ToListAsync();
+
+        Assert.DoesNotContain(past.BloodRequestId, open);
+        Assert.Contains(future.BloodRequestId, open);
+    }
+
+    [Fact]
+    public async Task ManilaDeadline_IsStoredAsUtc_AndRoundTripsOnEdit()
+    {
+        var vm = Valid();
+        vm.Deadline = new DateTime(2026, 11, 26, 10, 0, 0);   // typed by the user in Manila time
+
+        var created = await _sut.CreateAsync("owner", vm);
+
+        Assert.True(created.Succeeded);
+        var saved = await _db.BloodRequests.SingleAsync();
+        Assert.Equal(new DateTime(2026, 11, 26, 2, 0, 0), saved.Deadline);
+        Assert.Equal(_sut.Now, saved.CreatedAt);
+
+        var form = await _sut.GetForEditAsync("owner", saved.BloodRequestId);
+        Assert.Equal(new DateTime(2026, 11, 26, 10, 0, 0), form!.Deadline);
+
+        Assert.True((await _sut.UpdateAsync("owner", saved.BloodRequestId, form)).Succeeded);
+        _db.ChangeTracker.Clear();
+        Assert.Equal(new DateTime(2026, 11, 26, 2, 0, 0), (await _db.BloodRequests.SingleAsync()).Deadline);
+    }
+
+    [Fact]
+    public async Task Create_DeadlineValidationComparesInUtc()
+    {
+        SetUtc(2026, 11, 25, 12);                      // 8:00 PM in Manila
+        var vm = Valid();
+        vm.Deadline = new DateTime(2026, 11, 25, 19, 0, 0);   // 7 PM Manila = 11:00 UTC, already past
+
+        var result = await _sut.CreateAsync("owner", vm);
+
+        Assert.Equal(RequestOutcome.Invalid, result.Outcome);
+    }
+
+    [Fact]
+    public async Task Expiry_FlipsAtTheExactUtcInstant()
+    {
+        var r = Seed("owner", RequestStatus.Open, new DateTime(2026, 11, 26, 2, 0, 0));
+
+        SetUtc(2026, 11, 26, 1, 59);
+        Assert.Equal(0, await _sut.ApplyExpiryAsync(await _db.BloodRequests.ToListAsync()));
+        Assert.Single(await _sut.WhereOpen(_db.BloodRequests).ToListAsync());
+
+        SetUtc(2026, 11, 26, 2, 0);                    // Deadline <= now
+        Assert.Empty(await _sut.WhereOpen(_db.BloodRequests).ToListAsync());
+        Assert.Equal(1, await _sut.ApplyExpiryAsync(await _db.BloodRequests.ToListAsync()));
+        Assert.Equal(RequestStatus.Expired, (await _db.BloodRequests.FindAsync(r.BloodRequestId))!.Status);
     }
 
     // ---- #33 Expiry, fulfil, units ----

@@ -354,7 +354,7 @@ Same as Revision 1: owner/Admin check, `Accepted → Completed`, and an `INSERT 
 | **Validation** | DataAnnotations on ViewModels + service checks. Client-side validation via `_ValidationScriptsPartial`. |
 | **CSRF** | Global `AutoValidateAntiforgeryTokenAttribute`. JS location posts submit a form with the token. |
 | **Transactions** | Registration (user + profile + verification + docs) and completion (response + history) use `BeginTransactionAsync`. |
-| **Time** | `TimeProvider`. Request deadlines and `CreatedAt` are **naive Manila local time** (`GetLocalNow().DateTime`; the server is assumed to run in Philippine time). Other timestamps are UTC and are displayed as "(PH time)" by `DisplayFormat`/`PhilippineTime`. |
+| **Time** | `TimeProvider`. All timestamps, including request deadlines and `CreatedAt`, are **UTC** (`GetUtcNow()`) and displayed in Manila time as "(PH time)" by `DisplayFormat`. The request form takes Manila time and `ManilaTime` converts it. The donor cooldown and `DonationHistory.DonationDate` use the Manila calendar date. |
 | **Feedback** | TempData alerts in `_Layout`. |
 | **Disclaimer** | `_DisclaimerFooter.cshtml` partial in `_Layout`. |
 
