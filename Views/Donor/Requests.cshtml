@@ -69,6 +69,21 @@ else
     }
     else
     {
+        // Hospital pins only (already visible to compatible donors). No donor data here.
+        var hospitalPins = Model.Requests
+            .Where(r => r.HospitalLatitude is not null && r.HospitalLongitude is not null)
+            .Select(r => new
+            {
+                lat = r.HospitalLatitude, lng = r.HospitalLongitude, kind = "hospital",
+                label = r.Hospital + " (" + r.RequestBloodType + ")",
+                href = Url.Action("Details", "BloodRequest", new { id = r.BloodRequestId }),
+            }).ToList();
+        if (hospitalPins.Count > 0)
+        {
+            ViewData["MapMode"] = "view";
+            ViewData["MapMarkers"] = System.Text.Json.JsonSerializer.Serialize(hospitalPins);
+            <div class="mb-3"><partial name="_Map" model="@((decimal?)null, (decimal?)null)" /></div>
+        }
         foreach (var r in Model.Requests)
         {
             <partial name="_MatchCard" model="r" />
