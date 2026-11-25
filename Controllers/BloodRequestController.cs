@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Dugtong.Controllers;
 
-public class BloodRequestController(IBloodRequestService requests, IAccountVerificationService verification) : Controller
+public class BloodRequestController(IBloodRequestService requests, IAccountVerificationService verification, IRequestDetailsService details) : Controller
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -18,6 +18,15 @@ public class BloodRequestController(IBloodRequestService requests, IAccountVerif
         var vm = await requests.GetRequesterDashboardAsync(UserId);
         vm.IsVerified = await verification.IsVerifiedAsync(UserId);
         return View(vm);
+    }
+
+    // Owner, admin, or a currently compatible donor; anyone else gets a 404 (decided in the service).
+    [Authorize(Roles = $"{Roles.User},{Roles.Admin}")]
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var vm = await details.GetDetailsAsync(UserId, User.IsInRole(Roles.Admin), id);
+        return vm is null ? NotFound() : View(vm);
     }
 
     [Authorize(Policy = Policies.VerifiedAccount)]
