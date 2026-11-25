@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Dugtong.Constants;
 using Dugtong.Data;
 using Dugtong.Models;
 using Dugtong.Models.Enums;
@@ -130,6 +131,60 @@ public class BloodRequestService(
             return new BloodRequestResult(RequestOutcome.InvalidState, id);
 
         request.Status = RequestStatus.Fulfilled;
+        await db.SaveChangesAsync();
+        return new BloodRequestResult(RequestOutcome.Success, id);
+    }
+
+    public async Task<IReadOnlyList<ModerationRequestRow>> ListForModerationAsync(RequestStatus? status)
+    {
+        var now = Now;
+        var query = db.BloodRequests.AsNoTracking();
+        if (status is RequestStatus.Expired)
+            query = query.Where(r => r.Status == RequestStatus.Expired ||
+                ((r.Status == RequestStatus.Open || r.Status == RequestStatus.Matched) && r.Deadline <= now));
+        else if (status is RequestStatus.Open or RequestStatus.Matched)
+            query = query.Where(r => r.Status == status && r.Deadline > now);
+        else if (status is not null)
+            query = query.Where(r => r.Status == status);
+
+        var rows = await query.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.BloodRequestId)
+            .Take(300)
+            .Select(r => new
+            {
+                r.BloodRequestId, r.Requester.FullName, r.BloodType, r.Hospital, r.City, r.Urgency, r.Deadline,
+                r.Status, r.UnitsNeeded,
+                Completed = r.DonationResponses.Count(d => d.ResponseStatus == ResponseStatus.Completed),
+            }).ToListAsync();
+
+        return rows.Select(r => new ModerationRequestRow(r.BloodRequestId, r.FullName, r.BloodType, r.Hospital,
+            r.City, r.Urgency, r.Deadline,
+            r.Status is RequestStatus.Open or RequestStatus.Matched && r.Deadline <= now ? RequestStatus.Expired : r.Status,
+            r.UnitsNeeded, r.Completed)).ToList();
+    }
+
+    public async Task<BloodRequestResult> RemoveAsync(string adminId, int id)
+    {
+        var isAdmin = await db.UserRoles.AnyAsync(ur => ur.UserId == adminId &&
+            db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Admin));
+        if (!isAdmin)
+            return new BloodRequestResult(RequestOutcome.NotFound);
+
+        var request = await db.BloodRequests.FirstOrDefaultAsync(r => r.BloodRequestId == id);
+        if (request is null)
+            return new BloodRequestResult(RequestOutcome.NotFound);
+
+        await ApplyExpiryAsync([request]);
+        if (request.Status is not (RequestStatus.Open or RequestStatus.Matched))
+            return new BloodRequestResult(RequestOutcome.InvalidState, id);
+
+        var live = await db.DonationResponses
+            .Where(d => d.BloodRequestId == id &&
+                (d.ResponseStatus == ResponseStatus.Pending || d.ResponseStatus == ResponseStatus.Accepted))
+            .ToListAsync();
+        foreach (var d in live)
+            d.ResponseStatus = ResponseStatus.Cancelled;
+
+        request.Status = RequestStatus.Removed;
         await db.SaveChangesAsync();
         return new BloodRequestResult(RequestOutcome.Success, id);
     }

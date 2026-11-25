@@ -97,7 +97,7 @@ public sealed class AdminVerificationTests : IDisposable
 
     private AdminController Controller(IFileStorageService? files = null)
     {
-        var c = new AdminController(_queries, _verification, files ?? new FakeFiles())
+        var c = new AdminController(_queries, _verification, files ?? new FakeFiles(), null!, null!)
         {
             ControllerContext = new ControllerContext
             {

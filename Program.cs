@@ -50,6 +50,7 @@ builder.Services.AddScoped<IRequestDetailsService, RequestDetailsService>();
 builder.Services.AddScoped<IDonationResponseService, DonationResponseService>();
 builder.Services.AddScoped<IDonationHistoryService, DonationHistoryService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 
 var app = builder.Build();
 
