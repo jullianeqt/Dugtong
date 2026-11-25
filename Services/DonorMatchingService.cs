@@ -120,6 +120,13 @@ public class DonorMatchingService(
 
         var donors = await EligibleDonors()
             .Where(p => canReceiveFrom.Contains(p.BloodType) && p.UserId != ownerId)
+            // Donors who declined, accepted or completed THIS request are not "available" for it:
+            // decliners said no; accepted/completed ones are listed in the Accepted donors section.
+            .Where(p => !db.DonationResponses.Any(r => r.BloodRequestId == bloodRequestId
+                && r.DonorProfileId == p.DonorProfileId
+                && (r.ResponseStatus == ResponseStatus.Declined
+                    || r.ResponseStatus == ResponseStatus.Accepted
+                    || r.ResponseStatus == ResponseStatus.Completed)))
             .Select(p => new { p.DonorProfileId, p.BloodType, p.User })
             .ToListAsync();
 
