@@ -20,6 +20,8 @@ public class VerifiedAccountPolicyTests
         public Task RejectAsync(int verificationId, string adminId, string remarks) => throw new NotImplementedException();
         public Task ResubmitAsync(string userId, BloodType declared, IEnumerable<StoredDocument> docs) => throw new NotImplementedException();
         public Task RequireReverificationAsync(string userId, BloodType newDeclared) => throw new NotImplementedException();
+        public Task AttachDocumentsAsync(string userId, IEnumerable<StoredDocument> docs) => throw new NotImplementedException();
+        public Task<VerificationDocument?> FindDocumentForViewerAsync(int documentId, string viewerId, bool isAdmin) => throw new NotImplementedException();
         public IQueryable<ApplicationUser> WhereVerified(IQueryable<ApplicationUser> users) => throw new NotImplementedException();
     }
 

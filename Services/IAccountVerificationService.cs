@@ -40,6 +40,19 @@ public interface IAccountVerificationService
     /// </summary>
     Task RequireReverificationAsync(string userId, BloodType newDeclared);
 
+    /// <summary>
+    /// Attaches documents to the user's latest verification when it is Pending and has none
+    /// (the row <see cref="RequireReverificationAsync"/> creates).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The latest verification is not an empty Pending one.</exception>
+    Task AttachDocumentsAsync(string userId, IEnumerable<StoredDocument> docs);
+
+    /// <summary>
+    /// Finds a document the viewer may open: it must belong to one of the viewer's own
+    /// verifications, unless the viewer is an admin. Returns null otherwise.
+    /// </summary>
+    Task<VerificationDocument?> FindDocumentForViewerAsync(int documentId, string viewerId, bool isAdmin);
+
     /// <summary>Filters users to those whose latest verification is Approved. Translates to SQL.</summary>
     IQueryable<ApplicationUser> WhereVerified(IQueryable<ApplicationUser> users);
 }
