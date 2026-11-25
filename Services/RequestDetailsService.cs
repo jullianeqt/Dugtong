@@ -8,7 +8,8 @@ namespace Dugtong.Services;
 public class RequestDetailsService(
     ApplicationDbContext db,
     IBloodRequestService requests,
-    IDonorMatchingService matching) : IRequestDetailsService
+    IDonorMatchingService matching,
+    IDonationResponseService responses) : IRequestDetailsService
 {
     public async Task<RequestDetailsViewModel?> GetDetailsAsync(string userId, bool isAdmin, int id)
     {
@@ -42,6 +43,8 @@ public class RequestDetailsService(
             vm.CompletedUnits = await db.DonationResponses.CountAsync(d =>
                 d.BloodRequestId == id && d.ResponseStatus == ResponseStatus.Completed);
             vm.CompatibleDonors = await matching.GetCompatibleDonorsForRequestAsync(id, userId, isAdmin);
+            // Contact and location: owner/admin only (AGENTS.md §6.5). The service re-checks ownership.
+            vm.AcceptedDonors = await responses.GetAcceptedDonorsAsync(id, userId, isAdmin);
             return vm;
         }
 
