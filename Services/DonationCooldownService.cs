@@ -36,5 +36,5 @@ public class DonationCooldownService(ApplicationDbContext db, TimeProvider timeP
         p => !p.DonationHistories.Any()
              || p.DonationHistories.Max(h => h.DonationDate).AddMonths(CooldownMonths) <= today;
 
-    private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+    private DateOnly Today() => Helpers.ManilaTime.DateOf(timeProvider.GetUtcNow().UtcDateTime);   // Manila calendar date
 }

@@ -2,7 +2,9 @@
 
 Matches AGENTS.md §12. Each bullet is a suggested GitHub issue.
 
-Status key: ✅ done · 🟡 in progress · ⬜ not started (as of 2026-11-24)
+Status key: ✅ done · 🟡 in progress · ⬜ not started (as of 2026-11-25)
+
+All feature milestones (01-10) are built and merged on `integration/wave-3` with 518 automated tests. Milestone 10 QA (#57) and Milestone 11 documentation (#49) are in progress. The presentation (#50) is not started.
 
 ---
 
@@ -10,8 +12,8 @@ Status key: ✅ done · 🟡 in progress · ⬜ not started (as of 2026-11-24)
 - ✅ ASP.NET Core MVC project with Individual Accounts (Identity)
 - ✅ LocalDB `DugOngDB`
 - ✅ Git + GitHub repo
-- 🟡 `AGENTS.md`, `README.md`, `/docs` (Revision 2)
-- ⬜ Add `App_Data/uploads/` to `.gitignore`
+- ✅ `AGENTS.md`, `README.md`, `/docs` (Revision 2; refreshed to match the code in #49)
+- ✅ `App_Data/uploads/` is in `.gitignore`
 
 ### 02 · Database Design and Configuration ✅
 - `ApplicationUser` (FullName, AddressLine, City, ActiveMode, Latitude/Longitude, LocationUpdatedAt, CreatedAt). Switch `Program.cs`, DbContext, `_LoginPartial`.
@@ -21,7 +23,7 @@ Status key: ✅ done · 🟡 in progress · ⬜ not started (as of 2026-11-24)
 - `Add-Migration InitialBloodDonationSchema` + `Update-Database`
 - **Done when:** schema matches `database-design.md`
 
-### 03 · Authentication, Registration, and Account Modes ⬜
+### 03 · Authentication, Registration, and Account Modes ✅
 - `.AddRoles<IdentityRole>()`. Seed `User`/`Admin` + fake admin.
 - Scaffold + extend **Register**: all fields, Gmail/mobile/city validation, privacy consent, multipart form
 - `FileStorageService` (validation, GUID names, App_Data)
@@ -30,54 +32,55 @@ Status key: ✅ done · 🟡 in progress · ⬜ not started (as of 2026-11-24)
 - `DashboardController` redirect by mode
 - **Done when:** a user can register with documents, log in, and switch modes
 
-### 04 · Account Verification ⬜
+### 04 · Account Verification ✅
 - `AccountVerificationService` (IsVerified, approve, reject, resubmit, re-verify on blood type/name change)
 - `VerifiedAccount` authorization policy + handler
 - User: `/Verification` status + resubmit + own document streaming
 - Admin: queue, review page with document viewer, approve/reject
 - **Done when:** unverified users are blocked server-side and admins can approve
 
-### 05 · Donor Profile, Availability, and Location ⬜
+### 05 · Donor Profile, Availability, and Location ✅
 - Availability toggle
 - `location.js` (Geolocation), `POST /Donor/Location`, Clear
 - `DistanceService`: Haversine, `MetroManilaCities` centroids, bounds check
 - Profile edit (address/city/mobile)
 - **Done when:** a donor can share/clear their location and outside locations are rejected
 
-### 06 · Blood Request Management ⬜
+### 06 · Blood Request Management ✅
 - `BloodRequestService`: create (verified, no limit), edit, cancel → Removed, fulfil (manual), expiry on read, X of Y units
 - Create form: "use my location" (P0) + Leaflet pin picker (P1), city-centroid fallback
 - **Done when:** verified users can manage requests with a location
 
-### 07 · Blood Compatibility, Distance, and Donor Matching ⬜
+### 07 · Blood Compatibility, Distance, and Donor Matching ✅
 - `BloodCompatibilityService` + 64-pair tests
 - `DonationCooldownService` + tests
 - `DonorMatchingService`: SQL filters (incl. both verified, no self) → distance sort → explanation
 - Donor "Nearest requests" page with max-distance filter
-- Requester "Compatible donors nearby" (rounded, no contact)
+- Requester "Compatible donors nearby" (rounded, no contact; hides donors who declined, accepted or completed that request)
 - **Done when:** integration tests I10–I17 pass
 
-### 08 · Donation Responses and History ⬜
+### 08 · Donation Responses and History ✅
 - Accept/decline/cancel/complete with guards and transactions
-- Disclosure: contact + donor pin on request details (owner only)
+- Disclosure: contact + donor pin on request details (owner or admin only), via `IDonationResponseService.GetAcceptedDonorsAsync`; the page is built by `IRequestDetailsService`
 - History pages
 - **Done when:** integration tests I18–I24 pass
 
-### 09 · Dashboards (Donor, Requester, Admin) ⬜
-- `DashboardService` + the three ViewModels
+### 09 · Dashboards (Donor, Requester, Admin) ✅
+- `DashboardService` (donor + requester ViewModels) and `AdminDashboardService` (stats, user list, lock/unlock)
 - Admin: users (filter/lock), request moderation, stats by blood type/city/status
 - **Done when:** the dashboards show everything in AGENTS.md §8
 
-### 10 · UI, Maps, Testing, and Quality Assurance ⬜
+### 10 · UI, Maps, Testing, and Quality Assurance 🟡
 - Leaflet maps: request details (hospital + accepted donors), optional donor map view
 - Bootstrap polish, badges, empty states, alerts, disclaimer
 - Full manual checklist + responsive check
 - **Done when:** the acceptance script passes on a fresh DB
+- **Status:** UI, maps and 518 automated tests are done. The manual acceptance run (#57) is in progress.
 
-### 11 · Documentation and Deployment ⬜
-- Update docs to match the code, add screenshots (fake data)
-- Optional deployment (needs persistent storage for uploads)
-- Presentation (include the RA 10173 privacy notes)
+### 11 · Documentation and Deployment 🟡
+- 🟡 Update docs to match the code, add screenshots (fake data) (#49)
+- ⬜ Optional deployment (needs persistent storage for uploads)
+- ⬜ Presentation (include the RA 10173 privacy notes) (#50)
 
 ---
 

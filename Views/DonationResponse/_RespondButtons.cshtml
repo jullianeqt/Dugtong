@@ -1,0 +1,35 @@
+@using Dugtong.Models.Enums
+@model Dugtong.ViewModels.MatchResultViewModel
+@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+@if (Model.MyResponse == ResponseStatus.Accepted)
+{
+    <span class="badge bg-success me-1">Accepted</span>
+    <form asp-controller="DonationResponse" asp-action="Cancel" asp-route-id="@Model.MyResponseId" method="post" class="d-inline">
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Cancel</button>
+    </form>
+}
+else if (Model.MyResponse is null or ResponseStatus.Pending or ResponseStatus.Declined)
+{
+    <form asp-controller="DonationResponse" asp-action="Accept" asp-route-id="@Model.BloodRequestId" method="post" class="d-inline">
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <button type="submit" class="btn btn-sm btn-danger">Accept</button>
+    </form>
+    @if (Model.MyResponse != ResponseStatus.Declined)
+    {
+        <form asp-controller="DonationResponse" asp-action="Decline" asp-route-id="@Model.BloodRequestId" method="post" class="d-inline">
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Decline</button>
+        </form>
+    }
+    else
+    {
+        <span class="badge bg-secondary ms-1">Declined</span>
+    }
+}
+else
+{
+    <span class="badge bg-secondary">@Model.MyResponse</span>
+}

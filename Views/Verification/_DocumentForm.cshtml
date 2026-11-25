@@ -1,0 +1,42 @@
+@model Dugtong.ViewModels.ResubmitDocumentsViewModel
+
+<form method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+    @if (Model.IsAttach)
+    {
+        <input type="hidden" asp-for="DeclaredBloodType" />
+    }
+    else
+    {
+        <div class="form-floating mb-3">
+            <select asp-for="DeclaredBloodType" asp-items="Model.BloodTypes" class="form-select">
+                <option value="">Select your blood type...</option>
+            </select>
+            <label asp-for="DeclaredBloodType"></label>
+            <span asp-validation-for="DeclaredBloodType" class="text-danger"></span>
+        </div>
+    }
+
+    <p class="text-muted small">JPG, PNG or PDF, up to 5 MB each. Only you and admins can view them.</p>
+    <div class="mb-3">
+        <label asp-for="GovernmentId" class="form-label"></label>
+        <input asp-for="GovernmentId" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
+        <span asp-validation-for="GovernmentId" class="text-danger"></span>
+    </div>
+    <div class="form-floating mb-3">
+        <select asp-for="ProofType" asp-items="Model.ProofTypes" class="form-select">
+            <option value="">Select a document type...</option>
+        </select>
+        <label asp-for="ProofType"></label>
+        <span asp-validation-for="ProofType" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="BloodTypeProof" class="form-label"></label>
+        <input asp-for="BloodTypeProof" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
+        <span asp-validation-for="BloodTypeProof" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Submit documents</button>
+    <a asp-action="Index" class="btn btn-link">Cancel</a>
+</form>

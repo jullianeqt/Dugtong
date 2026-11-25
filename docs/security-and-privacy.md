@@ -31,14 +31,14 @@ Revision 2 adds **government IDs**, **blood type documents**, and **location**. 
 | See compatible requests | — | ✔ | (not own) | ✔ |
 | Accept/decline | — | ✔ (not own request) | — | — |
 | Create request | — | ✔ | — | — |
-| Edit/cancel request | — | — | ✔ | — |
+| Edit/cancel request (cancel and admin removal are soft deletes to `Removed`; admin removal requires and stores a reason; the owner sees the reason, never the admin's identity) | — | — | ✔ | ✔ (remove) |
 | See donor contact + pin | — | — | ✔ (accepted donors only) | ✔ |
 | Mark completed / fulfilled | — | — | ✔ | ✔ |
 | View anyone's documents | — | — | — | ✔ |
 | Approve/reject, lock users, remove requests | — | — | — | ✔ |
 
 Rules:
-1. Every controller has `[Authorize]` except `HomeController`, Login, and Register.
+1. A fallback authorization policy requires a signed-in user for every endpoint. Only the home pages, static assets, Login and Register are anonymous.
 2. Writes use the **`VerifiedAccount`** policy **and** a service re-check.
 3. Ownership lives in the **query**: `.Where(r => r.RequesterId == userId)`.
 4. For resources that aren't yours, return **`NotFound()`**.
@@ -48,12 +48,13 @@ Rules:
 
 ## 3. Contact & location disclosure
 
+The disclosure lives in one place: `IDonationResponseService.GetAcceptedDonorsAsync(bloodRequestId, userId, isAdmin)`. It throws `KeyNotFoundException` for an unknown request and `UnauthorizedAccessException` unless the caller owns the request or is an admin. `IRequestDetailsService` builds the details page and calls it only for the owner or an admin; a donor viewing the same page gets no donor list at all. Simplified:
+
 ```csharp
-// BloodRequestService.GetDetailsForOwnerAsync
-var request = await _db.BloodRequests
-    .Where(r => r.BloodRequestId == id && (isAdmin || r.RequesterId == userId))
-    .SingleOrDefaultAsync();
-if (request is null) return null;                                    // → 404
+// DonationResponseService.GetAcceptedDonorsAsync
+var request = await _db.BloodRequests.FindAsync(id);                // missing → KeyNotFoundException
+if (!isAdmin && request.RequesterId != userId)
+    throw new UnauthorizedAccessException();                         // backstop: IRequestDetailsService checks first and returns 404
 
 var accepted = await _db.DonationResponses
     .Where(x => x.BloodRequestId == id &&
@@ -103,7 +104,7 @@ var accepted = await _db.DonationResponses
 | XSS | Razor encoding. No `Html.Raw` on user input. |
 | SQL injection | EF LINQ only |
 | Brute force | Identity lockout (5 attempts) |
-| Secrets | User Secrets for the seed admin password |
+| Secrets | User Secrets for `Seed:AdminPassword` and `Seed:DemoPassword`. Seed accounts exist only in Development and have no fallback password |
 | Error leakage | Developer page in Development only |
 
 ## 7. Privacy (Philippine Data Privacy Act, RA 10173)

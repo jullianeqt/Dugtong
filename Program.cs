@@ -40,7 +40,17 @@ builder.Services.AddSingleton<IDistanceService, DistanceService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IAccountModeService, AccountModeService>();
 builder.Services.AddScoped<IAccountVerificationService, AccountVerificationService>();
+builder.Services.AddScoped<IAdminVerificationQueryService, AdminVerificationQueryService>();
 builder.Services.AddScoped<IDonationCooldownService, DonationCooldownService>();
+builder.Services.AddScoped<IDonorMatchingService, DonorMatchingService>();
+builder.Services.AddScoped<IDonorProfileService, DonorProfileService>();
+builder.Services.AddScoped<IDonorRequestsService, DonorRequestsService>();
+builder.Services.AddScoped<IBloodRequestService, BloodRequestService>();
+builder.Services.AddScoped<IRequestDetailsService, RequestDetailsService>();
+builder.Services.AddScoped<IDonationResponseService, DonationResponseService>();
+builder.Services.AddScoped<IDonationHistoryService, DonationHistoryService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 
 var app = builder.Build();
 
@@ -74,3 +84,4 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 app.Run();
+public partial class Program { }

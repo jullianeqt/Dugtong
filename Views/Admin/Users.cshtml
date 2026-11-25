@@ -1,0 +1,54 @@
+@using Dugtong.Models.Enums
+@using Dugtong.ViewModels.Admin
+@model UserListViewModel
+@{
+    ViewData["Title"] = "Users";
+}
+<h1>Users</h1>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control" placeholder="Name or email" aria-label="Search by name or email" /></div>
+    <div class="col-md-3">
+        <select name="city" class="form-select" aria-label="City" asp-for="City" asp-items="Html.GetEnumSelectList<MetroManilaCity>()"><option value="">All cities</option></select>
+    </div>
+    <div class="col-md-3">
+        <select name="bloodType" class="form-select" aria-label="Blood type" asp-for="BloodType" asp-items="Html.GetEnumSelectList<BloodType>()"><option value="">All blood types</option></select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Filter</button></div>
+</form>
+
+@if (Model.Users.Count == 0)
+{
+    <p class="text-muted">No users match.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Name</th><th>Email</th><th>City</th><th>Blood type</th><th>Verification</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    <tr>
+                        <td>@u.FullName</td>
+                        <td>@u.Email</td>
+                        <td>@u.City.GetDisplayName()</td>
+                        <td>@(u.BloodType?.GetDisplayName() ?? "-")</td>
+                        <td>@(u.Verification?.ToString() ?? "None")</td>
+                        <td>@if (u.IsLocked) { <span class="badge bg-danger">Locked</span> } else { <span class="badge bg-success">Active</span> }</td>
+                        <td>
+                            @if (u.IsLocked)
+                            {
+                                <form method="post" asp-action="Unlock" asp-route-id="@u.Id"><button class="btn btn-sm btn-outline-secondary" type="submit">Unlock</button></form>
+                            }
+                            else
+                            {
+                                <form method="post" asp-action="Lock" asp-route-id="@u.Id"><button class="btn btn-sm btn-outline-danger" type="submit">Lock</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

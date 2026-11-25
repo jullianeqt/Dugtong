@@ -1,0 +1,26 @@
+@using Dugtong.Models.Enums
+@model Dugtong.ViewModels.MatchResultViewModel
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <partial name="_BloodTypeBadge" model="Model.RequestBloodType" />
+            <partial name="_UrgencyBadge" model="Model.Urgency" />
+            <partial name="_DistanceBadge" model="(Model.DistanceKm, Model.IsDistanceApproximate)" />
+            @if (Model.MyResponse is { } mine)
+            {
+                <span class="badge text-bg-primary">Your response: @mine</span>
+            }
+        </div>
+        <h2 class="h5 mb-1">@Model.Hospital</h2>
+        <p class="text-muted mb-2">@Model.City</p>
+        <p class="mb-2">@Model.Explanation</p>
+        <p class="small mb-3">
+            <strong>Units needed:</strong> @Model.UnitsNeeded
+            &middot; <strong>Deadline:</strong> @Model.Deadline.PhDateTime()
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="/BloodRequest/Details/@Model.BloodRequestId">View details</a>
+            <partial name="~/Views/DonationResponse/_RespondButtons.cshtml" model="Model" />
+        </div>
+    </div>
+</div>

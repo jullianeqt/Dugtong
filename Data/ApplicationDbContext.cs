@@ -64,6 +64,9 @@ namespace Dugtong.Data
                  .HasForeignKey(x => x.RequesterId).OnDelete(DeleteBehavior.Restrict);
                 e.Property(x => x.Latitude).HasPrecision(8, 5);
                 e.Property(x => x.Longitude).HasPrecision(8, 5);
+                e.HasOne(x => x.RemovedBy).WithMany()
+                 .HasForeignKey(x => x.RemovedById).OnDelete(DeleteBehavior.Restrict);
+                e.Property(x => x.RemovalReason).HasMaxLength(500);
                 e.Property(x => x.PatientInitials).HasMaxLength(10).IsRequired();
                 e.Property(x => x.Hospital).HasMaxLength(150).IsRequired();
                 e.ToTable(t => t.HasCheckConstraint("CK_BloodRequest_Units", "[UnitsNeeded] BETWEEN 1 AND 10"));

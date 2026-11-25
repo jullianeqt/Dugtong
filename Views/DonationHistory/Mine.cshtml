@@ -1,0 +1,53 @@
+@model Dugtong.ViewModels.MyDonationsViewModel
+@{
+    ViewData["Title"] = "My donations";
+}
+
+<h1 class="h3 mb-3">My donations</h1>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <p class="mb-1">
+            <strong>Last donation:</strong>
+            @(Model.LastDonationDate is { } last ? last.LongDate() : "None yet")
+        </p>
+        <p class="mb-0">
+            <strong>Cooldown:</strong>
+            @if (Model.InCooldown && Model.NextEligibleDate is { } next)
+            {
+                <span>Next eligible donation date: @next.LongDate()</span>
+            }
+            else
+            {
+                <span>You can donate now.</span>
+            }
+        </p>
+    </div>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-info">You have no completed donations yet.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr><th>Date</th><th>Hospital</th><th>Blood type requested</th><th>Request status</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>@item.DonationDate.ShortDate()</td>
+                        <td>@item.Hospital</td>
+                        <td>@if (item.RequestBloodType is { } rbt) { <partial name="_BloodTypeBadge" model="rbt" /> } else { <text>-</text> }</td>
+                        <td>@(item.RequestStatus?.ToString() ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+

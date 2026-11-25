@@ -1,0 +1,202 @@
+@using Dugtong.Models.Enums
+@model Dugtong.ViewModels.RequestDetailsViewModel
+@{
+    ViewData["Title"] = "Blood request";
+    ViewData["MapMode"] = "view";
+    // Donor pins are rendered ONLY for the owner/admin (AcceptedDonors is empty for everyone else).
+    if (Model.CanSeeDonors)
+    {
+        var pins = Model.AcceptedDonors.Where(d => d.HasSharedLocation).Select(d => new
+        {
+            lat = d.Latitude, lng = d.Longitude, kind = "donor",
+            label = d.FullName + (d.LocationUpdatedAt is { } at ? " - shared " + at.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture) : ""),
+        }).ToList();
+        if (pins.Count > 0)
+        {
+            ViewData["MapMarkers"] = System.Text.Json.JsonSerializer.Serialize(pins);
+        }
+    }
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Blood request <partial name="_StatusBadge" model="Model.Status" /></h1>
+    @if (Model.IsOwner)
+    {
+        <a asp-action="Dashboard" class="btn btn-outline-secondary">Back to my requests</a>
+    }
+    else if (Model.IsAdminViewer)
+    {
+        <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary">Back to admin</a>
+    }
+    else
+    {
+        <a asp-controller="Donor" asp-action="Dashboard" class="btn btn-outline-secondary">Back to dashboard</a>
+    }
+</div>
+
+@if (Model.Status == RequestStatus.Removed && Model.CanSeeDonors && !string.IsNullOrWhiteSpace(Model.RemovalReason))
+{
+    <div class="alert alert-warning">
+        <strong>This request was removed by a moderator.</strong> Reason: @Model.RemovalReason
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <dl class="row">
+            <dt class="col-sm-4">Patient</dt><dd class="col-sm-8">@Model.PatientInitials</dd>
+            <dt class="col-sm-4">Blood type needed</dt><dd class="col-sm-8"><partial name="_BloodTypeBadge" model="Model.BloodType.GetDisplayName()" /></dd>
+            <dt class="col-sm-4">Hospital</dt><dd class="col-sm-8">@Model.Hospital, @Model.City.GetDisplayName()@(Model.IsLocationApproximate ? " (approx. location)" : "")</dd>
+            <dt class="col-sm-4">Urgency</dt><dd class="col-sm-8"><partial name="_UrgencyBadge" model="Model.Urgency" /></dd>
+            <dt class="col-sm-4">Deadline</dt><dd class="col-sm-8">@Model.Deadline.PhDateTime()</dd>
+            @if (Model.CanSeeDonors)
+            {
+                <dt class="col-sm-4">Units</dt><dd class="col-sm-8">@Model.CompletedUnits of @Model.UnitsNeeded units completed</dd>
+            }
+            else
+            {
+                <dt class="col-sm-4">Units needed</dt><dd class="col-sm-8">@Model.UnitsNeeded</dd>
+            }
+        </dl>
+
+        @if (Model.IsOwner)
+        {
+            <div class="d-flex gap-2 flex-wrap">
+                @if (Model.CanEdit)
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.BloodRequestId" class="btn btn-outline-secondary">Edit</a>
+                }
+                @if (Model.CanFulfil)
+                {
+                    <form asp-action="Fulfil" asp-route-id="@Model.BloodRequestId" method="post"
+                          onsubmit="return confirm('Mark this request as fulfilled?');">
+                        <button type="submit" class="btn btn-outline-success">Mark fulfilled</button>
+                    </form>
+                }
+                @if (Model.CanCancel)
+                {
+                    <form asp-action="Cancel" asp-route-id="@Model.BloodRequestId" method="post"
+                          onsubmit="return confirm('Cancel this request?');">
+                        <button type="submit" class="btn btn-outline-danger">Cancel</button>
+                    </form>
+                }
+            </div>
+        }
+        else if (Model.IsAdminViewer && Model.CanFulfil)
+        {
+            <form asp-action="Fulfil" asp-route-id="@Model.BloodRequestId" method="post"
+                  onsubmit="return confirm('Mark this request as fulfilled?');">
+                <button type="submit" class="btn btn-outline-success">Mark fulfilled</button>
+            </form>
+        }
+    </div>
+    <div class="col-lg-6">
+        <partial name="_Map" model="@((decimal?)Model.Latitude, (decimal?)Model.Longitude)" />
+    </div>
+</div>
+
+@if (Model.MyMatch is { } mine)
+{
+    <div class="alert alert-info mt-4" role="status">
+        @mine.Explanation
+    </div>
+    <partial name="~/Views/DonationResponse/_RespondButtons.cshtml" model="mine" />
+}
+
+@if (Model.CanSeeDonors)
+{
+    <h2 class="h5 mt-4">Compatible donors nearby</h2>
+    @if (Model.CompatibleDonors.Count == 0)
+    {
+        <p class="text-muted">No compatible donors are available right now. Check back soon.</p>
+    }
+    else
+    {
+        <ul class="list-group mb-3">
+            @foreach (var d in Model.CompatibleDonors)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-start">
+                    <div>
+                        <strong>@d.DonorDisplayName</strong> &middot; @d.DonorBloodType &middot;
+                        @(d.IsDistanceApproximate ? "≈ " : "")@(d.DistanceKm < 0.5 ? "< 0.5" : d.DistanceKm.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) km &middot; @d.DonorCity
+                        <div class="small text-muted">@d.Explanation</div>
+                    </div>
+                    @if (d.IsExactMatch)
+                    {
+                        <span class="badge text-bg-success">Exact match</span>
+                    }
+                </li>
+            }
+        </ul>
+        <p class="small text-muted">Contact details are shared only after a donor accepts.</p>
+    }
+
+    <h2 class="h5 mt-4">Accepted donors</h2>
+    @if (Model.AcceptedDonors.Count == 0)
+    {
+        <p class="text-muted">No donor has accepted yet. Contact details appear here after a donor accepts.</p>
+    }
+    else
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var today = Dugtong.Helpers.ManilaTime.DateOf(DateTime.UtcNow).ToDateTime(TimeOnly.MinValue);
+        var returnUrl = Url.Action("Details", "BloodRequest", new { id = Model.BloodRequestId });
+        <div class="vstack gap-3 mb-3">
+            @foreach (var d in Model.AcceptedDonors)
+            {
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between flex-wrap gap-2">
+                            <div>
+                                <strong>@d.FullName</strong> &middot; @d.BloodType &middot; @d.City
+                                <div>
+                                    @if (!string.IsNullOrWhiteSpace(d.PhoneNumber))
+                                    {
+                                        <a href="tel:@d.PhoneNumber">@d.PhoneNumber</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No phone number</span>
+                                    }
+                                </div>
+                                <div class="small text-muted">
+                                    @if (d.HasSharedLocation)
+                                    {
+                                        <text>Location shared @(d.LocationUpdatedAt?.ToString("MMM d, yyyy", inv) ?? "")</text>
+                                    }
+                                    else
+                                    {
+                                        <text>No shared location (city only)</text>
+                                    }
+                                </div>
+                            </div>
+                            <span class="badge align-self-start @(d.Status == ResponseStatus.Completed ? "text-bg-success" : "text-bg-info")">@d.Status</span>
+                        </div>
+
+                        @if (d.Status == ResponseStatus.Accepted)
+                        {
+                            <div class="d-flex flex-wrap gap-2 mt-3 align-items-end">
+                                <form asp-controller="DonationResponse" asp-action="Complete" asp-route-id="@d.ResponseId" method="post"
+                                      class="d-flex flex-wrap gap-2 align-items-end">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <div>
+                                        <label class="form-label small mb-0" for="date-@d.ResponseId">Donation date</label>
+                                        <input type="date" id="date-@d.ResponseId" name="DonationDate" class="form-control form-control-sm" required
+                                               min="@Dugtong.Helpers.ManilaTime.ToManila(d.ResponseDate).Date.ToString("yyyy-MM-dd", inv)" max="@today.ToString("yyyy-MM-dd", inv)"
+                                               value="@today.ToString("yyyy-MM-dd", inv)" />
+                                    </div>
+                                    <button type="submit" class="btn btn-sm btn-success">Mark donation completed</button>
+                                </form>
+                                <form asp-controller="DonationResponse" asp-action="Cancel" asp-route-id="@d.ResponseId" method="post"
+                                      onsubmit="return confirm('Cancel this acceptance?');">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+

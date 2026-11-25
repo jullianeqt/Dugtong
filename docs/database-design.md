@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Engine** | SQL Server LocalDB |
-| **Database** | `DugOngDB` |
+| **Database** | Name set by `ConnectionStrings:DefaultConnection` (template default `aspnet-Dugtong-...`; `DugOngDB` is the intended name if you override it) |
 | **Approach** | EF Core Code-First + Migrations |
 | **Context** | `Dugtong.Data.ApplicationDbContext : IdentityDbContext<ApplicationUser>` |
-| **First domain migration** | `InitialBloodDonationSchema` |
+| **Migrations** | `00000000000000_CreateIdentitySchema` (stock Identity tables), then `20261125025339_InitialBloodDonationSchema` (`ApplicationUser` columns + domain tables) |
 
 ---
 
@@ -80,6 +80,9 @@ erDiagram
         datetime2 Deadline
         int Status
         datetime2 CreatedAt
+        nvarchar500 RemovalReason "nullable"
+        nvarchar450 RemovedById FK "nullable"
+        datetime2 RemovedAt "nullable, UTC"
     }
     DonationResponses {
         int DonationResponseId PK
@@ -181,9 +184,14 @@ On **approve**, the service copies `DeclaredBloodType` → `DonorProfile.BloodTy
 | `IsLocationApproximate` | `bit` | `1` if the city centroid was used |
 | `UnitsNeeded` | `int` | CHECK 1–10 |
 | `Urgency` | `int` | |
-| `Deadline` | `datetime2` | Future when created |
+| `Deadline` | `datetime2` | **UTC**. The form accepts Manila time and converts it on save. Must be in the future when created |
 | `Status` | `int` | Default `Open` |
 | `CreatedAt` | `datetime2` | |
+| `RemovalReason` | `nvarchar(500)` | Nullable. Set only when an **admin** removes the request (required then) |
+| `RemovedById` | `nvarchar(450)` | Nullable FK → users, `Restrict`. The removing admin. Null for a requester's own cancel |
+| `RemovedAt` | `datetime2` | Nullable, **UTC** (shown in PH time). Set with `RemovedById` |
+
+A requester's own cancel sets `Status = Removed` and leaves all three removal columns null. Migration: `AddRequestRemovalAudit`.
 
 ### 3.6 `DonationResponses` and 3.7 `DonationHistories`
 Unchanged from Revision 1. `DonationResponses` has a unique index on (`DonorProfileId`, `BloodRequestId`). `DonationHistories.DonationDate` is a `date`, and `DonationType` defaults to `"Whole Blood"`.
@@ -303,22 +311,26 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 ## 7. Migrations
 
 ```powershell
-Add-Migration InitialBloodDonationSchema
-Update-Database
+dotnet ef database update                      # apply (Package Manager Console: Update-Database)
+dotnet ef migrations add <Name>                # when the model changes (Add-Migration <Name>)
+dotnet ef database drop --force                # dev only: start over
 ```
 
-> Switching to `ApplicationUser` adds required columns to `AspNetUsers`. On a dev DB with existing test users, run `Drop-Database` then `Update-Database`, or give the columns defaults in the migration.
+The two existing migrations are `CreateIdentitySchema` (the stock Identity tables) and `InitialBloodDonationSchema` (the `ApplicationUser` columns on `AspNetUsers`, the domain tables, indexes, the `CK_BloodRequest_Units` check and `Restrict` FKs).
 
 Rules: never edit pushed migrations, commit the migration and snapshot together, and use PascalCase names.
 
 ## 8. Seed data (fake only, Development)
 
 1. Roles: `User`, `Admin`
-2. Admin: `admin@dugtong.test`. The password comes from User Secrets.
-3. Demo users (role `User`), all **Approved** unless noted. One per blood type, spread across Manila, Quezon City, Pasig, Makati, Taguig, and Caloocan, with coordinates near each city centroid:
+2. Admin: `admin@dugtong.test`. The password comes from User Secrets `Seed:AdminPassword`. The admin has no `DonorProfile` and is not in the `User` role. Skipped (with a log warning) if the key is unset.
+3. Demo users (role `User`), all **Approved** unless noted. One shared password from User Secrets `Seed:DemoPassword` (skipped with a warning if unset). One per blood type, spread across Manila, Quezon City, Pasig, Makati, Taguig, and Caloocan, with coordinates near each city centroid:
    - Names like `Demo Donor OPos`, emails like `donor.opos@dugtong.test`, mobiles `0900 000 00xx`
    - Seed data uses the reserved **`.test`** domain, **not** `@gmail.com`, because a made-up Gmail address could belong to a real person. Seeding goes through `UserManager` directly, so the Gmail-only rule (which lives in the Register ViewModel) doesn't block it.
    - One **Pending** user and one **Rejected** user (for the admin queue)
 4. Placeholder documents: generate a simple PNG saying **"SAMPLE ID — NOT REAL"** at seed time into `App_Data/uploads/seed/`. Never commit real ID images.
 5. Demo requests: mixed urgency, cities, and deadlines, including one expired and one with an approximate location
-6. One user with a completed donation 1 month ago (cooldown demo) who also owns an open request (both modes demo)
+6. One user (`donor.apos@dugtong.test`) with a completed donation 1 month ago (cooldown demo) who also owns an open request (both modes demo)
+7. Responses: one Accepted (on a Matched request, so the owner sees contact + map), one Declined, two Completed with history rows. Everything is looked up by a natural key first, so restarting never duplicates data.
+
+Seeding runs only in the Development environment. See [setup-guide.md](setup-guide.md) for the account list.

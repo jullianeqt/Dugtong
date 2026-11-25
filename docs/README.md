@@ -17,6 +17,7 @@ Start with [`/AGENTS.md`](../AGENTS.md), the source of truth. These docs expand 
 | [testing-plan.md](testing-plan.md) | Unit, integration, and manual test cases | Before every PR / demo |
 | [setup-guide.md](setup-guide.md) | Install, DB, secrets, run, troubleshooting | First day |
 | [roadmap.md](roadmap.md) | Milestones 01–11 with issues and "done when" | Sprint planning |
+| [screenshots/](screenshots/README.md) | Fake-data screenshots of every key page | README, presentation |
 | [contributing.md](contributing.md) | Branches, commits, PR checklist, code style | Before your first PR |
 | [glossary.md](glossary.md) | Terms | Anytime |
 

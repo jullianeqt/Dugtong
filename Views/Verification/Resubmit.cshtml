@@ -1,0 +1,15 @@
+@model Dugtong.ViewModels.ResubmitDocumentsViewModel
+@{
+    ViewData["Title"] = "Resubmit documents";
+}
+
+<h1>Resubmit documents</h1>
+<div class="row">
+    <div class="col-md-7 col-lg-6">
+        <partial name="_DocumentForm" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -5,18 +5,24 @@
 | Level | Tool | Scope |
 |---|---|---|
 | **Unit** | xUnit | Compatibility, cooldown, distance/bounds, file validation, status transitions |
-| **Integration** | xUnit + EF Core (SQLite in-memory, or a LocalDB test DB) | Matching, verification gating, ownership/disclosure queries, registration transaction |
+| **Integration** | xUnit + EF Core on in-memory SQLite, plus an ASP.NET Core test host (`WebApplicationFactory`) for HTTP-level authorization, gating and disclosure tests | Matching, verification gating, ownership/disclosure queries, registration transaction |
 | **Manual / UAT** | Browser + seeded data | Acceptance script in [`prd.md` §7](prd.md#7-acceptance-criteria-mvp-demo-script) |
 | **Responsive** | Dev tools | 375 / 768 / 1280 px |
 
 ```powershell
-dotnet new xunit -n Dugtong.Tests -o ..\Dugtong.Tests
-dotnet sln add ..\Dugtong.Tests\Dugtong.Tests.csproj
-dotnet add ..\Dugtong.Tests reference .\Dugtong.csproj
-dotnet test
+dotnet test        # 518 tests; needs no LocalDB and no secrets
 ```
 
-> Run the cooldown (`DATEADD`) and matching tests against **LocalDB** before each demo. SQLite translates dates differently.
+The project is `Dugtong.Tests/` (already in `Dugtong.slnx`). Layout:
+
+| Folder | Contents |
+|---|---|
+| `Services/` | One test class per service (compatibility, cooldown, distance, file storage, matching, verification, requests, responses, history, dashboards, admin, policy) plus controller tests |
+| `Integration/` | HTTP tests through the real pipeline: `AuthorizationHttpTests`, `GatingHttpTests`, `DisclosureHttpTests`, `MatchingHttpTests`, `RegistrationHttpTests` |
+| `ViewModels/` | Registration validation, verification status view model |
+| `Infrastructure/` | `TestDbFactory`, `DugtongWebFactory` (SQLite in memory) |
+
+> SQLite translates some date arithmetic differently from SQL Server. Before each demo, also run the manual checklist (§4) against LocalDB with the demo seed data.
 
 ## 2. Unit tests
 
@@ -115,3 +121,32 @@ dotnet test
 - [ ] Disclaimer on all main pages. Blood types show as `O−`. City names show ñ.
 - [ ] 375 px layout, including the map.
 - [ ] All seed data is fake ("SAMPLE — NOT REAL" docs).
+- [ ] Screenshots under `docs/screenshots/` show only seed data.
+
+## 5. QA sign-off results (issue #57, 2026-11-25)
+
+Run against the real app on a throwaway SQL Server LocalDB database, with fake seed data, driven over HTTP (register with multipart uploads, antiforgery tokens, cookie jars).
+
+| PRD §7 step | Result |
+|---|---|
+| 1 Register (Gmail, mobile, Pasig, O−, ID + donor card) → Pending, cannot post/accept | Pass |
+| 2 Admin views both documents inline, approves (reject with remarks also checked) | Pass |
+| 3 Requester mode, post A+ x2 Critical with Manila pin | Pass |
+| 4 O− donor shares location, sees "compatible … km away" | Pass |
+| 5 B+, unverified and the requester themselves do not see it | Pass |
+| 6 Nearest first, "(approx.)" without shared location | Pass |
+| 7 Before accept: no phone, no donor coordinates | Pass |
+| 8 Accept → Matched, phone + pin visible to the requester | Pass |
+| 9 Other user 404 on request, other user's document 404, non-admin blocked on admin document | Pass |
+| 10 Complete → history row, cooldown (next eligible 2027-02-25), "1 of 2 units completed" | Pass |
+| 11 Donor in cooldown can still post a request | Pass |
+| 12 Fulfil | Pass |
+| 13 Past deadline → Expired, hidden from donors, stored status updated on read | Pass |
+| 14 Location POST and request pin outside Metro Manila rejected | Pass |
+| 15 Admin stats match the database counts | Pass |
+
+SQL Server translation: `DATEADD(month, 3, MAX(DonationDate)) <= @today`, the `WhereVerified` subquery and the matching queries translate and behave correctly. Boundaries checked: donated exactly 3 months ago is eligible, 3 months minus 1 day is in cooldown.
+
+Bug found and fixed: the admin dashboard "Posted" column was shifted by +8 hours.
+
+Not checked: 375 px layout, map rendering and the DevTools Sensors spoof (no browser run).

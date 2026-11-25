@@ -1,0 +1,63 @@
+@using Dugtong.Models.Enums
+@model Dugtong.ViewModels.BloodRequestViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<input type="hidden" asp-for="BloodRequestId" />
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <label asp-for="PatientInitials" class="form-label"></label>
+        <input asp-for="PatientInitials" class="form-control" placeholder="J.D.C." autocomplete="off" />
+        <span asp-validation-for="PatientInitials" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="BloodType" class="form-label"></label>
+        <select asp-for="BloodType" class="form-select"
+                asp-items="Html.GetEnumSelectList<BloodType>()">
+            <option value="">Select blood type</option>
+        </select>
+        <span asp-validation-for="BloodType" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="UnitsNeeded" class="form-label"></label>
+        <input asp-for="UnitsNeeded" type="number" min="1" max="10" class="form-control" />
+        <span asp-validation-for="UnitsNeeded" class="text-danger"></span>
+    </div>
+    <div class="col-md-8">
+        <label asp-for="Hospital" class="form-label"></label>
+        <input asp-for="Hospital" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Hospital" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="City" class="form-label"></label>
+        <select asp-for="City" class="form-select" asp-items="Html.GetEnumSelectList<MetroManilaCity>()">
+            <option value="">Select city</option>
+        </select>
+        <span asp-validation-for="City" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Urgency" class="form-label"></label>
+        <select asp-for="Urgency" class="form-select" asp-items="Html.GetEnumSelectList<Urgency>()"></select>
+        <span asp-validation-for="Urgency" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Deadline" class="form-label"></label>
+        <input asp-for="Deadline" type="datetime-local" class="form-control"
+               value="@Model.Deadline.ToString("yyyy-MM-ddTHH:mm")" />
+        <span asp-validation-for="Deadline" class="text-danger"></span>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Hospital location</label>
+        <input type="hidden" asp-for="Latitude" />
+        <input type="hidden" asp-for="Longitude" />
+        <div class="mb-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="use-my-location">Use my current location</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="clear-location">Clear pin</button>
+            <span id="location-status" class="ms-2 small text-muted" role="status"></span>
+        </div>
+        <partial name="_Map" model="@((Model.Latitude, Model.Longitude))" />
+        <div class="form-text">Click the map to drop a pin on the hospital (drag to adjust). If you don't set a location, we'll use the city center (approx.).</div>
+        <span asp-validation-for="Latitude" class="text-danger"></span>
+    </div>
+</div>
