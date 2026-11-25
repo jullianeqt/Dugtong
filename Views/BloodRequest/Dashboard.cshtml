@@ -1,5 +1,91 @@
+@using Dugtong.Models.Enums
+@model Dugtong.ViewModels.RequesterDashboardViewModel
 @{
-    ViewData["Title"] = "Requester dashboard";
+    ViewData["Title"] = "My blood requests";
 }
-<h1>Requester dashboard</h1>
-<p class="text-muted">Coming soon.</p>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">My blood requests</h1>
+    @if (Model.IsVerified)
+    {
+        <a asp-action="Create" class="btn btn-danger">New request</a>
+    }
+    else
+    {
+        <span title="Your account must be verified before you can post a request.">
+            <a class="btn btn-danger disabled" aria-disabled="true" tabindex="-1">New request</a>
+        </span>
+    }
+</div>
+@if (!Model.IsVerified)
+{
+    <div class="alert alert-warning">Your account must be verified before you can post a request. <a asp-controller="Verification" asp-action="Index">Check your verification status</a>.</div>
+}
+
+@functions {
+    static string Badge(RequestStatus s) => s switch
+    {
+        RequestStatus.Open => "text-bg-primary",
+        RequestStatus.Matched => "text-bg-info",
+        RequestStatus.Fulfilled => "text-bg-success",
+        RequestStatus.Expired => "text-bg-secondary",
+        _ => "text-bg-dark",
+    };
+}
+
+@{
+    async Task Table(string heading, IReadOnlyList<Dugtong.ViewModels.RequesterRequestItem> items, string empty)
+    {
+        <h2 class="h5 mt-4">@heading</h2>
+        if (items.Count == 0)
+        {
+            <p class="text-muted">@empty</p>
+            return;
+        }
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr><th>Patient</th><th>Blood</th><th>Hospital</th><th>Urgency</th><th>Deadline</th><th>Status</th><th>Units</th><th></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var r in items)
+                {
+                    <tr>
+                        <td>@r.PatientInitials</td>
+                        <td>@r.BloodType.GetDisplayName()</td>
+                        <td>@r.Hospital, @r.City.GetDisplayName()</td>
+                        <td>@r.Urgency.GetDisplayName()</td>
+                        <td>@r.Deadline.ToString("MMM d, yyyy h:mm tt")</td>
+                        <td><span class="badge @Badge(r.Status)">@r.Status.GetDisplayName()</span></td>
+                        <td>@r.CompletedUnits of @r.UnitsNeeded units completed</td>
+                        <td class="text-end text-nowrap">
+                            @if (r.CanEdit)
+                            {
+                                <a asp-action="Edit" asp-route-id="@r.BloodRequestId" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            }
+                            @if (r.CanFulfil)
+                            {
+                                <form asp-action="Fulfil" asp-route-id="@r.BloodRequestId" method="post" class="d-inline"
+                                      onsubmit="return confirm('Mark this request as fulfilled?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Mark fulfilled</button>
+                                </form>
+                            }
+                            @if (r.CanCancel)
+                            {
+                                <form asp-action="Cancel" asp-route-id="@r.BloodRequestId" method="post" class="d-inline"
+                                      onsubmit="return confirm('Cancel this request?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@{ await Table("Active requests", Model.Active, "You have no active requests."); }
+@{ await Table("Closed requests", Model.Closed, "No closed requests yet."); }
+
+<p class="text-muted small mt-4">For coordination only. Always confirm with the hospital or blood bank.</p>
