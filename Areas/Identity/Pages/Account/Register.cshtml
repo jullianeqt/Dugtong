@@ -1,0 +1,98 @@
+@page
+@model RegisterModel
+@{
+    ViewData["Title"] = "Register";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-7 col-lg-6">
+        <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" enctype="multipart/form-data">
+            <h2>Create your account</h2>
+            <p class="text-muted">Your account is reviewed by an admin before you can donate or request blood.</p>
+            <hr />
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+            <div class="form-floating mb-3">
+                <input asp-for="Input.FullName" class="form-control" autocomplete="name" placeholder="Full name" />
+                <label asp-for="Input.FullName"></label>
+                <span asp-validation-for="Input.FullName" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <input asp-for="Input.Email" class="form-control" autocomplete="username" placeholder="name@gmail.com" />
+                <label asp-for="Input.Email">Email (Gmail)</label>
+                <span asp-validation-for="Input.Email" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <input asp-for="Input.PhoneNumber" class="form-control" type="tel" autocomplete="tel" placeholder="09XXXXXXXXX" />
+                <label asp-for="Input.PhoneNumber"></label>
+                <span asp-validation-for="Input.PhoneNumber" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <input asp-for="Input.AddressLine" class="form-control" autocomplete="street-address" placeholder="Address" />
+                <label asp-for="Input.AddressLine"></label>
+                <span asp-validation-for="Input.AddressLine" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <select asp-for="Input.City" asp-items="Model.Cities" class="form-select">
+                    <option value="">Select a city...</option>
+                </select>
+                <label asp-for="Input.City"></label>
+                <span asp-validation-for="Input.City" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <select asp-for="Input.BloodType" asp-items="Model.BloodTypes" class="form-select">
+                    <option value="">Select your blood type...</option>
+                </select>
+                <label asp-for="Input.BloodType"></label>
+                <span asp-validation-for="Input.BloodType" class="text-danger"></span>
+            </div>
+
+            <h3 class="h5 mt-4">Verification documents</h3>
+            <p class="text-muted small">JPG, PNG or PDF, up to 5 MB each. Only admins can view them.</p>
+            <div class="mb-3">
+                <label asp-for="Input.GovernmentId" class="form-label"></label>
+                <input asp-for="Input.GovernmentId" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
+                <span asp-validation-for="Input.GovernmentId" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <select asp-for="Input.ProofType" asp-items="Model.ProofTypes" class="form-select">
+                    <option value="">Select a document type...</option>
+                </select>
+                <label asp-for="Input.ProofType"></label>
+                <span asp-validation-for="Input.ProofType" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.BloodTypeProof" class="form-label"></label>
+                <input asp-for="Input.BloodTypeProof" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
+                <span asp-validation-for="Input.BloodTypeProof" class="text-danger"></span>
+            </div>
+
+            <div class="form-floating mb-3">
+                <input asp-for="Input.Password" class="form-control" autocomplete="new-password" placeholder="Password" />
+                <label asp-for="Input.Password"></label>
+                <span asp-validation-for="Input.Password" class="text-danger"></span>
+            </div>
+            <div class="form-floating mb-3">
+                <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" placeholder="Confirm password" />
+                <label asp-for="Input.ConfirmPassword"></label>
+                <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="Input.AgreeToPrivacyNotice" class="form-check-input" />
+                <label asp-for="Input.AgreeToPrivacyNotice" class="form-check-label">
+                    I agree to the <a href="/Home/Privacy" target="_blank" rel="noopener">privacy notice</a>.
+                </label>
+                <span asp-validation-for="Input.AgreeToPrivacyNotice" class="text-danger d-block"></span>
+            </div>
+
+            <button id="registerSubmit" type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

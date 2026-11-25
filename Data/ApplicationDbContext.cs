@@ -1,4 +1,5 @@
 ﻿using Dugtong.Models;
+using Dugtong.Models.Enums;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,5 +13,81 @@ namespace Dugtong.Data
         public DbSet<BloodRequest> BloodRequests => Set<BloodRequest>();
         public DbSet<DonationResponse> DonationResponses => Set<DonationResponse>();
         public DbSet<DonationHistory> DonationHistories => Set<DonationHistory>();
+
+        protected override void OnModelCreating(ModelBuilder b)
+        {
+            base.OnModelCreating(b);
+
+            b.Entity<ApplicationUser>(e =>
+            {
+                e.Property(u => u.FullName).HasMaxLength(100).IsRequired();
+                e.Property(u => u.AddressLine).HasMaxLength(200).IsRequired();
+                e.Property(u => u.Latitude).HasPrecision(8, 5);
+                e.Property(u => u.Longitude).HasPrecision(8, 5);
+                e.Property(u => u.ActiveMode).HasDefaultValue(AccountMode.Donor);
+            });
+
+            b.Entity<DonorProfile>(e =>
+            {
+                e.HasIndex(x => x.UserId).IsUnique();
+                e.HasIndex(x => new { x.IsAvailable, x.BloodType });
+                e.HasOne(x => x.User).WithOne(u => u.DonorProfile)
+                 .HasForeignKey<DonorProfile>(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            b.Entity<AccountVerification>(e =>
+            {
+                e.HasIndex(x => new { x.UserId, x.SubmittedAt });
+                e.HasIndex(x => x.Status);
+                e.HasOne(x => x.User).WithMany(u => u.VerificationsSubmitted)
+                 .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Admin).WithMany(u => u.VerificationsReviewed)
+                 .HasForeignKey(x => x.AdminId).OnDelete(DeleteBehavior.Restrict);
+                e.Property(x => x.Remarks).HasMaxLength(500);
+            });
+
+            b.Entity<VerificationDocument>(e =>
+            {
+                e.HasIndex(x => x.StoredFileName).IsUnique();
+                e.Property(x => x.StoredFileName).HasMaxLength(100).IsRequired();
+                e.Property(x => x.OriginalFileName).HasMaxLength(255);
+                e.Property(x => x.ContentType).HasMaxLength(100);
+                e.HasOne(x => x.AccountVerification).WithMany(v => v.Documents)
+                 .HasForeignKey(x => x.AccountVerificationId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            b.Entity<BloodRequest>(e =>
+            {
+                e.HasIndex(x => new { x.Status, x.Deadline });
+                e.HasIndex(x => x.RequesterId);
+                e.HasOne(x => x.Requester).WithMany(u => u.BloodRequests)
+                 .HasForeignKey(x => x.RequesterId).OnDelete(DeleteBehavior.Restrict);
+                e.Property(x => x.Latitude).HasPrecision(8, 5);
+                e.Property(x => x.Longitude).HasPrecision(8, 5);
+                e.Property(x => x.PatientInitials).HasMaxLength(10).IsRequired();
+                e.Property(x => x.Hospital).HasMaxLength(150).IsRequired();
+                e.ToTable(t => t.HasCheckConstraint("CK_BloodRequest_Units", "[UnitsNeeded] BETWEEN 1 AND 10"));
+            });
+
+            b.Entity<DonationResponse>(e =>
+            {
+                e.HasIndex(x => new { x.DonorProfileId, x.BloodRequestId }).IsUnique();
+                e.HasOne(x => x.DonorProfile).WithMany(d => d.DonationResponses)
+                 .HasForeignKey(x => x.DonorProfileId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.BloodRequest).WithMany(r => r.DonationResponses)
+                 .HasForeignKey(x => x.BloodRequestId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            b.Entity<DonationHistory>(e =>
+            {
+                e.HasIndex(x => new { x.DonorProfileId, x.DonationDate });
+                e.Property(x => x.DonationDate).HasColumnType("date");
+                e.Property(x => x.DonationType).HasMaxLength(50).HasDefaultValue("Whole Blood");
+                e.HasOne(x => x.DonorProfile).WithMany(d => d.DonationHistories)
+                 .HasForeignKey(x => x.DonorProfileId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.BloodRequest).WithMany(r => r.DonationHistories)
+                 .HasForeignKey(x => x.BloodRequestId).OnDelete(DeleteBehavior.Restrict);
+            });
+        }
     }
 }

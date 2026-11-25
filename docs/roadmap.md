@@ -13,7 +13,7 @@ Status key: ✅ done · 🟡 in progress · ⬜ not started (as of 2026-11-24)
 - 🟡 `AGENTS.md`, `README.md`, `/docs` (Revision 2)
 - ⬜ Add `App_Data/uploads/` to `.gitignore`
 
-### 02 · Database Design and Configuration ⬜
+### 02 · Database Design and Configuration ✅
 - `ApplicationUser` (FullName, AddressLine, City, ActiveMode, Latitude/Longitude, LocationUpdatedAt, CreatedAt). Switch `Program.cs`, DbContext, `_LoginPartial`.
 - Enums: BloodType, Urgency, RequestStatus (+Removed), ResponseStatus, VerificationStatus, AccountMode, DocumentType, MetroManilaCity
 - Models: DonorProfile, AccountVerification, VerificationDocument, BloodRequest, DonationResponse, DonationHistory

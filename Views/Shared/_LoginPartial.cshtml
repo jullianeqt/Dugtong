@@ -2,10 +2,19 @@
 @using Dugtong.Models
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
+@inject Dugtong.Services.IAccountModeService AccountModes
 
 <ul class="navbar-nav">
 @if (SignInManager.IsSignedIn(User))
 {
+    @if (User.IsInRole(Dugtong.Constants.Roles.User) && !User.IsInRole(Dugtong.Constants.Roles.Admin))
+    {
+        var userId = UserManager.GetUserId(User);
+        if (userId is not null)
+        {
+            <partial name="_ModeSwitch" model="await AccountModes.GetAsync(userId)" />
+        }
+    }
     <li class="nav-item">
         <a  class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @User.Identity?.Name!</a>
     </li>
