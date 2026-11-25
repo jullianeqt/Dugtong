@@ -122,7 +122,7 @@ Priority: **P0** = must have for MVP · **P1** = should have · **P2** = nice to
 | MAT-3 | Sort: **distance** (nearest first) → exact type → urgency → deadline. | P0 |
 | MAT-4 | Distance = Haversine km between the donor location (shared or city centroid) and the request location. Approximate distances are labeled. | P0 |
 | MAT-5 | Each match shows why + how far: *"Your O− blood is compatible with this A+ request · 2.4 km away."* | P0 |
-| MAT-6 | Requester's donor list before accept: blood type, city, distance rounded to 0.5 km, first name + last initial. **No contact, no coordinates.** | P0 |
+| MAT-6 | Requester's donor list before accept: blood type, city, distance rounded to 0.5 km, first name + last initial. **No contact, no coordinates.** Donors who declined, accepted or completed this request are not listed (accepted ones appear under Accepted donors). | P0 |
 | MAT-7 | Optional max-distance filter (e.g. 5 / 10 / 20 km / any). | P1 |
 | MAT-8 | Map view of requests near the donor. | P2 |
 

@@ -196,6 +196,7 @@ public sealed class DashboardServiceTests : IDisposable
         var (_, accepted) = AddUser();
         var (_, completed) = AddUser();
         var (_, declined) = AddUser();
+        AddUser(); // no response: the only donor still listed as nearby
         var request = AddRequest(requester, units: 3);
         AddResponse(accepted, request, ResponseStatus.Accepted);
         AddResponse(completed, request, ResponseStatus.Completed);

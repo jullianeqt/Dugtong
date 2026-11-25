@@ -266,6 +266,58 @@ public sealed class DonorMatchingServiceTests : IDisposable
         Assert.Equal(RequestStatus.Open, (await _db.BloodRequests.FindAsync(request.BloodRequestId))!.Status);
     }
 
+    private void Respond(DonorProfile profile, BloodRequest request, ResponseStatus status)
+    {
+        _db.DonationResponses.Add(new DonationResponse
+        {
+            DonorProfileId = profile.DonorProfileId, BloodRequestId = request.BloodRequestId,
+            ResponseStatus = status, ResponseDate = Now,
+        });
+        _db.SaveChanges();
+    }
+
+    [Fact]
+    public async Task Requester_DeclinedDonor_IsHiddenForThatRequestOnly()
+    {
+        var requester = AddUser();
+        var declined = NewDonor(BloodType.ONegative).Profile;
+        var other = NewDonor(BloodType.ONegative, latOffset: 0.01).Profile;
+        var first = AddRequest(requester, BloodType.APositive);
+        var second = AddRequest(requester, BloodType.APositive);
+        Respond(declined, first, ResponseStatus.Declined);
+
+        var forFirst = await _sut.GetCompatibleDonorsForRequestAsync(first.BloodRequestId, requester.Id, false);
+        var forSecond = await _sut.GetCompatibleDonorsForRequestAsync(second.BloodRequestId, requester.Id, false);
+
+        Assert.Equal([other.DonorProfileId], forFirst.Select(m => m.DonorProfileId));
+        Assert.Contains(forSecond, m => m.DonorProfileId == declined.DonorProfileId);
+    }
+
+    [Theory]
+    [InlineData(ResponseStatus.Accepted)]
+    [InlineData(ResponseStatus.Completed)]
+    public async Task Requester_AcceptedOrCompletedDonor_IsNotInNearbyList(ResponseStatus status)
+    {
+        var requester = AddUser();
+        var donor = NewDonor(BloodType.ONegative).Profile;
+        var request = AddRequest(requester, BloodType.APositive);
+        Respond(donor, request, status);
+
+        Assert.Empty(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+    }
+
+    [Fact]
+    public async Task Requester_CancelledDonor_IsListedAgain()
+    {
+        var requester = AddUser();
+        var donor = NewDonor(BloodType.ONegative).Profile;
+        var request = AddRequest(requester, BloodType.APositive);
+        Respond(donor, request, ResponseStatus.Cancelled);
+
+        var match = Assert.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+        Assert.Equal(donor.DonorProfileId, match.DonorProfileId);
+    }
+
     [Fact] // I13
     public async Task OwnRequest_NeverAppearsInOwnDonorList()
     {
