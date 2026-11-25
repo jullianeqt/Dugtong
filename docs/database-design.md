@@ -80,6 +80,9 @@ erDiagram
         datetime2 Deadline
         int Status
         datetime2 CreatedAt
+        nvarchar500 RemovalReason "nullable"
+        nvarchar450 RemovedById FK "nullable"
+        datetime2 RemovedAt "nullable, UTC"
     }
     DonationResponses {
         int DonationResponseId PK
@@ -184,6 +187,11 @@ On **approve**, the service copies `DeclaredBloodType` → `DonorProfile.BloodTy
 | `Deadline` | `datetime2` | Naive **Manila local time** (no UTC conversion). Must be in the future when created |
 | `Status` | `int` | Default `Open` |
 | `CreatedAt` | `datetime2` | |
+| `RemovalReason` | `nvarchar(500)` | Nullable. Set only when an **admin** removes the request (required then) |
+| `RemovedById` | `nvarchar(450)` | Nullable FK → users, `Restrict`. The removing admin. Null for a requester's own cancel |
+| `RemovedAt` | `datetime2` | Nullable, **UTC** (shown in PH time). Set with `RemovedById` |
+
+A requester's own cancel sets `Status = Removed` and leaves all three removal columns null. Migration: `AddRequestRemovalAudit`.
 
 ### 3.6 `DonationResponses` and 3.7 `DonationHistories`
 Unchanged from Revision 1. `DonationResponses` has a unique index on (`DonorProfileId`, `BloodRequestId`). `DonationHistories.DonationDate` is a `date`, and `DonationType` defaults to `"Whole Blood"`.

@@ -23,6 +23,9 @@ public class RequestDetailsViewModel
     public DateTime Deadline { get; set; }
     public RequestStatus Status { get; set; }
 
+    /// <summary>Why an admin removed the request. Shown to the owner and admins, never the admin's identity.</summary>
+    public string? RemovalReason { get; set; }
+
     /// <summary>The viewer owns the request.</summary>
     public bool IsOwner { get; set; }
     /// <summary>The viewer is an admin (who is not the owner).</summary>

@@ -44,6 +44,18 @@ public class BloodRequest
 
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>Why an admin removed the request. Null unless removed by an admin (requester cancels store nothing).</summary>
+    [MaxLength(500)]
+    public string? RemovalReason { get; set; }
+
+    /// <summary>The admin who removed the request. Null unless removed by an admin.</summary>
+    public string? RemovedById { get; set; }
+
+    public ApplicationUser? RemovedBy { get; set; }
+
+    /// <summary>When an admin removed the request, in UTC.</summary>
+    public DateTime? RemovedAt { get; set; }
+
     public ICollection<DonationResponse> DonationResponses { get; set; } = [];
 
     public ICollection<DonationHistory> DonationHistories { get; set; } = [];
