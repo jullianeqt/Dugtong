@@ -41,3 +41,20 @@ These follow from the answers above. Change them here if the team disagrees.
 - Revision 1's **"Requester" and "Donor" Identity roles** and **requester-only verification** were replaced by D-1 and Q2.
 - Revision 1's **"same city first"** sort was replaced by **distance first** (D-12).
 - Revision 1 listed **maps** as out of scope. Maps are now **in scope** for location sharing (P1).
+
+## 2026-11-25 — Implementation decisions (added during build, see #49)
+
+New entries. The ones above are unchanged.
+
+| # | Topic | Decision | Why |
+|---|---|---|---|
+| D-15 | Where donor contact is disclosed | Only `IDonationResponseService.GetAcceptedDonorsAsync`, which checks owner/admin itself. Details pages come from `IRequestDetailsService`. | One auditable place, enforced on the server |
+| D-16 | Who can open request details | Owner, admin, a donor the request is currently compatible with, or a donor with an Accepted/Completed response to it (so they can always cancel). Everyone else gets 404. Only owner/admin see donor lists. | Donors need the hospital pin and their own match before accepting |
+| D-17 | Removal reason (superseded) | ~~`Removed` stores no reason.~~ Superseded: an **admin** removal now requires a reason (1-500 chars) and records `RemovalReason`, `RemovedById` (admin) and `RemovedAt` (UTC). A **requester cancel** stores none of the three (all null), which also tells the two kinds of removal apart. The owner sees the reason on the details page, never the admin's identity | Moderation needs an audit trail, and owners deserve an explanation. Soft delete still preserves history |
+| D-18 | Time zone | **Every stored timestamp is UTC** (`TimeProvider.GetUtcNow()`), including request `Deadline` and `CreatedAt`, and is displayed in Manila time as "(PH time)". The request form takes Manila time and is converted on save and on edit (`ManilaTime`). The donor cooldown and `DonationHistory.DonationDate` use the **Manila calendar date**. | One convention removes 8-hour errors in expiry and matching. Manila is UTC+8 with no DST |
+| D-19 | Admin statistics | `IAdminDashboardService` (separate from `IDashboardService`). Counts use the **effective** status (past-deadline Open/Matched counted as Expired) and save nothing. | Admin pages stay read-only |
+| D-20 | Admin lock | Admins can lock/unlock users through Identity lockout, never lock themselves or another admin, and never delete users. | Moderation without data loss |
+| D-21 | Seed configuration | `Seed:AdminPassword` and `Seed:DemoPassword` (User Secrets), Development only, **no fallback password**. Demo accounts use `@dugtong.test`. | No default credentials in the repo |
+| D-22 | Config keys | `Storage:UploadRoot`, `Storage:MaxFileBytes`, `Maps:TileUrl`. | Documented in [setup-guide.md](setup-guide.md) |
+| D-23 | Unverified users | Redirected to `/Verification` with a message (not a raw 403) when they hit a `VerifiedAccount` action. A name or blood type change creates an empty Pending submission to complete at `/Verification/Attach`. | Friendlier, consistent with D-4 and D-5 |
+| D-24 | Requester's "Compatible donors nearby" | Excludes donors whose response to **that request** is `Declined`, `Accepted` or `Completed` (SQL `NOT EXISTS`). `Cancelled` or no response still lists. Other requests are unaffected. The requester dashboard's nearest-donor distance uses the same method. | A donor who said no is not available for it. Accepted/completed donors already show under Accepted donors, so listing them twice is confusing |

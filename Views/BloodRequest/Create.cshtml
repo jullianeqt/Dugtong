@@ -1,0 +1,19 @@
+@model Dugtong.ViewModels.BloodRequestViewModel
+@{
+    ViewData["Title"] = "New blood request";
+}
+<h1>New blood request</h1>
+<p class="text-muted">Post a request for the patient's blood type. Use initials only, never the patient's full name.</p>
+
+<form asp-action="Create" method="post" novalidate>
+    <partial name="_RequestForm" model="Model" />
+    <div class="mt-4">
+        <button type="submit" class="btn btn-danger">Post request</button>
+        <a asp-action="Dashboard" class="btn btn-link">Cancel</a>
+    </div>
+</form>
+
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

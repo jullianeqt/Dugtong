@@ -25,7 +25,56 @@ html {
 }
 
 body {
-  margin-bottom: 60px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body > .container {
+  flex: 1 0 auto;
+}
+
+img, svg, video {
+  max-width: 100%;
+}
+
+/* Long words (emails, hospital names) must wrap instead of forcing horizontal scroll. */
+main {
+  overflow-wrap: anywhere;
+}
+
+/* Bootstrap has no orange badge; used for High urgency. */
+.badge-orange {
+  color: #fff;
+  background-color: #fd7e14;
+}
+
+.blood-type-badge {
+  font-size: 1rem;
+}
+
+.disclaimer {
+  font-size: .875rem;
+}
+
+.navbar-nav .nav-item form {
+  display: inline-block;
+}
+
+@media (max-width: 575.98px) {
+  main h1 {
+    font-size: 1.5rem;
+  }
+
+  .btn-sm, .table .btn {
+    padding-top: .35rem;
+    padding-bottom: .35rem;
+  }
+
+  #map {
+    height: 260px !important;
+  }
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {

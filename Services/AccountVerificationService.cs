@@ -85,11 +85,42 @@ public class AccountVerificationService(ApplicationDbContext db, TimeProvider ti
         await db.SaveChangesAsync();
     }
 
-    public async Task RequireReverificationAsync(string userId, BloodType newDeclared)
+    public async Task RequireReverificationAsync(
+        string userId, BloodType newDeclared, IEnumerable<StoredDocument>? docs = null)
     {
-        AddPending(userId, newDeclared, []);
+        // One SaveChanges: any other tracked changes on this scoped context commit together with the row.
+        AddPending(userId, newDeclared, docs ?? []);
         await db.SaveChangesAsync();
     }
+
+    public async Task AttachDocumentsAsync(string userId, IEnumerable<StoredDocument> docs)
+    {
+        ArgumentNullException.ThrowIfNull(docs);
+        var latest = await GetLatestAsync(userId);
+        if (latest is null || latest.Status != VerificationStatus.Pending || latest.Documents.Count > 0)
+            throw new InvalidOperationException("There is no pending verification waiting for documents.");
+
+        var now = Now();
+        foreach (var d in docs)
+        {
+            latest.Documents.Add(new VerificationDocument
+            {
+                DocumentType = d.DocumentType,
+                StoredFileName = d.File.StoredFileName,
+                OriginalFileName = d.File.OriginalFileName,
+                ContentType = d.File.ContentType,
+                SizeBytes = d.File.SizeBytes,
+                UploadedAt = now,
+            });
+        }
+        await db.SaveChangesAsync();
+    }
+
+    public Task<VerificationDocument?> FindDocumentForViewerAsync(int documentId, string viewerId, bool isAdmin) =>
+        db.VerificationDocuments
+            .Where(d => d.VerificationDocumentId == documentId
+                        && (isAdmin || d.AccountVerification.UserId == viewerId))
+            .FirstOrDefaultAsync();
 
     public IQueryable<ApplicationUser> WhereVerified(IQueryable<ApplicationUser> users) =>
         users.Where(u => db.AccountVerifications

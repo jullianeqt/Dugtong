@@ -1,5 +1,7 @@
 # DUG+ONG — Developer Setup Guide
 
+Fresh-clone steps, verified against the code on `integration/wave-3`. All commands run from the folder that contains `Dugtong.csproj`.
+
 ## 1. Requirements
 
 | Tool | Version |
@@ -8,6 +10,7 @@
 | Visual Studio 2026 (or latest) | Workload: **ASP.NET and web development** |
 | .NET SDK | **11.0** (the project targets `net11.0`) |
 | SQL Server Express **LocalDB** | Installed with the VS workload |
+| `dotnet-ef` CLI | `dotnet tool install --global dotnet-ef` (once) |
 | Git | Latest |
 
 Check from a terminal:
@@ -16,6 +19,7 @@ Check from a terminal:
 dotnet --version          # 11.x
 sqllocaldb info           # should list MSSQLLocalDB
 git --version
+dotnet ef --version
 ```
 
 ## 2. Clone and open
@@ -23,77 +27,104 @@ git --version
 ```powershell
 git clone <repo-url>
 cd Dugtong
-start Dugtong.slnx        # opens in Visual Studio
+start Dugtong.slnx        # opens in Visual Studio (optional)
 ```
 
 ## 3. Database
 
-The connection string is already in `appsettings.json`:
+The connection string is `ConnectionStrings:DefaultConnection` in `appsettings.json`:
 
 ```
-Server=(localdb)\MSSQLLocalDB;Database=DugOngDB;Trusted_Connection=True;MultipleActiveResultSets=true
+Server=(localdb)\mssqllocaldb;Database=aspnet-Dugtong-b0669a1d-a25a-4b80-963d-ddb2fb277e00;Trusted_Connection=True
 ```
 
-Create or update the database. In Visual Studio go to **Tools → NuGet Package Manager → Package Manager Console**:
+That is the template's default database name. To use a different name (for example `DugOngDB`), override it without editing the file:
 
 ```powershell
-Update-Database
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\mssqllocaldb;Database=DugOngDB;Trusted_Connection=True"
 ```
 
-CLI alternative:
+Create or update the database (applies `CreateIdentitySchema` and `InitialBloodDonationSchema`):
 
 ```powershell
-dotnet tool install --global dotnet-ef   # once
 dotnet ef database update
 ```
 
-To look at the DB: **View → SQL Server Object Explorer → (localdb)\MSSQLLocalDB → Databases → DugOngDB**.
+Visual Studio alternative (**Tools → NuGet Package Manager → Package Manager Console**): `Update-Database`.
+
+To look at the DB: **View → SQL Server Object Explorer → (localdb)\MSSQLLocalDB → Databases**.
 
 ### Resetting the local DB (dev only)
 ```powershell
-Drop-Database
-Update-Database
+dotnet ef database drop --force
+dotnet ef database update
 ```
+Do this after pulling the UTC timestamp change: older dev databases hold request deadlines and created times in Manila local time, which now read 8 hours off.
 
-## 4. Secrets (seed admin)
+## 4. Secrets (seed passwords)
+
+Seed accounts are created **only in the Development environment** and **only if their password is configured**. There is deliberately no fallback password. Set both with User Secrets (the project already has a `UserSecretsId`):
 
 ```powershell
 dotnet user-secrets set "Seed:AdminPassword" "<a-fake-dev-password>"
+dotnet user-secrets set "Seed:DemoPassword"  "<a-fake-dev-password>"
 ```
 
-The project already has a `UserSecretsId`. Never put passwords in `appsettings.json`.
+| Key | Used for |
+|---|---|
+| `Seed:AdminPassword` | `admin@dugtong.test` |
+| `Seed:DemoPassword` | Every demo account (`donor.*@dugtong.test`), one shared password |
 
-## 5. Uploads folder
+Passwords must satisfy the Identity rules (length, upper/lower case, digit, symbol). Never put passwords in `appsettings.json` or commit them. If a key is missing, the app starts and logs a warning saying that seeding was skipped.
 
-Verification files are saved in `App_Data/uploads/` (created automatically). Make sure `.gitignore` has:
+Environment variables work too (`Seed__AdminPassword`, `Seed__DemoPassword`), which is handy for throwaway databases and CI.
 
-```
-App_Data/uploads/
-```
+## 5. Other configuration keys
 
-Never commit real IDs. Seed data generates "SAMPLE — NOT REAL" placeholder images.
+| Key | Default (`appsettings.json`) | Purpose |
+|---|---|---|
+| `Storage:UploadRoot` | `App_Data/uploads` | Where verification files are saved (outside `wwwroot`, git-ignored) |
+| `Storage:MaxFileBytes` | `5242880` | Max size per uploaded file (5 MB) |
+| `Maps:TileUrl` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Leaflet tile layer |
+
+Uploads are saved as `{yyyy}/{MM}/{guid}.{ext}` under the upload root. Seed documents are written to `App_Data/uploads/seed/` as "SAMPLE ID — NOT REAL" images. Make sure `.gitignore` contains `App_Data/uploads/`. Never commit real IDs.
 
 ## 6. Location in development
 
-- The browser Geolocation API works on `https://localhost`. Accept the dev certificate prompt the first time (`dotnet dev-certs https --trust`).
+- The browser Geolocation API works on `https://localhost` and `http://localhost`. For HTTPS, trust the dev certificate once: `dotnet dev-certs https --trust`.
 - To test other locations: Chrome/Edge DevTools → **⋮ → More tools → Sensors → Location**. Enter Metro Manila coordinates (e.g. `14.5764, 121.0851` for Pasig). Enter `14.20, 121.00` to test the "outside Metro Manila" rejection.
 - Maps (Leaflet) need internet access to load OpenStreetMap tiles.
 
 ## 7. Run
 
-Press **F5** (or `dotnet run`). In development, the app:
-- Applies seed data: roles `User`/`Admin`, `admin@dugtong.test`, and demo users (all fake, with `.test` emails that skip the Gmail rule).
-- Shows the EF migrations page if the DB is behind.
+```powershell
+dotnet run --launch-profile https      # https://localhost:7179 and http://localhost:5081
+```
 
-| Demo account | Role | Notes |
+or press **F5** in Visual Studio. With `ASPNETCORE_ENVIRONMENT=Development` (the launch profiles set it), startup:
+- seeds the roles `User` and `Admin`;
+- creates `admin@dugtong.test` and the demo accounts, requests, responses and history (all fake; `.test` emails skip the Gmail rule that applies to real registrations);
+- shows the EF migrations page if the database is behind.
+
+Seeding is idempotent, so restarting never duplicates rows.
+
+### Demo logins
+
+Emails only. The password is whatever you set in User Secrets (§4).
+
+| Email | Role / state | Notes |
 |---|---|---|
-| `admin@dugtong.test` | Admin | Password from User Secrets |
-| `donor.oneg@dugtong.test` … `donor.abpos@dugtong.test` | User | One per blood type, Approved, various cities |
-| `pending@dugtong.test` | User | Pending verification |
-| `rejected@dugtong.test` | User | Rejected (shows resubmit) |
-| `cooldown@dugtong.test` | User | Donated 1 month ago + owns an open request |
-
-(Demo passwords for non-admin accounts are set in `SeedData.cs` and only work in Development.)
+| `admin@dugtong.test` | Admin | Password = `Seed:AdminPassword`. No donor profile |
+| `donor.oneg@dugtong.test` | User, Approved, Donor mode | O−, Manila, shared location. Has an accepted response and a declined one |
+| `donor.opos@dugtong.test` | User, Approved, Donor mode | O+, Quezon City, no shared location (approximate distance) |
+| `donor.aneg@dugtong.test` | User, Approved, Requester mode | A−, Pasig |
+| `donor.apos@dugtong.test` | User, Approved, Requester mode | A+, Makati. **Donated 1 month ago (cooldown) and owns an open request** |
+| `donor.bneg@dugtong.test` | User, Approved, Donor mode | B−, Taguig |
+| `donor.bpos@dugtong.test` | User, Approved, Requester mode | B+, Caloocan |
+| `donor.abneg@dugtong.test` | User, Approved, Donor mode | AB−, Quezon City |
+| `donor.abpos@dugtong.test` | User, Approved, Requester mode | AB+, Pasig, unavailable. Owns a Matched request with an accepted donor |
+| `donor.pending@dugtong.test` | User, **Pending** | Appears in the admin verification queue |
+| `donor.rejected@dugtong.test` | User, **Rejected** | Shows remarks and the resubmit form |
 
 ## 8. Tests
 
@@ -101,16 +132,19 @@ Press **F5** (or `dotnet run`). In development, the app:
 dotnet test
 ```
 
+The suite (518 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQLite database and a test web host, so it needs neither LocalDB nor secrets. See [testing-plan.md](testing-plan.md).
+
 ## 9. Common problems
 
 | Problem | Fix |
 |---|---|
-| `Cannot open database "DugOngDB"` | Run `Update-Database` |
+| `Cannot open database ...` | Run `dotnet ef database update` |
 | `A network-related or instance-specific error` | `sqllocaldb start MSSQLLocalDB` |
-| New user can't log in ("confirm your account") | Set `RequireConfirmedAccount = false` in `Program.cs` (admin verification replaces email confirmation) |
-| Upload fails with 400 / "request body too large" | Check `FormOptions.MultipartBodyLengthLimit` and that the form has `enctype="multipart/form-data"` |
-| "Share my location" does nothing | Use HTTPS, allow location in the browser site settings, check the console |
-| `[Authorize(Roles=...)]` always denies | Add `.AddRoles<IdentityRole>()` to the Identity setup and make sure the roles are seeded |
-| `_LoginPartial` crashes after switching to `ApplicationUser` | Change `@inject SignInManager<IdentityUser>` / `UserManager<IdentityUser>` to `ApplicationUser` |
+| Demo or admin users do not exist | You are not in Development, or a seed password is missing. Check the startup log for "Skipping ... seed" and set the User Secrets in §4 |
+| Cannot log in as a seeded user | Use the password you set in User Secrets. The seed does not change the password of an account that already exists, so drop the DB if you changed it afterwards |
+| Upload fails with 400 / "request body too large" | The form limit is 11 MB total (`FormOptions.MultipartBodyLengthLimit`); each file is limited to `Storage:MaxFileBytes`. The form needs `enctype="multipart/form-data"` |
+| "Share my location" does nothing | Use `localhost`/HTTPS, allow location in the browser site settings, check the console |
+| Map is grey / has no tiles | No internet, or `Maps:TileUrl` is wrong |
+| Unverified user is redirected to `/Verification` | Expected: posting and accepting need an Approved verification. Approve the account as admin |
 | Migration fails: "multiple cascade paths" | Use `DeleteBehavior.Restrict` (see `database-design.md` §5) |
-| `The term 'Add-Migration' is not recognized` | Install `Microsoft.EntityFrameworkCore.Tools` (already referenced) and restart VS |
+| `The term 'Add-Migration' is not recognized` | `Microsoft.EntityFrameworkCore.Tools` is already referenced. Restart VS, or use `dotnet ef migrations add <Name>` |

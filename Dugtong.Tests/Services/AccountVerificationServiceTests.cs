@@ -178,6 +178,47 @@ public sealed class AccountVerificationServiceTests : IDisposable
         Assert.Equal(["u1"], ids);
     }
 
+    [Fact]
+    public async Task AttachDocuments_AddsToEmptyPending()
+    {
+        await _sut.RequireReverificationAsync("u1", BloodType.APositive);
+
+        await _sut.AttachDocumentsAsync("u1", Docs("a"));
+
+        var latest = (await _sut.GetLatestAsync("u1"))!;
+        Assert.Equal(VerificationStatus.Pending, latest.Status);
+        Assert.Equal(2, latest.Documents.Count);
+    }
+
+    [Fact]
+    public async Task AttachDocuments_Throws_WhenPendingAlreadyHasDocuments()
+    {
+        await SubmitAsync("u1", BloodType.APositive, "a");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.AttachDocumentsAsync("u1", Docs("b")));
+    }
+
+    [Fact]
+    public async Task AttachDocuments_Throws_WhenNotPending()
+    {
+        var id = await SubmitAsync("u1", BloodType.APositive, "a");
+        await _sut.RejectAsync(id, "admin", "bad");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.AttachDocumentsAsync("u1", Docs("b")));
+    }
+
+    [Fact]
+    public async Task FindDocumentForViewer_OnlyOwnerOrAdmin()
+    {
+        await SubmitAsync("u1", BloodType.APositive, "a");
+        var docId = (await _sut.GetLatestAsync("u1"))!.Documents.First().VerificationDocumentId;
+
+        Assert.NotNull(await _sut.FindDocumentForViewerAsync(docId, "u1", isAdmin: false));
+        Assert.Null(await _sut.FindDocumentForViewerAsync(docId, "u2", isAdmin: false));
+        Assert.NotNull(await _sut.FindDocumentForViewerAsync(docId, "admin", isAdmin: true));
+        Assert.Null(await _sut.FindDocumentForViewerAsync(docId + 999, "u1", isAdmin: false));
+    }
+
     private sealed class TestTime : TimeProvider
     {
         private DateTimeOffset _now = new(2026, 11, 25, 8, 0, 0, TimeSpan.Zero);
