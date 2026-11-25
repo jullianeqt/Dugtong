@@ -12,9 +12,43 @@ namespace Dugtong.Controllers;
 public class AdminController(
     IAdminVerificationQueryService queries,
     IAccountVerificationService verification,
-    IFileStorageService files) : Controller
+    IFileStorageService files,
+    IAdminDashboardService dashboard) : Controller
 {
-    public IActionResult Index() => View();
+    public async Task<IActionResult> Index() =>
+        View(new AdminDashboardViewModel { Stats = await dashboard.GetStatsAsync() });
+
+    [HttpGet("Admin/Users")]
+    public async Task<IActionResult> Users(string? q, MetroManilaCity? city, BloodType? bloodType)
+    {
+        if (city is not null && !Enum.IsDefined(city.Value)) city = null;
+        if (bloodType is not null && !Enum.IsDefined(bloodType.Value)) bloodType = null;
+        return View(new UserListViewModel
+        {
+            Q = q, City = city, BloodType = bloodType,
+            Users = await dashboard.ListUsersAsync(q, city, bloodType),
+        });
+    }
+
+    [HttpPost("Admin/Users/{id}/Lock"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Lock(string id)
+    {
+        switch (await dashboard.LockAsync(AdminId(), id))
+        {
+            case LockOutcome.Success: TempData["Success"] = "Account locked."; break;
+            case LockOutcome.NotFound: return NotFound();
+            default: TempData["Error"] = "That account cannot be locked."; break;
+        }
+        return RedirectToAction(nameof(Users));
+    }
+
+    [HttpPost("Admin/Users/{id}/Unlock"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Unlock(string id)
+    {
+        if (await dashboard.UnlockAsync(id) == LockOutcome.NotFound) return NotFound();
+        TempData["Success"] = "Account unlocked.";
+        return RedirectToAction(nameof(Users));
+    }
 
     [HttpGet("Admin/Verifications")]
     public async Task<IActionResult> Verifications(VerificationStatus status = VerificationStatus.Pending)
