@@ -163,6 +163,84 @@ public sealed class RequestDetailsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task AcceptedDonor_WhoWentUnavailable_StillSeesRequestAndCanCancel()
+    {
+        var owner = AddUser();
+        var (donor, profile) = AddDonor(BloodType.ONegative);
+        var request = AddRequest(owner, BloodType.APositive, RequestStatus.Matched);
+        var response = new DonationResponse
+        {
+            DonorProfileId = profile.DonorProfileId, BloodRequestId = request.BloodRequestId,
+            ResponseStatus = ResponseStatus.Accepted, ResponseDate = Now,
+        };
+        _db.DonationResponses.Add(response);
+        profile.IsAvailable = false; // no longer a current match
+        _db.SaveChanges();
+
+        var vm = await _sut.GetDetailsAsync(donor.Id, false, request.BloodRequestId);
+
+        Assert.NotNull(vm);
+        Assert.False(vm.CanSeeDonors);
+        Assert.Empty(vm.AcceptedDonors);
+        Assert.Equal(ResponseStatus.Accepted, vm.MyMatch!.MyResponse);
+        Assert.Equal(response.DonationResponseId, vm.MyMatch.MyResponseId);
+    }
+
+    [Fact]
+    public async Task CompletedDonor_InCooldown_StillSeesRequest()
+    {
+        var owner = AddUser();
+        var (donor, profile) = AddDonor(BloodType.ONegative);
+        var request = AddRequest(owner, BloodType.APositive, RequestStatus.Matched);
+        _db.DonationResponses.Add(new DonationResponse
+        {
+            DonorProfileId = profile.DonorProfileId, BloodRequestId = request.BloodRequestId,
+            ResponseStatus = ResponseStatus.Completed, ResponseDate = Now,
+        });
+        _db.DonationHistories.Add(new DonationHistory
+        {
+            DonorProfileId = profile.DonorProfileId, BloodRequestId = request.BloodRequestId,
+            DonationDate = DateOnly.FromDateTime(Now), Hospital = request.Hospital, CreatedAt = Now,
+        });
+        _db.SaveChanges();
+
+        var vm = await _sut.GetDetailsAsync(donor.Id, false, request.BloodRequestId);
+
+        Assert.NotNull(vm);
+        Assert.Equal(ResponseStatus.Completed, vm.MyMatch!.MyResponse);
+    }
+
+    [Theory]
+    [InlineData(ResponseStatus.Declined)]
+    [InlineData(ResponseStatus.Cancelled)]
+    public async Task DonorWhoNoLongerMatches_WithoutActiveResponse_GetsNothing(ResponseStatus status)
+    {
+        var owner = AddUser();
+        var (donor, profile) = AddDonor(BloodType.ONegative);
+        var request = AddRequest(owner, BloodType.APositive);
+        _db.DonationResponses.Add(new DonationResponse
+        {
+            DonorProfileId = profile.DonorProfileId, BloodRequestId = request.BloodRequestId,
+            ResponseStatus = status, ResponseDate = Now,
+        });
+        profile.IsAvailable = false;
+        _db.SaveChanges();
+
+        Assert.Null(await _sut.GetDetailsAsync(donor.Id, false, request.BloodRequestId));
+    }
+
+    [Fact]
+    public void CancelAction_IsNotGatedOnVerification()
+    {
+        var method = typeof(Dugtong.Controllers.DonationResponseController)
+            .GetMethod(nameof(Dugtong.Controllers.DonationResponseController.Cancel))!;
+        var auth = Assert.Single(method.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), false)
+            .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>());
+        Assert.Null(auth.Policy);
+        Assert.Equal(Dugtong.Constants.Roles.User, auth.Roles);
+    }
+
+    [Fact]
     public async Task Admin_SeesDonorList()
     {
         var owner = AddUser();

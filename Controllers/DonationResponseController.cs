@@ -30,7 +30,9 @@ public class DonationResponseController(IDonationResponseService responses) : Co
     }
 
     // POST /DonationResponse/Cancel/{id}  (id = response id). Donor of the response or owner of the request.
-    [Authorize(Policy = Policies.VerifiedAccount)]
+    // Not gated on verification: withdrawing (and hiding contact again) must stay possible for a donor
+    // who is being re-verified. Ownership is enforced in DonationResponseService.CancelAsync.
+    [Authorize(Roles = Roles.User)]
     [HttpPost]
     public async Task<IActionResult> Cancel(int id, string? returnUrl)
     {
