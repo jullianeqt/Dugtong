@@ -55,9 +55,20 @@ else
             {
                 <li class="list-group-item">
                     <strong>@doc.DocumentType.GetDisplayName()</strong>
-                    <span class="text-muted ms-2">@doc.OriginalFileName</span>
+                    <a asp-controller="Verification" asp-action="Document" asp-route-documentId="@doc.Id"
+                       target="_blank" rel="noopener" class="ms-2">@doc.OriginalFileName</a>
                 </li>
             }
         </ul>
+    }
+
+    @if (Model.CanResubmit)
+    {
+        <a asp-action="Resubmit" class="btn btn-primary">Resubmit documents</a>
+    }
+    @if (Model.NeedsDocuments)
+    {
+        <div class="alert alert-info">Your submission has no documents yet. Please upload them so an admin can review it.</div>
+        <a asp-action="Attach" class="btn btn-primary">Upload documents</a>
     }
 }
