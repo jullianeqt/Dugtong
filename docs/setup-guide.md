@@ -35,13 +35,13 @@ start Dugtong.slnx        # opens in Visual Studio (optional)
 The connection string is `ConnectionStrings:DefaultConnection` in `appsettings.json`:
 
 ```
-Server=(localdb)\mssqllocaldb;Database=aspnet-Dugtong-b0669a1d-a25a-4b80-963d-ddb2fb277e00;Trusted_Connection=True;MultipleActiveResultSets=true
+Server=(localdb)\mssqllocaldb;Database=aspnet-Dugtong-b0669a1d-a25a-4b80-963d-ddb2fb277e00;Trusted_Connection=True
 ```
 
 That is the template's default database name. To use a different name (for example `DugOngDB`), override it without editing the file:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\mssqllocaldb;Database=DugOngDB;Trusted_Connection=True;MultipleActiveResultSets=true"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\mssqllocaldb;Database=DugOngDB;Trusted_Connection=True"
 ```
 
 Create or update the database (applies `CreateIdentitySchema` and `InitialBloodDonationSchema`):
