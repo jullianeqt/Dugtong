@@ -40,6 +40,10 @@ public class DonorMatchingService(
                     .Where(x => x.BloodRequestId == r.BloodRequestId && x.DonorProfileId == donorId)
                     .Select(x => (ResponseStatus?)x.ResponseStatus)
                     .FirstOrDefault(),
+                MyResponseId = db.DonationResponses
+                    .Where(x => x.BloodRequestId == r.BloodRequestId && x.DonorProfileId == donorId)
+                    .Select(x => (int?)x.DonationResponseId)
+                    .FirstOrDefault(),
             })
             .ToListAsync();
 
@@ -75,6 +79,7 @@ public class DonorMatchingService(
                 Deadline = r.Deadline,
                 UnitsNeeded = r.UnitsNeeded,
                 MyResponse = r.MyResponse,
+                MyResponseId = r.MyResponseId,
                 DonorBloodType = donorType,
                 DistanceKm = km,
                 IsDistanceApproximate = approx,
