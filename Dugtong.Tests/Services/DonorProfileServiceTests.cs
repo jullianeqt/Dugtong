@@ -32,7 +32,7 @@ public class DonorProfileServiceTests
         }
         await db.SaveChangesAsync();
         var time = new FakeTimeProvider(Start);
-        return (db, new DonorProfileService(db, time), time);
+        return (db, new DonorProfileService(db, new DistanceService(), time), time);
     }
 
     [Fact]
@@ -62,6 +62,53 @@ public class DonorProfileServiceTests
     {
         var (_, sut, _) = await ArrangeAsync();
         Assert.Null(await sut.ToggleAvailabilityAsync("nobody"));
+    }
+
+    [Fact]
+    public async Task SaveLocation_Inside_RoundsTo5Decimals_AndStamps()
+    {
+        var (db, sut, _) = await ArrangeAsync();
+        Assert.Equal(LocationSaveResult.Saved, await sut.SaveLocationAsync("u1", 14.599512345, 120.984198765));
+        var u = await db.Users.AsNoTracking().SingleAsync(x => x.Id == "u1");
+        Assert.Equal(14.59951m, u.Latitude);
+        Assert.Equal(120.98420m, u.Longitude);
+        Assert.Equal(Start.UtcDateTime, u.LocationUpdatedAt);
+    }
+
+    [Theory]
+    [InlineData(14.2, 121.0)]   // Laguna side
+    [InlineData(14.6, 122.0)]
+    [InlineData(double.NaN, 121.0)]
+    public async Task SaveLocation_Outside_IsRejected_NothingSaved(double lat, double lng)
+    {
+        var (db, sut, _) = await ArrangeAsync();
+        Assert.Equal(LocationSaveResult.OutsideMetroManila, await sut.SaveLocationAsync("u1", lat, lng));
+        var u = await db.Users.AsNoTracking().SingleAsync(x => x.Id == "u1");
+        Assert.Null(u.Latitude);
+        Assert.Null(u.Longitude);
+        Assert.Null(u.LocationUpdatedAt);
+    }
+
+    [Fact]
+    public async Task SaveLocation_UnknownUser_NotFound()
+    {
+        var (_, sut, _) = await ArrangeAsync();
+        Assert.Equal(LocationSaveResult.NotFound, await sut.SaveLocationAsync("nobody", 14.6, 121.0));
+    }
+
+    [Fact]
+    public async Task ClearLocation_NullsCoordinatesAndTimestamp_OnlyForCaller()
+    {
+        var (db, sut, _) = await ArrangeAsync();
+        await sut.SaveLocationAsync("u1", 14.6, 121.0);
+        await sut.SaveLocationAsync("u2", 14.6, 121.0);
+
+        Assert.True(await sut.ClearLocationAsync("u1"));
+        var u1 = await db.Users.AsNoTracking().SingleAsync(x => x.Id == "u1");
+        Assert.Null(u1.Latitude);
+        Assert.Null(u1.LocationUpdatedAt);
+        Assert.NotNull((await db.Users.AsNoTracking().SingleAsync(x => x.Id == "u2")).Latitude);
+        Assert.False(await sut.ClearLocationAsync("nobody"));
     }
 
     [Fact]

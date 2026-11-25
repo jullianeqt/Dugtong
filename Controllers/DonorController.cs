@@ -38,6 +38,37 @@ public class DonorController(
         });
     }
 
+    [HttpPost("Donor/Location")]
+    public async Task<IActionResult> Location(LocationInputModel input)
+    {
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "We could not read your location. Please try again.";
+            return RedirectToAction(nameof(Dashboard));
+        }
+
+        switch (await profiles.SaveLocationAsync(UserId, input.Latitude!.Value, input.Longitude!.Value))
+        {
+            case LocationSaveResult.Saved:
+                TempData["Success"] = "Your location was shared.";
+                break;
+            case LocationSaveResult.OutsideMetroManila:
+                TempData["Error"] = "DUG+ONG currently covers Metro Manila only.";
+                break;
+            default:
+                return NotFound();
+        }
+        return RedirectToAction(nameof(Dashboard));
+    }
+
+    [HttpPost("Donor/Location/Clear")]
+    public async Task<IActionResult> ClearLocation()
+    {
+        if (!await profiles.ClearLocationAsync(UserId)) return NotFound();
+        TempData["Success"] = "Your shared location was cleared. Your city will be used instead.";
+        return RedirectToAction(nameof(Dashboard));
+    }
+
     // Always acts on the signed-in user's own profile; no id is accepted from the client.
     [HttpPost]
     public async Task<IActionResult> ToggleAvailability()

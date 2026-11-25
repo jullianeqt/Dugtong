@@ -60,6 +60,38 @@
     </div>
 </div>
 
-@* LOCATION-SECTION: added by #28 *@
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5">Location</h2>
+        @if (Model.LocationUpdatedAtUtc is { } shared)
+        {
+            var ph = shared.AddHours(8); // Philippine time (UTC+8, no DST)
+            <p>Location last shared: @ph.ToString("MMM d, yyyy h:mm tt") (PH time)</p>
+        }
+        else
+        {
+            <p>Using your city (approx.)</p>
+        }
+        <p class="form-text">Your location is only read when you press the button, and is never tracked in the background.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <form asp-action="Location" method="post" id="shareLocationForm">
+                <input type="hidden" id="Latitude" name="Latitude" />
+                <input type="hidden" id="Longitude" name="Longitude" />
+                <button type="button" id="shareLocationBtn" class="btn btn-sm btn-primary">&#128205; Share my location</button>
+            </form>
+            @if (Model.HasSharedLocation)
+            {
+                <form asp-action="ClearLocation" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Clear location</button>
+                </form>
+            }
+        </div>
+        <div id="locationStatus" class="form-text d-none mt-2" role="status"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/location.js" asp-append-version="true"></script>
+}
 
 <p class="text-muted small">For coordination only. Always confirm with the hospital or blood bank.</p>
