@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Dugtong.Controllers;
 
-public class BloodRequestController(IBloodRequestService requests, IAccountVerificationService verification, IRequestDetailsService details) : Controller
+public class BloodRequestController(IBloodRequestService requests, IRequestDetailsService details) : Controller
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
