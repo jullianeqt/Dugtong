@@ -42,6 +42,7 @@ builder.Services.AddScoped<IAccountModeService, AccountModeService>();
 builder.Services.AddScoped<IAccountVerificationService, AccountVerificationService>();
 builder.Services.AddScoped<IAdminVerificationQueryService, AdminVerificationQueryService>();
 builder.Services.AddScoped<IDonationCooldownService, DonationCooldownService>();
+builder.Services.AddScoped<IDonorMatchingService, DonorMatchingService>();
 
 var app = builder.Build();
 
