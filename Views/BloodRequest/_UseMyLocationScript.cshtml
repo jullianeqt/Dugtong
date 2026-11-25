@@ -1,0 +1,18 @@
+<script>
+    (function () {
+        const btn = document.getElementById('use-my-location');
+        const status = document.getElementById('location-status');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            if (!navigator.geolocation) { status.textContent = 'Location is not supported by this browser.'; return; }
+            status.textContent = 'Locating...';
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                document.getElementById('Latitude').value = pos.coords.latitude.toFixed(5);
+                document.getElementById('Longitude').value = pos.coords.longitude.toFixed(5);
+                status.textContent = 'Location set. You can still change it before posting.';
+            }, function () {
+                status.textContent = 'Could not get your location. The city center will be used instead.';
+            });
+        });
+    })();
+</script>

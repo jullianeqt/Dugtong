@@ -41,6 +41,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IAccountModeService, AccountModeService>();
 builder.Services.AddScoped<IAccountVerificationService, AccountVerificationService>();
 builder.Services.AddScoped<IDonationCooldownService, DonationCooldownService>();
+builder.Services.AddScoped<IBloodRequestService, BloodRequestService>();
 
 var app = builder.Build();
 
