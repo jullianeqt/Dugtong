@@ -53,7 +53,7 @@ Unverified users get a "Pending verification" panel instead of the request list.
 | GET/POST | `/BloodRequest/Edit/{id}` | Verified + Owner | Edit an Open request | `BloodRequestViewModel` |
 | GET | `/BloodRequest/Details/{id}` | Owner, Admin, or a currently compatible donor | Request, units X/Y, map. Owner/Admin also get compatible donors (distance only) and accepted donors (contact + map). A donor sees only the request and their own match. Anyone else gets 404 | `RequestDetailsViewModel` (`IRequestDetailsService`) |
 | POST | `/BloodRequest/Fulfil/{id}` | Owner or Admin | Mark Fulfilled | — |
-| POST | `/BloodRequest/Cancel/{id}` | Verified + Owner | Open request → Removed (soft delete; no reason is stored) | — |
+| POST | `/BloodRequest/Cancel/{id}` | Verified + Owner | Open request → Removed (soft delete; stores no reason, remover or time) | — |
 
 ## 5. Responses — `DonationResponseController`
 
@@ -84,7 +84,7 @@ Unverified users get a "Pending verification" panel instead of the request list.
 | GET | `/Admin/Users?q=&city=&bloodType=` | Users (admins excluded) | `UserListViewModel` |
 | POST | `/Admin/Users/{id}/Lock`, `/Unlock` | Identity lockout. An admin cannot lock themselves or another admin. Users are never deleted | — |
 | GET | `/Admin/Requests?status=` | All requests | `RequestModerationViewModel` |
-| POST | `/Admin/Requests/{id}/Remove` | → Removed (soft delete; no reason is stored) | — |
+| POST | `/Admin/Requests/{id}/Remove` | Form field `reason` (required, 1-500 chars). → Removed (soft delete). Stores reason, admin and UTC time; a missing/blank/too-long reason is rejected and nothing changes. The Removed rows show reason, remover and PH time; the owner's details page shows the reason only | — |
 
 ---
 

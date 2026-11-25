@@ -31,7 +31,7 @@ Revision 2 adds **government IDs**, **blood type documents**, and **location**. 
 | See compatible requests | — | ✔ | (not own) | ✔ |
 | Accept/decline | — | ✔ (not own request) | — | — |
 | Create request | — | ✔ | — | — |
-| Edit/cancel request (cancel and admin removal are soft deletes to `Removed`; no reason is stored) | — | — | ✔ | ✔ (remove) |
+| Edit/cancel request (cancel and admin removal are soft deletes to `Removed`; admin removal requires and stores a reason; the owner sees the reason, never the admin's identity) | — | — | ✔ | ✔ (remove) |
 | See donor contact + pin | — | — | ✔ (accepted donors only) | ✔ |
 | Mark completed / fulfilled | — | — | ✔ | ✔ |
 | View anyone's documents | — | — | — | ✔ |

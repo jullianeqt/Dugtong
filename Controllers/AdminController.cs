@@ -63,13 +63,16 @@ public class AdminController(
     }
 
     [HttpPost("Admin/Requests/{id:int}/Remove"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Remove(int id, RequestStatus? status)
+    public async Task<IActionResult> Remove(int id, string? reason, RequestStatus? status)
     {
-        var result = await bloodRequests.RemoveAsync(AdminId(), id);
+        var result = await bloodRequests.RemoveAsync(AdminId(), id, reason);
         switch (result.Outcome)
         {
             case RequestOutcome.Success: TempData["Success"] = "Request removed."; break;
             case RequestOutcome.NotFound: return NotFound();
+            case RequestOutcome.Invalid:
+                TempData["Error"] = string.Join(" ", result.ErrorList.Select(e => e.Message));
+                break;
             default: TempData["Error"] = "Only open or matched requests can be removed."; break;
         }
         return RedirectToAction(nameof(Requests), new { status });
