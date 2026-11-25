@@ -1,0 +1,235 @@
+using System.Linq.Expressions;
+using Dugtong.Data;
+using Dugtong.Models;
+using Dugtong.Models.Enums;
+using Dugtong.ViewModels;
+using Microsoft.EntityFrameworkCore;
+
+namespace Dugtong.Services;
+
+public class BloodRequestService(
+    ApplicationDbContext db,
+    IAccountVerificationService verification,
+    IDistanceService distance,
+    TimeProvider timeProvider) : IBloodRequestService
+{
+    public DateTime Now => timeProvider.GetLocalNow().DateTime;
+
+    public Expression<Func<BloodRequest, bool>> IsOpen(DateTime now) =>
+        r => (r.Status == RequestStatus.Open || r.Status == RequestStatus.Matched) && r.Deadline > now;
+
+    public IQueryable<BloodRequest> WhereOpen(IQueryable<BloodRequest> requests) => requests.Where(IsOpen(Now));
+
+    public async Task<int> ApplyExpiryAsync(IEnumerable<BloodRequest> requests)
+    {
+        var now = Now;
+        var changed = 0;
+        foreach (var r in requests)
+        {
+            if (r.Status is RequestStatus.Open or RequestStatus.Matched && r.Deadline <= now)
+            {
+                r.Status = RequestStatus.Expired;
+                changed++;
+            }
+        }
+
+        if (changed > 0)
+            await db.SaveChangesAsync();
+        return changed;
+    }
+
+    public BloodRequestViewModel NewForm() => new() { Deadline = RoundToMinute(Now.AddDays(1)) };
+
+    public async Task<BloodRequestResult> CreateAsync(string userId, BloodRequestViewModel vm)
+    {
+        if (!await verification.IsVerifiedAsync(userId))
+            return new BloodRequestResult(RequestOutcome.NotVerified);
+
+        var errors = new List<(string, string)>();
+        var location = Validate(vm, errors);
+        if (errors.Count > 0)
+            return new BloodRequestResult(RequestOutcome.Invalid, Errors: errors);
+
+        var request = new BloodRequest
+        {
+            RequesterId = userId,
+            Status = RequestStatus.Open,
+            CreatedAt = Now,
+        };
+        Apply(request, vm, location!.Value);
+        db.BloodRequests.Add(request);
+        await db.SaveChangesAsync();
+        return new BloodRequestResult(RequestOutcome.Success, request.BloodRequestId);
+    }
+
+    public async Task<BloodRequestViewModel?> GetForEditAsync(string userId, int id)
+    {
+        var request = await LoadOwnedAsync(userId, id);
+        if (request is null || request.Status != RequestStatus.Open)
+            return null;
+
+        return new BloodRequestViewModel
+        {
+            BloodRequestId = request.BloodRequestId,
+            PatientInitials = request.PatientInitials,
+            BloodType = request.BloodType,
+            Hospital = request.Hospital,
+            City = request.City,
+            // An approximate location is the city centroid; show no pin so it stays approximate.
+            Latitude = request.IsLocationApproximate ? null : request.Latitude,
+            Longitude = request.IsLocationApproximate ? null : request.Longitude,
+            UnitsNeeded = request.UnitsNeeded,
+            Urgency = request.Urgency,
+            Deadline = request.Deadline,
+        };
+    }
+
+    public async Task<BloodRequestResult> UpdateAsync(string userId, int id, BloodRequestViewModel vm)
+    {
+        if (!await verification.IsVerifiedAsync(userId))
+            return new BloodRequestResult(RequestOutcome.NotVerified);
+
+        var request = await LoadOwnedAsync(userId, id);
+        if (request is null)
+            return new BloodRequestResult(RequestOutcome.NotFound);
+        if (request.Status != RequestStatus.Open)
+            return new BloodRequestResult(RequestOutcome.InvalidState, id);
+
+        var errors = new List<(string, string)>();
+        var location = Validate(vm, errors);
+        if (errors.Count > 0)
+            return new BloodRequestResult(RequestOutcome.Invalid, id, errors);
+
+        Apply(request, vm, location!.Value);
+        await db.SaveChangesAsync();
+        return new BloodRequestResult(RequestOutcome.Success, id);
+    }
+
+    public async Task<BloodRequestResult> CancelAsync(string userId, int id)
+    {
+        var request = await LoadOwnedAsync(userId, id);
+        if (request is null)
+            return new BloodRequestResult(RequestOutcome.NotFound);
+        if (request.Status != RequestStatus.Open)
+            return new BloodRequestResult(RequestOutcome.InvalidState, id);
+
+        request.Status = RequestStatus.Removed;
+        await db.SaveChangesAsync();
+        return new BloodRequestResult(RequestOutcome.Success, id);
+    }
+
+    public async Task<BloodRequestResult> FulfilAsync(string userId, bool isAdmin, int id)
+    {
+        var request = await db.BloodRequests
+            .FirstOrDefaultAsync(r => r.BloodRequestId == id && (isAdmin || r.RequesterId == userId));
+        if (request is null)
+            return new BloodRequestResult(RequestOutcome.NotFound);
+
+        await ApplyExpiryAsync([request]);
+        if (request.Status is not (RequestStatus.Open or RequestStatus.Matched))
+            return new BloodRequestResult(RequestOutcome.InvalidState, id);
+
+        request.Status = RequestStatus.Fulfilled;
+        await db.SaveChangesAsync();
+        return new BloodRequestResult(RequestOutcome.Success, id);
+    }
+
+    public async Task<RequesterDashboardViewModel> GetRequesterDashboardAsync(string userId)
+    {
+        var requests = await db.BloodRequests
+            .Where(r => r.RequesterId == userId)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync();
+        await ApplyExpiryAsync(requests);
+
+        var ids = requests.Select(r => r.BloodRequestId).ToList();
+        var completed = await db.DonationResponses
+            .Where(d => ids.Contains(d.BloodRequestId) && d.ResponseStatus == ResponseStatus.Completed)
+            .GroupBy(d => d.BloodRequestId)
+            .Select(g => new { Id = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Id, x => x.Count);
+
+        var items = requests.Select(r => new RequesterRequestItem
+        {
+            BloodRequestId = r.BloodRequestId,
+            PatientInitials = r.PatientInitials,
+            BloodType = r.BloodType,
+            Hospital = r.Hospital,
+            City = r.City,
+            Urgency = r.Urgency,
+            Deadline = r.Deadline,
+            Status = r.Status,
+            UnitsNeeded = r.UnitsNeeded,
+            CompletedUnits = completed.GetValueOrDefault(r.BloodRequestId),
+        }).ToList();
+
+        return new RequesterDashboardViewModel
+        {
+            Active = items.Where(i => i.IsActive).ToList(),
+            Closed = items.Where(i => !i.IsActive).ToList(),
+        };
+    }
+
+    // Ownership lives in the query: someone else's request is indistinguishable from a missing one.
+    private async Task<BloodRequest?> LoadOwnedAsync(string userId, int id)
+    {
+        var request = await db.BloodRequests
+            .FirstOrDefaultAsync(r => r.BloodRequestId == id && r.RequesterId == userId);
+        if (request is not null)
+            await ApplyExpiryAsync([request]);
+        return request;
+    }
+
+    /// <summary>Validates rules the data annotations can't express. Returns the resolved location.</summary>
+    private GeoPoint? Validate(BloodRequestViewModel vm, List<(string, string)> errors)
+    {
+        if (vm.Deadline <= Now)
+            errors.Add((nameof(vm.Deadline), "The deadline must be in the future."));
+        if (vm.UnitsNeeded is < 1 or > 10)
+            errors.Add((nameof(vm.UnitsNeeded), "Units needed must be between 1 and 10."));
+        if (vm.BloodType is null)
+            errors.Add((nameof(vm.BloodType), "Choose the blood type the patient needs."));
+        if (vm.City is null)
+        {
+            errors.Add((nameof(vm.City), "Choose a city."));
+            return null;
+        }
+
+        if (vm.Latitude.HasValue != vm.Longitude.HasValue)
+        {
+            errors.Add((nameof(vm.Latitude), "Set both latitude and longitude, or neither."));
+            return null;
+        }
+
+        if (vm.Latitude is { } lat && vm.Longitude is { } lng)
+        {
+            if (!distance.IsInsideMetroManila((double)lat, (double)lng))
+            {
+                errors.Add((nameof(vm.Latitude), "The location must be inside Metro Manila."));
+                return null;
+            }
+
+            return new GeoPoint((double)lat, (double)lng, false);
+        }
+
+        return distance.CityCentroid(vm.City.Value);
+    }
+
+    private static decimal Round5(double value) => Math.Round((decimal)value, 5);
+
+    private static void Apply(BloodRequest request, BloodRequestViewModel vm, GeoPoint location)
+    {
+        request.PatientInitials = vm.PatientInitials.Trim();
+        request.BloodType = vm.BloodType!.Value;
+        request.Hospital = vm.Hospital.Trim();
+        request.City = vm.City!.Value;
+        request.Latitude = Round5(location.Latitude);
+        request.Longitude = Round5(location.Longitude);
+        request.IsLocationApproximate = location.IsApproximate;
+        request.UnitsNeeded = vm.UnitsNeeded;
+        request.Urgency = vm.Urgency;
+        request.Deadline = vm.Deadline;
+    }
+
+    private static DateTime RoundToMinute(DateTime t) => new(t.Year, t.Month, t.Day, t.Hour, t.Minute, 0);
+}

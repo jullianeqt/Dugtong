@@ -50,12 +50,19 @@ public class DashboardControllerTests
 
     [Theory]
     [InlineData(typeof(DonorController), Roles.User)]
-    [InlineData(typeof(BloodRequestController), Roles.User)]
     [InlineData(typeof(AdminController), Roles.Admin)]
     public void Controllers_RequireTheirRole(Type controller, string role)
     {
         var attr = (AuthorizeAttribute)Attribute.GetCustomAttribute(controller, typeof(AuthorizeAttribute))!;
         Assert.Equal(role, attr.Roles);
+    }
+
+    [Fact]
+    public void BloodRequestDashboard_RequiresUserRole()
+    {
+        var method = typeof(BloodRequestController).GetMethod(nameof(BloodRequestController.Dashboard))!;
+        var attr = (AuthorizeAttribute)Attribute.GetCustomAttribute(method, typeof(AuthorizeAttribute))!;
+        Assert.Equal(Roles.User, attr.Roles);
     }
 
     [Fact]

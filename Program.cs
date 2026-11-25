@@ -44,6 +44,7 @@ builder.Services.AddScoped<IAdminVerificationQueryService, AdminVerificationQuer
 builder.Services.AddScoped<IDonationCooldownService, DonationCooldownService>();
 builder.Services.AddScoped<IDonorMatchingService, DonorMatchingService>();
 builder.Services.AddScoped<IDonorProfileService, DonorProfileService>();
+builder.Services.AddScoped<IBloodRequestService, BloodRequestService>();
 
 var app = builder.Build();
 
