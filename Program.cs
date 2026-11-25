@@ -28,6 +28,9 @@ builder.Services.AddSingleton<IBloodCompatibilityService, BloodCompatibilityServ
 
 builder.Services.AddSingleton<IDistanceService, DistanceService>();
 
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IDonationCooldownService, DonationCooldownService>();
+
 var app = builder.Build();
 
 await SeedData.InitializeAsync(app.Services);
