@@ -115,3 +115,31 @@ dotnet test
 - [ ] Disclaimer on all main pages. Blood types show as `O−`. City names show ñ.
 - [ ] 375 px layout, including the map.
 - [ ] All seed data is fake ("SAMPLE — NOT REAL" docs).
+
+## 5. QA sign-off results (issue #57, 2026-11-25)
+
+Run against the real app on a throwaway SQL Server LocalDB database, with fake seed data, driven over HTTP (register with multipart uploads, antiforgery tokens, cookie jars).
+
+| PRD §7 step | Result |
+|---|---|
+| 1 Register (Gmail, mobile, Pasig, O−, ID + donor card) → Pending, cannot post/accept | Pass |
+| 2 Admin views both documents inline, approves (reject with remarks also checked) | Pass |
+| 3 Requester mode, post A+ x2 Critical with Manila pin | Pass |
+| 4 O− donor shares location, sees "compatible … km away" | Pass |
+| 5 B+, unverified and the requester themselves do not see it | Pass |
+| 6 Nearest first, "(approx.)" without shared location | Pass |
+| 7 Before accept: no phone, no donor coordinates | Pass |
+| 8 Accept → Matched, phone + pin visible to the requester | Pass |
+| 9 Other user 404 on request, other user's document 404, non-admin blocked on admin document | Pass |
+| 10 Complete → history row, cooldown (next eligible 2027-02-25), "1 of 2 units completed" | Pass |
+| 11 Donor in cooldown can still post a request | Pass |
+| 12 Fulfil | Pass |
+| 13 Past deadline → Expired, hidden from donors, stored status updated on read | Pass |
+| 14 Location POST and request pin outside Metro Manila rejected | Pass |
+| 15 Admin stats match the database counts | Pass |
+
+SQL Server translation: `DATEADD(month, 3, MAX(DonationDate)) <= @today`, the `WhereVerified` subquery and the matching queries translate and behave correctly. Boundaries checked: donated exactly 3 months ago is eligible, 3 months minus 1 day is in cooldown.
+
+Bug found and fixed: the admin dashboard "Posted" column was shifted by +8 hours.
+
+Not checked: 375 px layout, map rendering and the DevTools Sensors spoof (no browser run).
