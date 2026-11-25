@@ -1,3 +1,5 @@
+using Dugtong.ViewModels;
+
 namespace Dugtong.Services;
 
 public enum ResponseOutcome
@@ -51,4 +53,13 @@ public interface IDonationResponseService
     /// DonationHistory row is inserted, which starts the donor's cooldown. The request is not auto-fulfilled.
     /// </summary>
     Task<DonationResponseResult> CompleteAsync(string userId, bool isAdmin, int responseId, DateOnly donationDate);
+
+    /// <summary>
+    /// Accepted and Completed donors for a request, with phone number and shared location. Only the request owner or an
+    /// admin may call this; the check is made here. Declined, Pending and Cancelled donors are never included.
+    /// Oldest response first.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The request does not exist.</exception>
+    /// <exception cref="UnauthorizedAccessException">The caller is neither the owner nor an admin.</exception>
+    Task<IReadOnlyList<AcceptedDonorViewModel>> GetAcceptedDonorsAsync(int bloodRequestId, string userId, bool isAdmin);
 }

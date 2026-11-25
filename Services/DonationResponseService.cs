@@ -1,6 +1,7 @@
 using Dugtong.Data;
 using Dugtong.Models;
 using Dugtong.Models.Enums;
+using Dugtong.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dugtong.Services;
@@ -167,6 +168,51 @@ public class DonationResponseService(
 
         await db.SaveChangesAsync();
         return new(ResponseOutcome.Success, "The donation was recorded.", responseId);
+    }
+
+    public async Task<IReadOnlyList<AcceptedDonorViewModel>> GetAcceptedDonorsAsync(int bloodRequestId, string userId, bool isAdmin)
+    {
+        var ownerId = await db.BloodRequests.AsNoTracking()
+            .Where(r => r.BloodRequestId == bloodRequestId)
+            .Select(r => r.RequesterId)
+            .FirstOrDefaultAsync()
+            ?? throw new KeyNotFoundException($"Blood request {bloodRequestId} was not found.");
+
+        if (!isAdmin && ownerId != userId)
+            throw new UnauthorizedAccessException("Only the requester or an admin can see accepted donors.");
+
+        var rows = await db.DonationResponses.AsNoTracking()
+            .Where(r => r.BloodRequestId == bloodRequestId
+                && (r.ResponseStatus == ResponseStatus.Accepted || r.ResponseStatus == ResponseStatus.Completed))
+            .Select(r => new
+            {
+                r.DonationResponseId, r.ResponseStatus, r.ResponseDate,
+                r.DonorProfile.User.FullName,
+                r.DonorProfile.BloodType,
+                r.DonorProfile.User.City,
+                r.DonorProfile.User.PhoneNumber,
+                r.DonorProfile.User.Latitude,
+                r.DonorProfile.User.Longitude,
+                r.DonorProfile.User.LocationUpdatedAt,
+            })
+            .ToListAsync();
+
+        return rows
+            .OrderBy(r => r.ResponseDate)
+            .Select(r => new AcceptedDonorViewModel
+            {
+                ResponseId = r.DonationResponseId,
+                FullName = r.FullName,
+                BloodType = r.BloodType.GetDisplayName(),
+                City = r.City.GetDisplayName(),
+                PhoneNumber = r.PhoneNumber,
+                Latitude = r.Latitude,
+                Longitude = r.Longitude,
+                LocationUpdatedAt = r.LocationUpdatedAt,
+                Status = r.ResponseStatus,
+                ResponseDate = r.ResponseDate,
+            })
+            .ToList();
     }
 
     private static DonationResponseResult NotEligible(string message) => new(ResponseOutcome.NotEligible, message);
