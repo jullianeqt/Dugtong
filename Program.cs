@@ -40,6 +40,7 @@ builder.Services.AddSingleton<IDistanceService, DistanceService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IAccountModeService, AccountModeService>();
 builder.Services.AddScoped<IAccountVerificationService, AccountVerificationService>();
+builder.Services.AddScoped<IAdminVerificationQueryService, AdminVerificationQueryService>();
 builder.Services.AddScoped<IDonationCooldownService, DonationCooldownService>();
 
 var app = builder.Build();
