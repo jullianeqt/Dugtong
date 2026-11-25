@@ -51,7 +51,7 @@ Unverified users get a "Pending verification" panel instead of the request list.
 | GET | `/BloodRequest/Create` | Verified | Form with map pin / "use my location" | `BloodRequestViewModel` |
 | POST | `/BloodRequest/Create` | Verified | Save (no rate limit) | `BloodRequestViewModel` |
 | GET/POST | `/BloodRequest/Edit/{id}` | Verified + Owner | Edit an Open request | `BloodRequestViewModel` |
-| GET | `/BloodRequest/Details/{id}` | Owner, Admin, or a currently compatible donor | Request, units X/Y, map. Owner/Admin also get compatible donors (distance only) and accepted donors (contact + map). A donor sees only the request and their own match. Anyone else gets 404 | `RequestDetailsViewModel` (`IRequestDetailsService`) |
+| GET | `/BloodRequest/Details/{id}` | Owner, Admin, a currently compatible donor, or a donor who accepted/completed it | Request, units X/Y, map. Owner/Admin also get compatible donors (distance only) and accepted donors (contact + map). A donor sees only the request and their own match. Anyone else gets 404 | `RequestDetailsViewModel` (`IRequestDetailsService`) |
 | POST | `/BloodRequest/Fulfil/{id}` | Owner or Admin | Mark Fulfilled | — |
 | POST | `/BloodRequest/Cancel/{id}` | Verified + Owner | Open request → Removed (soft delete; stores no reason, remover or time) | — |
 
