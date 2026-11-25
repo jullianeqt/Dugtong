@@ -21,16 +21,6 @@
     <div class="alert alert-warning">Your account must be verified before you can post a request (status: @(Model.VerificationStatus?.ToString() ?? "Not submitted")). <a asp-controller="Verification" asp-action="Index">Check your verification status</a>.</div>
 }
 
-@functions {
-    static string Badge(RequestStatus s) => s switch
-    {
-        RequestStatus.Open => "text-bg-primary",
-        RequestStatus.Matched => "text-bg-info",
-        RequestStatus.Fulfilled => "text-bg-success",
-        RequestStatus.Expired => "text-bg-secondary",
-        _ => "text-bg-dark",
-    };
-}
 
 @{
     async Task Table(string heading, IReadOnlyList<Dugtong.ViewModels.RequesterRequestItem> items, string empty)
@@ -51,11 +41,11 @@
                 {
                     <tr>
                         <td>@r.PatientInitials</td>
-                        <td>@r.BloodType.GetDisplayName()</td>
+                        <td><partial name="_BloodTypeBadge" model="r.BloodType.GetDisplayName()" /></td>
                         <td>@r.Hospital, @r.City.GetDisplayName()</td>
-                        <td>@r.Urgency.GetDisplayName()</td>
-                        <td>@r.Deadline.ToString("MMM d, yyyy h:mm tt")</td>
-                        <td><span class="badge @Badge(r.Status)">@r.Status.GetDisplayName()</span></td>
+                        <td><partial name="_UrgencyBadge" model="r.Urgency" /></td>
+                        <td>@r.Deadline.LocalDateTime()</td>
+                        <td><partial name="_StatusBadge" model="r.Status" /></td>
                         <td>@r.CompletedUnits of @r.UnitsNeeded units completed</td>
                         <td>@r.AcceptedCount</td>
                         <td>
@@ -111,7 +101,7 @@ else
         @foreach (var d in Model.ReceivedDonations)
         {
             <li class="list-group-item px-0">
-                @d.DonationDate.ToString("MMM d, yyyy") &middot; @d.Hospital
+                @d.DonationDate.ShortDate() &middot; @d.Hospital
                 @if (!string.IsNullOrEmpty(d.DonorFullName)) { <span>&middot; @d.DonorFullName (@d.DonorBloodType)</span> }
             </li>
         }
@@ -119,4 +109,3 @@ else
     <a href="/DonationHistory/Received" class="small">See all</a>
 }
 
-<p class="text-muted small mt-4">For coordination only. Always confirm with the hospital or blood bank.</p>

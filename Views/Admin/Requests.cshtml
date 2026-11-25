@@ -6,11 +6,6 @@
 }
 <h1>Request moderation</h1>
 
-@if (TempData["Error"] is string error)
-{
-    <div class="alert alert-danger" role="alert">@error</div>
-}
-
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item"><a class="nav-link @(Model.Status is null ? "active" : "")" asp-action="Requests">All</a></li>
     @foreach (var s in Enum.GetValues<RequestStatus>())
@@ -35,12 +30,12 @@ else
                 {
                     <tr>
                         <td>@x.RequesterName</td>
-                        <td>@x.BloodType.GetDisplayName()</td>
+                        <td><partial name="_BloodTypeBadge" model="x.BloodType.GetDisplayName()" /></td>
                         <td>@x.Hospital</td>
                         <td>@x.City.GetDisplayName()</td>
-                        <td>@x.Urgency.GetDisplayName()</td>
-                        <td>@x.Deadline.ToString("MMM d, yyyy h:mm tt")</td>
-                        <td>@x.Status.GetDisplayName()</td>
+                        <td><partial name="_UrgencyBadge" model="x.Urgency" /></td>
+                        <td>@x.Deadline.LocalDateTime()</td>
+                        <td><partial name="_StatusBadge" model="x.Status" /></td>
                         <td>@x.CompletedUnits of @x.UnitsNeeded</td>
                         <td class="text-nowrap">
                             <a class="btn btn-sm btn-outline-primary" asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Details</a>

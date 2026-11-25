@@ -6,11 +6,6 @@
 }
 <h1>Account verifications</h1>
 
-@if (TempData["Error"] is string error)
-{
-    <div class="alert alert-danger" role="alert">@error</div>
-}
-
 <ul class="nav nav-tabs mb-3">
     @foreach (var s in new[] { VerificationStatus.Pending, VerificationStatus.Approved, VerificationStatus.Rejected })
     {
