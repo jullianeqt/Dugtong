@@ -27,6 +27,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<IBloodCompatibilityService, BloodCompatibilityService>();
 
 builder.Services.AddSingleton<IDistanceService, DistanceService>();
+builder.Services.AddScoped<IAccountModeService, AccountModeService>();
 
 var app = builder.Build();
 
