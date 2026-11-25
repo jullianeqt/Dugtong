@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Dugtong.Models;
+using Dugtong.Models.Enums;
 using Dugtong.ViewModels;
 
 namespace Dugtong.Services;
@@ -25,6 +26,14 @@ public sealed record BloodRequestResult(
 {
     public bool Succeeded => Outcome == RequestOutcome.Success;
     public IReadOnlyList<(string Field, string Message)> ErrorList => Errors ?? [];
+}
+
+/// <summary>A request as an admin sees it when moderating. <see cref="Status"/> is the effective status (expiry-on-read).</summary>
+public sealed record ModerationRequestRow(
+    int BloodRequestId, string RequesterName, BloodType BloodType, string Hospital, MetroManilaCity City,
+    Urgency Urgency, DateTime Deadline, RequestStatus Status, int UnitsNeeded, int CompletedUnits)
+{
+    public bool CanRemove => Status is RequestStatus.Open or RequestStatus.Matched;
 }
 
 /// <summary>Posting, editing, cancelling, fulfilling and listing blood requests, plus expiry on read.</summary>
@@ -63,4 +72,17 @@ public interface IBloodRequestService
 
     /// <summary>The user's requests with units progress, newest first. Applies expiry first.</summary>
     Task<RequesterDashboardViewModel> GetRequesterDashboardAsync(string userId);
+
+    /// <summary>
+    /// Admin moderation list, newest first, optionally filtered by effective status (a past-deadline Open/Matched
+    /// request counts as Expired). Read-only.
+    /// </summary>
+    Task<IReadOnlyList<ModerationRequestRow>> ListForModerationAsync(RequestStatus? status);
+
+    /// <summary>
+    /// Admin only (checked here, not just in the controller). Open/Matched to Removed (soft delete). Pending and
+    /// Accepted responses become Cancelled so contact disclosure stops. History rows are untouched.
+    /// A non-admin caller gets NotFound.
+    /// </summary>
+    Task<BloodRequestResult> RemoveAsync(string adminId, int id);
 }
