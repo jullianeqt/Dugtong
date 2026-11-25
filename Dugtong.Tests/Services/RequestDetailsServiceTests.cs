@@ -43,7 +43,9 @@ public sealed class RequestDetailsServiceTests : IDisposable
             _db, new BloodCompatibilityService(), new DonationCooldownService(_db, _clock),
             new DistanceService(), verification, _clock);
         var requests = new BloodRequestService(_db, verification, new DistanceService(), _clock);
-        _sut = new RequestDetailsService(_db, requests, matching);
+        var responses = new DonationResponseService(
+            _db, new BloodCompatibilityService(), new DonationCooldownService(_db, _clock), verification, requests, _clock);
+        _sut = new RequestDetailsService(_db, requests, matching, responses);
     }
 
     public void Dispose()
@@ -229,5 +231,54 @@ public sealed class RequestDetailsServiceTests : IDisposable
         };
 
         Assert.IsType<NotFoundResult>(await controller.Details(1));
+    }
+
+    private void AddResponse(DonorProfile p, BloodRequest r, ResponseStatus st) =>
+        _db.DonationResponses.Add(new DonationResponse
+        {
+            DonorProfileId = p.DonorProfileId, BloodRequestId = r.BloodRequestId, ResponseStatus = st, ResponseDate = Now,
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OwnerOrAdmin_GetsAcceptedAndCompletedDonorsOnly(bool asAdmin)
+    {
+        var owner = AddUser();
+        var admin = AddUser("Admin Person");
+        var request = AddRequest(owner, BloodType.APositive);
+        var (_, accepted) = AddDonor(BloodType.ONegative, "Ana Cruz");
+        var (_, completed) = AddDonor(BloodType.OPositive, "Ben Cruz");
+        var (_, declined) = AddDonor(BloodType.APositive, "Cara Cruz");
+        var (_, cancelled) = AddDonor(BloodType.ANegative, "Dan Cruz");
+        AddResponse(accepted, request, ResponseStatus.Accepted);
+        AddResponse(completed, request, ResponseStatus.Completed);
+        AddResponse(declined, request, ResponseStatus.Declined);
+        AddResponse(cancelled, request, ResponseStatus.Cancelled);
+        _db.SaveChanges();
+
+        var vm = await _sut.GetDetailsAsync(asAdmin ? admin.Id : owner.Id, asAdmin, request.BloodRequestId);
+
+        Assert.NotNull(vm);
+        Assert.Equal(["Ana Cruz", "Ben Cruz"], vm.AcceptedDonors.Select(d => d.FullName).Order().ToArray());
+        Assert.All(vm.AcceptedDonors, d => Assert.Equal("09170000000", d.PhoneNumber));
+        Assert.All(vm.AcceptedDonors, d => Assert.True(d.HasSharedLocation));
+    }
+
+    [Fact]
+    public async Task DonorViewer_GetsNoAcceptedDonors()
+    {
+        var owner = AddUser();
+        var request = AddRequest(owner, BloodType.APositive);
+        var (viewer, viewerProfile) = AddDonor(BloodType.ONegative, "Viewer Donor");
+        var (_, other) = AddDonor(BloodType.OPositive, "Other Donor");
+        AddResponse(viewerProfile, request, ResponseStatus.Accepted);
+        AddResponse(other, request, ResponseStatus.Accepted);
+        _db.SaveChanges();
+
+        var vm = await _sut.GetDetailsAsync(viewer.Id, false, request.BloodRequestId);
+
+        Assert.NotNull(vm);
+        Assert.Empty(vm.AcceptedDonors);
     }
 }
