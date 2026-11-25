@@ -1,0 +1,11 @@
+@using Dugtong.Models.Enums
+@model AccountMode
+@{
+    var isDonor = Model == AccountMode.Donor;
+}
+<li class="nav-item d-flex align-items-center">
+    <span class="badge @(isDonor ? "bg-danger" : "bg-primary") me-2">@(isDonor ? "Donor mode" : "Requester mode")</span>
+    <form asp-controller="AccountMode" asp-action="Switch" method="post" class="d-inline">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Switch to @(isDonor ? "Requester" : "Donor")</button>
+    </form>
+</li>

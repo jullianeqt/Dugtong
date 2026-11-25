@@ -1,7 +1,9 @@
 using Dugtong.Data;
 using Dugtong.Models;
 using Dugtong.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,10 +25,13 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 builder.Services.AddSingleton<IBloodCompatibilityService, BloodCompatibilityService>();
 
 builder.Services.AddSingleton<IDistanceService, DistanceService>();
+builder.Services.AddScoped<IAccountModeService, AccountModeService>();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IDonationCooldownService, DonationCooldownService>();
@@ -52,7 +57,7 @@ app.UseRouting();
 
 app.UseAuthorization();
 
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",
