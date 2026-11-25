@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261125025339_InitialBloodDonationSchema";
+    public override string LastMigrationId => "20261125042251_AddRequestRemovalAudit";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -207,6 +207,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(10)
                     .HasColumnType("nvarchar(10)");
 
+                b.Property<string>("RemovalReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTime?>("RemovedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("RemovedById")
+                    .HasColumnType("nvarchar(450)");
+
                 b.Property<string>("RequesterId")
                     .IsRequired()
                     .HasColumnType("nvarchar(450)");
@@ -221,6 +231,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 b.HasKey("BloodRequestId");
+
+                b.HasIndex("RemovedById");
 
                 b.HasIndex("RequesterId");
 
@@ -539,11 +551,18 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Dugtong.Models.BloodRequest", b =>
             {
+                b.HasOne("Dugtong.Models.ApplicationUser", "RemovedBy")
+                    .WithMany()
+                    .HasForeignKey("RemovedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("Dugtong.Models.ApplicationUser", "Requester")
                     .WithMany("BloodRequests")
                     .HasForeignKey("RequesterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.Navigation("RemovedBy");
 
                 b.Navigation("Requester");
             });

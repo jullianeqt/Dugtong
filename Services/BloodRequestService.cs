@@ -152,22 +152,31 @@ public class BloodRequestService(
             .Select(r => new
             {
                 r.BloodRequestId, r.Requester.FullName, r.BloodType, r.Hospital, r.City, r.Urgency, r.Deadline,
-                r.Status, r.UnitsNeeded,
+                r.Status, r.UnitsNeeded, r.RemovalReason, r.RemovedAt,
+                RemovedByName = r.RemovedBy == null ? null : r.RemovedBy.FullName,
                 Completed = r.DonationResponses.Count(d => d.ResponseStatus == ResponseStatus.Completed),
             }).ToListAsync();
 
         return rows.Select(r => new ModerationRequestRow(r.BloodRequestId, r.FullName, r.BloodType, r.Hospital,
             r.City, r.Urgency, r.Deadline,
             r.Status is RequestStatus.Open or RequestStatus.Matched && r.Deadline <= now ? RequestStatus.Expired : r.Status,
-            r.UnitsNeeded, r.Completed)).ToList();
+            r.UnitsNeeded, r.Completed, r.RemovalReason, r.RemovedByName, r.RemovedAt)).ToList();
     }
 
-    public async Task<BloodRequestResult> RemoveAsync(string adminId, int id)
+    public async Task<BloodRequestResult> RemoveAsync(string adminId, int id, string? reason)
     {
         var isAdmin = await db.UserRoles.AnyAsync(ur => ur.UserId == adminId &&
             db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Admin));
         if (!isAdmin)
             return new BloodRequestResult(RequestOutcome.NotFound);
+
+        var trimmed = reason?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+            return new BloodRequestResult(RequestOutcome.Invalid, id,
+                [("Reason", "Enter a reason for removing this request.")]);
+        if (trimmed.Length > IBloodRequestService.RemovalReasonMaxLength)
+            return new BloodRequestResult(RequestOutcome.Invalid, id,
+                [("Reason", $"The reason can be at most {IBloodRequestService.RemovalReasonMaxLength} characters.")]);
 
         var request = await db.BloodRequests.FirstOrDefaultAsync(r => r.BloodRequestId == id);
         if (request is null)
@@ -185,6 +194,9 @@ public class BloodRequestService(
             d.ResponseStatus = ResponseStatus.Cancelled;
 
         request.Status = RequestStatus.Removed;
+        request.RemovalReason = trimmed;
+        request.RemovedById = adminId;
+        request.RemovedAt = timeProvider.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync();
         return new BloodRequestResult(RequestOutcome.Success, id);
     }

@@ -33,6 +33,13 @@
     }
 </div>
 
+@if (Model.Status == RequestStatus.Removed && Model.CanSeeDonors && !string.IsNullOrWhiteSpace(Model.RemovalReason))
+{
+    <div class="alert alert-warning">
+        <strong>This request was removed by a moderator.</strong> Reason: @Model.RemovalReason
+    </div>
+}
+
 <div class="row g-4">
     <div class="col-lg-6">
         <dl class="row">

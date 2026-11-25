@@ -1,3 +1,4 @@
+@using Dugtong.Helpers
 @using Dugtong.Models.Enums
 @using Dugtong.ViewModels.Admin
 @model RequestModerationViewModel
@@ -41,10 +42,19 @@ else
                             <a class="btn btn-sm btn-outline-primary" asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Details</a>
                             @if (x.CanRemove)
                             {
-                                <form method="post" asp-action="Remove" asp-route-id="@x.BloodRequestId" asp-route-status="@Model.Status" class="d-inline"
+                                <form method="post" asp-action="Remove" asp-route-id="@x.BloodRequestId" asp-route-status="@Model.Status" class="d-inline-flex gap-1"
                                       onsubmit="return confirm('Remove this request? Pending and accepted donor responses will be cancelled.');">
+                                    <input type="text" name="reason" class="form-control form-control-sm" maxlength="500" required
+                                           placeholder="Reason (required)" aria-label="Reason for removal" />
                                     <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
                                 </form>
+                            }
+                            else if (x.Status == RequestStatus.Removed && x.RemovalReason is not null)
+                            {
+                                <div class="small text-muted text-wrap">
+                                    Reason: @x.RemovalReason<br />
+                                    Removed by @x.RemovedByName@(x.RemovedAt is { } at ? " on " + at.PhDateTime() : "")
+                                </div>
                             }
                         </td>
                     </tr>
