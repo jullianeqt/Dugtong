@@ -4,7 +4,7 @@ Matches AGENTS.md §12. Each bullet is a suggested GitHub issue.
 
 Status key: ✅ done · 🟡 in progress · ⬜ not started (as of 2026-11-25)
 
-All feature milestones (01-10) are built and merged on `integration/wave-3` with 518 automated tests. Milestone 10 QA (#57) and Milestone 11 documentation (#49) are in progress. The presentation (#50) is not started.
+All feature milestones (01-10) are merged to `main` with 543 automated tests, QA sign-off (#57) and updated docs (#49). Release v1.0.0 (#50) is tagged with the presentation; an optional public deployment (#58) is not started.
 
 ---
 
@@ -75,12 +75,12 @@ All feature milestones (01-10) are built and merged on `integration/wave-3` with
 - Bootstrap polish, badges, empty states, alerts, disclaimer
 - Full manual checklist + responsive check
 - **Done when:** the acceptance script passes on a fresh DB
-- **Status:** UI, maps and 518 automated tests are done. The manual acceptance run (#57) is in progress.
+- **Status:** Done. 543 automated tests; the acceptance script passed on a fresh SQL Server LocalDB (#57).
 
-### 11 · Documentation and Deployment 🟡
-- 🟡 Update docs to match the code, add screenshots (fake data) (#49)
-- ⬜ Optional deployment (needs persistent storage for uploads)
-- ⬜ Presentation (include the RA 10173 privacy notes) (#50)
+### 11 · Documentation and Deployment 🟡 (deployment optional)
+- ✅ Update docs to match the code, add screenshots (fake data) (#49)
+- ⬜ Optional deployment (needs persistent storage for uploads) (#58)
+- ✅ Presentation (include the RA 10173 privacy notes) and release v1.0.0 (#50)
 
 ---
 

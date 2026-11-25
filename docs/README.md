@@ -18,6 +18,7 @@ Start with [`/AGENTS.md`](../AGENTS.md), the source of truth. These docs expand 
 | [setup-guide.md](setup-guide.md) | Install, DB, secrets, run, troubleshooting | First day |
 | [roadmap.md](roadmap.md) | Milestones 01–11 with issues and "done when" | Sprint planning |
 | [screenshots/](screenshots/README.md) | Fake-data screenshots of every key page | README, presentation |
+| [presentation/](presentation/README.md) | Slide deck link and outline, live demo script, v1.0.0 release notes | Final presentation |
 | [contributing.md](contributing.md) | Branches, commits, PR checklist, code style | Before your first PR |
 | [glossary.md](glossary.md) | Terms | Anytime |
 
