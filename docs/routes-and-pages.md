@@ -2,6 +2,8 @@
 
 Conventional routing: `{controller=Home}/{action=Index}/{id?}`. Identity pages live under `/Identity/Account/*`.
 
+Deadlines are stored and shown as naive Manila local time (via `TimeProvider.GetLocalNow()`); other timestamps are UTC and shown as "(PH time)".
+
 **Access legend:** *Anon* = anyone · *User* = signed in with role `User` · *Verified* = `VerifiedAccount` policy · *Owner* = service ownership check · *Admin* = role `Admin`. All POSTs require an anti-forgery token (global filter).
 
 ---
@@ -25,7 +27,8 @@ Conventional routing: `{controller=Home}/{action=Index}/{id?}`. Identity pages l
 | GET | `/Verification` | Status (Pending/Approved/Rejected), remarks, submitted docs |
 | GET | `/Verification/Resubmit` | Form: re-upload ID + proof (allowed when Rejected) |
 | POST | `/Verification/Resubmit` | Creates a new Pending verification |
-| GET | `/Verification/Document/{documentId}` | Streams **own** document only (Owner check → else 404) |
+| GET/POST | `/Verification/Attach` | Upload documents for an empty Pending submission created by a name or blood type change |
+| GET | `/Verification/Document/{documentId}` | Streams the **owner's** document (or any document for an Admin). Anyone else gets 404 |
 
 ## 3. Donor mode — `DonorController` [User]
 
@@ -36,9 +39,9 @@ Conventional routing: `{controller=Home}/{action=Index}/{id?}`. Identity pages l
 | POST | `/Donor/Location` | User | Save shared lat/lng (Metro Manila check) | `LocationInputModel` |
 | POST | `/Donor/Location/Clear` | User | Remove shared location | — |
 | GET/POST | `/Donor/Profile/Edit` | User | Address, city, mobile. Blood type/name changes trigger re-verification. | `ProfileEditViewModel` |
-| GET | `/Donor/Requests?maxKm=` | Verified | Compatible requests, nearest first | `IReadOnlyList<MatchResultViewModel>` |
+| GET | `/Donor/Requests?maxKm=` | User (verification checked in the view) | Compatible requests, nearest first, with map and distance filter (Any / 5 / 10 / 20 km) | `DonorRequestsViewModel` (`IDonorRequestsService`) |
 
-Unverified users get a "Pending verification" panel instead of the request list.
+Unverified users get a "Pending verification" panel instead of the request list. `POST /DonationResponse/Accept` still requires the `VerifiedAccount` policy.
 
 ## 4. Requester mode — `BloodRequestController`
 
@@ -48,9 +51,9 @@ Unverified users get a "Pending verification" panel instead of the request list.
 | GET | `/BloodRequest/Create` | Verified | Form with map pin / "use my location" | `BloodRequestViewModel` |
 | POST | `/BloodRequest/Create` | Verified | Save (no rate limit) | `BloodRequestViewModel` |
 | GET/POST | `/BloodRequest/Edit/{id}` | Verified + Owner | Edit an Open request | `BloodRequestViewModel` |
-| GET | `/BloodRequest/Details/{id}` | Owner or Admin | Request, units X/Y, compatible donors, accepted donors (contact + map) | `RequestDetailsViewModel` |
+| GET | `/BloodRequest/Details/{id}` | Owner, Admin, or a currently compatible donor | Request, units X/Y, map. Owner/Admin also get compatible donors (distance only) and accepted donors (contact + map). A donor sees only the request and their own match. Anyone else gets 404 | `RequestDetailsViewModel` (`IRequestDetailsService`) |
 | POST | `/BloodRequest/Fulfil/{id}` | Owner or Admin | Mark Fulfilled | — |
-| POST | `/BloodRequest/Cancel/{id}` | Owner | → Removed | — |
+| POST | `/BloodRequest/Cancel/{id}` | Verified + Owner | Open request → Removed (soft delete; no reason is stored) | — |
 
 ## 5. Responses — `DonationResponseController`
 
@@ -58,8 +61,8 @@ Unverified users get a "Pending verification" panel instead of the request list.
 |---|---|---|---|
 | POST | `/DonationResponse/Accept/{requestId}` | Verified | Accept (re-checks eligibility, not own request) |
 | POST | `/DonationResponse/Decline/{requestId}` | Verified | Decline |
-| POST | `/DonationResponse/Cancel/{responseId}` | Owner (donor or request owner) | Cancel Accepted |
-| POST | `/DonationResponse/Complete/{responseId}` | Request owner or Admin | Completed + history. Body: `DonationDate` |
+| POST | `/DonationResponse/Cancel/{responseId}` | Verified + (response's donor or request owner) | Accepted → Cancelled. A Matched request with no remaining Accepted responses returns to Open |
+| POST | `/DonationResponse/Complete/{responseId}` | Request owner or Admin (others get 404) | Completed + one history row in one save. Body: `CompleteDonationViewModel.DonationDate` (not before the accept date, not in the future) |
 
 ## 6. History — `DonationHistoryController` [User]
 
@@ -78,10 +81,10 @@ Unverified users get a "Pending verification" panel instead of the request list.
 | GET | `/Admin/Document/{documentId}` | Stream any document (inline) | — |
 | POST | `/Admin/Verifications/{id}/Approve` | Approve | — |
 | POST | `/Admin/Verifications/{id}/Reject` | Reject (remarks required) | `ReviewDecisionViewModel` |
-| GET | `/Admin/Users?q=&city=&bloodType=` | Users | `UserListViewModel` |
-| POST | `/Admin/Users/{id}/Lock`, `/Unlock` | Identity lockout | — |
+| GET | `/Admin/Users?q=&city=&bloodType=` | Users (admins excluded) | `UserListViewModel` |
+| POST | `/Admin/Users/{id}/Lock`, `/Unlock` | Identity lockout. An admin cannot lock themselves or another admin. Users are never deleted | — |
 | GET | `/Admin/Requests?status=` | All requests | `RequestModerationViewModel` |
-| POST | `/Admin/Requests/{id}/Remove` | → Removed | — |
+| POST | `/Admin/Requests/{id}/Remove` | → Removed (soft delete; no reason is stored) | — |
 
 ---
 
@@ -135,7 +138,7 @@ public decimal? Latitude { get; set; }     // from map pin / GPS. Null → city 
 public decimal? Longitude { get; set; }
 [Range(1, 10)] public int UnitsNeeded { get; set; } = 1;
 [Required] public Urgency Urgency { get; set; } = Urgency.Normal;
-[Required, DataType(DataType.DateTime)] public DateTime Deadline { get; set; }
+[Required, DataType(DataType.DateTime)] public DateTime Deadline { get; set; }   // naive Manila local time (no UTC conversion)
 ```
 
 ### `MatchResultViewModel`
@@ -166,19 +169,19 @@ public string Explanation { get; set; } = "";
 ```
 
 ### `RequestDetailsViewModel`
-Request fields + hospital lat/lng, `CompletedUnits`, `UnitsNeeded` (shown as "X of Y units completed"), `CompatibleDonors` (`MatchResultViewModel`), and `AcceptedDonors` (`AcceptedDonorViewModel`: `ResponseId`, `FullName`, `BloodType`, `City`, **`PhoneNumber`**, **`Latitude?`**, **`Longitude?`**, `LocationUpdatedAt?`, `Status`, `ResponseDate`). This is the **only** ViewModel that carries a donor's contact or coordinates, and it is filled only after the ownership check.
+Request fields + hospital lat/lng, `IsLocationApproximate`, `CompletedUnits`, `UnitsNeeded` (shown as "X of Y units completed"), `IsOwner`, `IsAdminViewer`, `CompatibleDonors` (`MatchResultViewModel`, no contact), `MyMatch` (the viewing donor's own match) and `AcceptedDonors` (`AcceptedDonorViewModel`: `ResponseId`, `FullName`, `BloodType`, `City`, **`PhoneNumber`**, **`Latitude?`**, **`Longitude?`**, `LocationUpdatedAt?`, `Status`, `ResponseDate`). `AcceptedDonorViewModel` is the **only** ViewModel that carries a donor's contact or coordinates. It is filled by `IDonationResponseService.GetAcceptedDonorsAsync`, which checks that the caller is the request owner or an admin (and returns Accepted and Completed donors only).
 
 ### `DonorDashboardViewModel`
-`FullName`, `BloodType`, `City`, `VerificationStatus`, `VerificationRemarks?`, `IsAvailable`, `HasSharedLocation`, `LocationUpdatedAt?`, `LastDonationDate?`, `NextEligibleDate?`, `IsInCooldown`, `NearestRequests` (top 5), `ActiveResponses`, `History`.
+`FullName`, `BloodType`, `City`, `VerificationStatus?`, `VerificationRemarks?`, `IsAvailable`, `HasSharedLocation` (from `LocationUpdatedAtUtc`), `LastDonationDate?`, `NextEligibleDate?`, `InCooldown`, `NearestRequests` + `NearestRequestsEmptyReason`, `ActiveResponses` (`DonorResponseItem`), `History`. Built by `IDashboardService.BuildDonorAsync`.
 
 ### `RequesterDashboardViewModel`
-`VerificationStatus`, `ActiveRequests` (status, units X of Y, accepted count, nearest compatible donor distance), `ClosedRequests`, `ReceivedDonations`.
+`VerificationStatus?`, `IsVerified`, `Active` and `Closed` (`RequesterRequestItem`: status, units X of Y, accepted count, nearest compatible donor distance), `ReceivedDonations`. Built by `IDashboardService.BuildRequesterAsync`. It never carries donor contact or coordinates.
 
 ### `VerificationReviewViewModel` (admin)
 User: `FullName`, `Email`, `PhoneNumber`, `AddressLine`, `City`, `DeclaredBloodType`, `SubmittedAt`, previous attempts. `Documents` (`DocumentId`, `DocumentType`, `ContentType`, `OriginalFileName`). PDFs open in an `<iframe>` and images in an `<img>`, both pointing at `/Admin/Document/{id}`.
 
 ### `AdminDashboardViewModel`
-`PendingVerifications`, `UsersByBloodType`, `UsersByCity`, `RequestsByStatus`, `CompletedDonations`, `TotalUsers`, `RecentRequests`.
+A single `Stats` (`AdminStats`, from `IAdminDashboardService.GetStatsAsync`): `PendingVerifications`, `TotalUsers`, `UsersByBloodType`, `UsersByCity`, `RequestsByStatus` (effective status, expiry applied read-only), `CompletedDonations`, `RecentRequests`. User list and lock/unlock are in the same service; the verification queue is `IAdminVerificationQueryService`.
 
 ---
 
@@ -191,13 +194,15 @@ Views/
 │   ├── _ModeSwitch.cshtml
 │   ├── _VerificationBanner.cshtml
 │   ├── _DisclaimerFooter.cshtml
-│   ├── _BloodTypeBadge.cshtml, _UrgencyBadge.cshtml, _DistanceBadge.cshtml
+│   ├── _AdminNav.cshtml, _Alerts.cshtml, _LoginPartial.cshtml
+│   ├── _BloodTypeBadge.cshtml, _UrgencyBadge.cshtml, _DistanceBadge.cshtml, _StatusBadge.cshtml
 │   ├── _MatchCard.cshtml
 │   └── _Map.cshtml               (Leaflet container + data attributes)
 ├── Home/          Index, Compatibility, Privacy
-├── Verification/  Index, Resubmit
+├── Verification/  Index, Resubmit, Attach, _DocumentForm
 ├── Donor/         Dashboard, EditProfile, Requests
-├── BloodRequest/  Dashboard, Create, Edit, Details
+├── BloodRequest/  Dashboard, Create, Edit, Details, _RequestForm
+├── DonationResponse/ _RespondButtons
 ├── DonationHistory/ Mine, Received
 └── Admin/         Index, Verifications, Review, Users, Requests
 Areas/Identity/Pages/Account/Register.cshtml(.cs)   (scaffolded + extended)
