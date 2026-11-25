@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Dugtong.Constants;
+using Dugtong.Models.Enums;
+using Microsoft.AspNetCore.Http;
 using Dugtong.Services;
 using Dugtong.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -11,7 +13,8 @@ namespace Dugtong.Controllers;
 public class DonorController(
     IDonorProfileService profiles,
     IAccountVerificationService verifications,
-    IDonationCooldownService cooldown) : Controller
+    IDonationCooldownService cooldown,
+    IFileStorageService files) : Controller
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -36,6 +39,113 @@ public class DonorController(
             InCooldown = inCooldown,
             LocationUpdatedAtUtc = profile.User.LocationUpdatedAt,
         });
+    }
+
+    [HttpGet("Donor/Profile/Edit")]
+    public async Task<IActionResult> EditProfile()
+    {
+        var profile = await profiles.GetForUserAsync(UserId);
+        if (profile is null) return NotFound();
+        return View(new ProfileEditViewModel
+        {
+            FullName = profile.User.FullName,
+            PhoneNumber = profile.User.PhoneNumber ?? "",
+            AddressLine = profile.User.AddressLine,
+            City = profile.User.City,
+            BloodType = profile.BloodType,
+            IsVerified = await verifications.IsVerifiedAsync(UserId),
+        });
+    }
+
+    [HttpPost("Donor/Profile/Edit")]
+    public async Task<IActionResult> EditProfile(ProfileEditViewModel model)
+    {
+        var profile = await profiles.GetForUserAsync(UserId);
+        if (profile is null) return NotFound();
+
+        model.IsVerified = await verifications.IsVerifiedAsync(UserId);
+        if (!model.IsVerified)
+        {
+            // Blood type is decided by the pending verification, not by this form.
+            model.BloodType = profile.BloodType;
+            ModelState.Remove(nameof(model.BloodType));
+        }
+        if (!ModelState.IsValid) return View(model);
+
+        var update = new ProfileUpdate(model.FullName, model.PhoneNumber, model.AddressLine,
+            model.City!.Value, model.BloodType!.Value);
+
+        var stored = new List<StoredFile>();
+        IReadOnlyList<StoredDocument>? docs = null;
+        if (await profiles.RequiresReverificationAsync(UserId, model.FullName, model.BloodType.Value))
+        {
+            model.NeedsReverification = true;
+            if (!model.ConfirmReverification)
+            {
+                // First step: show the confirm + upload section, save nothing.
+                ModelState.Clear();
+                return View(model);
+            }
+
+            if (model.ProofType is not { } proof || !proof.IsBloodTypeProof())
+                ModelState.AddModelError(nameof(model.ProofType), "Please choose a valid blood type proof.");
+            ValidateFile(model.GovernmentId, nameof(model.GovernmentId), "Please upload your government ID.");
+            ValidateFile(model.BloodTypeProof, nameof(model.BloodTypeProof), "Please upload your blood type proof file.");
+            if (!ModelState.IsValid) return View(model);
+
+            try
+            {
+                stored.Add(await files.SaveAsync(model.GovernmentId!));
+                stored.Add(await files.SaveAsync(model.BloodTypeProof!));
+                docs =
+                [
+                    new StoredDocument(DocumentType.GovernmentId, stored[0]),
+                    new StoredDocument(model.ProofType!.Value, stored[1]),
+                ];
+            }
+            catch
+            {
+                foreach (var f in stored) files.Delete(f.StoredFileName);
+                throw;
+            }
+        }
+
+        ProfileUpdateResult result;
+        try
+        {
+            result = await profiles.UpdateProfileAsync(UserId, update, docs);
+        }
+        catch
+        {
+            foreach (var f in stored) files.Delete(f.StoredFileName);
+            throw;
+        }
+
+        switch (result)
+        {
+            case ProfileUpdateResult.Saved:
+                TempData["Success"] = "Your profile was updated.";
+                break;
+            case ProfileUpdateResult.ReverificationStarted:
+                TempData["Success"] = "Profile updated. Your account is awaiting re-verification by an admin.";
+                break;
+            default:
+                foreach (var f in stored) files.Delete(f.StoredFileName);
+                return NotFound();
+        }
+        return RedirectToAction(nameof(Dashboard));
+    }
+
+    private void ValidateFile(IFormFile? file, string key, string requiredMessage)
+    {
+        if (file is null)
+        {
+            ModelState.AddModelError(key, requiredMessage);
+            return;
+        }
+        var result = files.Validate(file);
+        if (!result.IsValid)
+            ModelState.AddModelError(key, result.Error ?? "Invalid file.");
     }
 
     [HttpPost("Donor/Location")]
