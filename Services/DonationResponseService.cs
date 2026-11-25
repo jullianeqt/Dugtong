@@ -1,3 +1,4 @@
+using Dugtong.Helpers;
 using Dugtong.Data;
 using Dugtong.Models;
 using Dugtong.Models.Enums;
@@ -14,7 +15,7 @@ public class DonationResponseService(
     IBloodRequestService requests,
     TimeProvider timeProvider) : IDonationResponseService
 {
-    private DateTime Now => timeProvider.GetLocalNow().DateTime;
+    private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
     public async Task<DonationResponseResult> AcceptAsync(string donorUserId, int bloodRequestId)
     {
@@ -148,8 +149,9 @@ public class DonationResponseService(
         if (request.Status is RequestStatus.Removed or RequestStatus.Fulfilled)
             return new(ResponseOutcome.InvalidState, "This request is closed.");
 
-        var today = DateOnly.FromDateTime(Now);
-        var earliest = DateOnly.FromDateTime(response.ResponseDate);
+        // DonationDate is a Manila calendar date, so compare Manila dates (timestamps are UTC).
+        var today = ManilaTime.DateOf(Now);
+        var earliest = ManilaTime.DateOf(response.ResponseDate);
         if (donationDate > today)
             return new(ResponseOutcome.Invalid, "The donation date cannot be in the future.");
         if (donationDate < earliest)

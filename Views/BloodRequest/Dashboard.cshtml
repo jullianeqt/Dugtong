@@ -44,7 +44,7 @@
                         <td><partial name="_BloodTypeBadge" model="r.BloodType.GetDisplayName()" /></td>
                         <td>@r.Hospital, @r.City.GetDisplayName()</td>
                         <td><partial name="_UrgencyBadge" model="r.Urgency" /></td>
-                        <td>@r.Deadline.LocalDateTime()</td>
+                        <td>@r.Deadline.PhDateTime()</td>
                         <td><partial name="_StatusBadge" model="r.Status" /></td>
                         <td>@r.CompletedUnits of @r.UnitsNeeded units completed</td>
                         <td>@r.AcceptedCount</td>
