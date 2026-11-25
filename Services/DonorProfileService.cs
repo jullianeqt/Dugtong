@@ -76,29 +76,16 @@ public class DonorProfileService(
         user.City = update.City;
         user.FullName = update.FullName.Trim();
         profile.UpdatedAt = Now();
-        await db.SaveChangesAsync();
 
-        if (!reverify) return ProfileUpdateResult.Saved;
+        if (!reverify)
+        {
+            await db.SaveChangesAsync();
+            return ProfileUpdateResult.Saved;
+        }
 
         // Profile.BloodType stays the old value until an admin approves the new declaration.
-        await verifications.RequireReverificationAsync(userId, update.BloodType);
-        var latest = await verifications.GetLatestAsync(userId);
-        var pending = await db.AccountVerifications
-            .FirstAsync(v => v.AccountVerificationId == latest!.AccountVerificationId);
-        var now = Now();
-        foreach (var d in newDocuments!)
-        {
-            pending.Documents.Add(new VerificationDocument
-            {
-                DocumentType = d.DocumentType,
-                StoredFileName = d.File.StoredFileName,
-                OriginalFileName = d.File.OriginalFileName,
-                ContentType = d.File.ContentType,
-                SizeBytes = d.File.SizeBytes,
-                UploadedAt = now,
-            });
-        }
-        await db.SaveChangesAsync();
+        // The profile edits, the Pending verification and its documents commit in a single SaveChanges.
+        await verifications.RequireReverificationAsync(userId, update.BloodType, newDocuments);
         return ProfileUpdateResult.ReverificationStarted;
     }
 
