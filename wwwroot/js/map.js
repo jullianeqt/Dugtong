@@ -66,7 +66,33 @@
     }
 
     if (!picker) {
-        if (hasPin) L.marker([lat, lng]).addTo(map);
+        const group = [];
+        if (hasPin) {
+            L.marker([lat, lng]).addTo(map).bindPopup('Hospital');
+            group.push([lat, lng]);
+        }
+        // Extra pins (accepted donors, or hospitals on the donor list). The server only renders
+        // data-markers for viewers allowed to see them.
+        let extra = [];
+        try { extra = JSON.parse(el.dataset.markers || '[]'); } catch (e) { extra = []; }
+        extra.forEach(function (m) {
+            if (typeof m.lat !== 'number' || typeof m.lng !== 'number') return;
+            const opts = m.kind === 'donor'
+                ? { icon: L.divIcon({ className: '', html: '<span style="display:block;width:16px;height:16px;border-radius:50%;background:#198754;border:2px solid #fff;box-shadow:0 0 3px #000"></span>', iconSize: [16, 16], iconAnchor: [8, 8] }) }
+                : {};
+            const mk = L.marker([m.lat, m.lng], opts).addTo(map);
+            let content;
+            if (m.href) {
+                content = document.createElement('a');
+                content.href = m.href;
+            } else {
+                content = document.createElement('span');
+            }
+            content.textContent = m.label || '';   // textContent: never inject markup from data
+            mk.bindPopup(content);
+            group.push([m.lat, m.lng]);
+        });
+        if (group.length > 1) map.fitBounds(group, { padding: [30, 30], maxZoom: 15 });
         return;
     }
 
