@@ -181,7 +181,7 @@ On **approve**, the service copies `DeclaredBloodType` → `DonorProfile.BloodTy
 | `IsLocationApproximate` | `bit` | `1` if the city centroid was used |
 | `UnitsNeeded` | `int` | CHECK 1–10 |
 | `Urgency` | `int` | |
-| `Deadline` | `datetime2` | Naive **Manila local time** (no UTC conversion). Must be in the future when created |
+| `Deadline` | `datetime2` | **UTC**. The form accepts Manila time and converts it on save. Must be in the future when created |
 | `Status` | `int` | Default `Open` |
 | `CreatedAt` | `datetime2` | |
 

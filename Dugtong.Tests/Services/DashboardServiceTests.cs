@@ -44,7 +44,7 @@ public sealed class DashboardServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private DateTime Now => _clock.GetLocalNow().DateTime;
+    private DateTime Now => _clock.GetUtcNow().UtcDateTime;
 
     private (ApplicationUser User, DonorProfile Profile) AddUser(
         VerificationStatus status = VerificationStatus.Approved, BloodType type = BloodType.ONegative, string? remarks = null)

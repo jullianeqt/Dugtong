@@ -59,6 +59,7 @@ To look at the DB: **View → SQL Server Object Explorer → (localdb)\MSSQLLoca
 dotnet ef database drop --force
 dotnet ef database update
 ```
+Do this after pulling the UTC timestamp change: older dev databases hold request deadlines and created times in Manila local time, which now read 8 hours off.
 
 ## 4. Secrets (seed passwords)
 
