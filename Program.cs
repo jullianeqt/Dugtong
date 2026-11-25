@@ -1,6 +1,9 @@
+using Dugtong.Authorization;
+using Dugtong.Constants;
 using Dugtong.Data;
 using Dugtong.Models;
 using Dugtong.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,6 +32,13 @@ builder.Services.AddSingleton<IBloodCompatibilityService, BloodCompatibilityServ
 builder.Services.AddSingleton<IDistanceService, DistanceService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IAccountVerificationService, AccountVerificationService>();
+builder.Services.AddAuthorization(o =>
+{
+    o.AddPolicy(Policies.VerifiedAccount, p => p.RequireRole(Roles.User)
+        .AddRequirements(new VerifiedAccountRequirement()));
+});
+builder.Services.AddScoped<IAuthorizationHandler, VerifiedAccountHandler>();
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, VerifiedAccountResultHandler>();
 
 var app = builder.Build();
 
