@@ -85,9 +85,11 @@ public class AccountVerificationService(ApplicationDbContext db, TimeProvider ti
         await db.SaveChangesAsync();
     }
 
-    public async Task RequireReverificationAsync(string userId, BloodType newDeclared)
+    public async Task RequireReverificationAsync(
+        string userId, BloodType newDeclared, IEnumerable<StoredDocument>? docs = null)
     {
-        AddPending(userId, newDeclared, []);
+        // One SaveChanges: any other tracked changes on this scoped context commit together with the row.
+        AddPending(userId, newDeclared, docs ?? []);
         await db.SaveChangesAsync();
     }
 

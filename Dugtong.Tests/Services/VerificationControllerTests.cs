@@ -202,7 +202,7 @@ public sealed class VerificationControllerTests : IDisposable
         public Task CreatePendingAsync(string userId, BloodType declared, IEnumerable<StoredDocument> docs) => throw new NotSupportedException();
         public Task ApproveAsync(int verificationId, string adminId) => throw new NotSupportedException();
         public Task RejectAsync(int verificationId, string adminId, string remarks) => throw new NotSupportedException();
-        public Task RequireReverificationAsync(string userId, BloodType newDeclared) => throw new NotSupportedException();
+        public Task RequireReverificationAsync(string userId, BloodType newDeclared, IEnumerable<StoredDocument>? docs = null) => throw new NotSupportedException();
         public Task AttachDocumentsAsync(string userId, IEnumerable<StoredDocument> docs) => throw new NotSupportedException();
         public Task<VerificationDocument?> FindDocumentForViewerAsync(int documentId, string viewerId, bool isAdmin) => throw new NotSupportedException();
         public IQueryable<ApplicationUser> WhereVerified(IQueryable<ApplicationUser> users) => throw new NotSupportedException();
