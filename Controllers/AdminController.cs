@@ -13,7 +13,8 @@ public class AdminController(
     IAdminVerificationQueryService queries,
     IAccountVerificationService verification,
     IFileStorageService files,
-    IAdminDashboardService dashboard) : Controller
+    IAdminDashboardService dashboard,
+    IBloodRequestService bloodRequests) : Controller
 {
     public async Task<IActionResult> Index() =>
         View(new AdminDashboardViewModel { Stats = await dashboard.GetStatsAsync() });
@@ -48,6 +49,30 @@ public class AdminController(
         if (await dashboard.UnlockAsync(id) == LockOutcome.NotFound) return NotFound();
         TempData["Success"] = "Account unlocked.";
         return RedirectToAction(nameof(Users));
+    }
+
+    [HttpGet("Admin/Requests")]
+    public async Task<IActionResult> Requests(RequestStatus? status)
+    {
+        if (status is not null && !Enum.IsDefined(status.Value)) status = null;
+        return View(new RequestModerationViewModel
+        {
+            Status = status,
+            Items = await bloodRequests.ListForModerationAsync(status),
+        });
+    }
+
+    [HttpPost("Admin/Requests/{id:int}/Remove"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Remove(int id, RequestStatus? status)
+    {
+        var result = await bloodRequests.RemoveAsync(AdminId(), id);
+        switch (result.Outcome)
+        {
+            case RequestOutcome.Success: TempData["Success"] = "Request removed."; break;
+            case RequestOutcome.NotFound: return NotFound();
+            default: TempData["Error"] = "Only open or matched requests can be removed."; break;
+        }
+        return RedirectToAction(nameof(Requests), new { status });
     }
 
     [HttpGet("Admin/Verifications")]
