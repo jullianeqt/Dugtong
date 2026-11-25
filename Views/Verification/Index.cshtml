@@ -1,0 +1,74 @@
+@using Dugtong.Models.Enums
+@using Dugtong.ViewModels
+@model VerificationStatusViewModel?
+@{
+    ViewData["Title"] = "Account verification";
+}
+
+<h1>Account verification</h1>
+
+@if (Model is null)
+{
+    <div class="alert alert-secondary">No verification has been submitted for this account yet.</div>
+}
+else
+{
+    var (badge, label) = Model.Status switch
+    {
+        VerificationStatus.Approved => ("bg-success", "Approved"),
+        VerificationStatus.Rejected => ("bg-danger", "Rejected"),
+        _ => ("bg-warning text-dark", "Pending"),
+    };
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <p class="mb-2">Status: <span class="badge @badge" id="verification-status">@label</span></p>
+            <p class="mb-2">Submitted: @Model.SubmittedAt.ToString("MMM d, yyyy h:mm tt") UTC</p>
+            <p class="mb-2">Declared blood type: @Model.DeclaredBloodType.GetDisplayName()</p>
+
+            @if (Model.Status == VerificationStatus.Rejected && !string.IsNullOrWhiteSpace(Model.Remarks))
+            {
+                <div class="alert alert-danger mb-0" id="verification-remarks">
+                    <strong>Admin remarks:</strong> @Model.Remarks
+                </div>
+            }
+            @if (Model.Status == VerificationStatus.Pending)
+            {
+                <p class="text-muted mb-0">An admin will review your documents soon. You can't post or accept requests until you are approved.</p>
+            }
+            @if (Model.Status == VerificationStatus.Approved)
+            {
+                <p class="text-success mb-0">Your account is verified.</p>
+            }
+        </div>
+    </div>
+
+    <h2 class="h5">Submitted documents</h2>
+    @if (Model.Documents.Count == 0)
+    {
+        <p class="text-muted">No documents on this submission.</p>
+    }
+    else
+    {
+        <ul class="list-group mb-3">
+            @foreach (var doc in Model.Documents)
+            {
+                <li class="list-group-item">
+                    <strong>@doc.DocumentType.GetDisplayName()</strong>
+                    <a asp-controller="Verification" asp-action="Document" asp-route-documentId="@doc.Id"
+                       target="_blank" rel="noopener" class="ms-2">@doc.OriginalFileName</a>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Model.CanResubmit)
+    {
+        <a asp-action="Resubmit" class="btn btn-primary">Resubmit documents</a>
+    }
+    @if (Model.NeedsDocuments)
+    {
+        <div class="alert alert-info">Your submission has no documents yet. Please upload them so an admin can review it.</div>
+        <a asp-action="Attach" class="btn btn-primary">Upload documents</a>
+    }
+}
