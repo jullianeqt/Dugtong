@@ -5,18 +5,24 @@
 | Level | Tool | Scope |
 |---|---|---|
 | **Unit** | xUnit | Compatibility, cooldown, distance/bounds, file validation, status transitions |
-| **Integration** | xUnit + EF Core (SQLite in-memory, or a LocalDB test DB) | Matching, verification gating, ownership/disclosure queries, registration transaction |
+| **Integration** | xUnit + EF Core on in-memory SQLite, plus an ASP.NET Core test host (`WebApplicationFactory`) for HTTP-level authorization, gating and disclosure tests | Matching, verification gating, ownership/disclosure queries, registration transaction |
 | **Manual / UAT** | Browser + seeded data | Acceptance script in [`prd.md` §7](prd.md#7-acceptance-criteria-mvp-demo-script) |
 | **Responsive** | Dev tools | 375 / 768 / 1280 px |
 
 ```powershell
-dotnet new xunit -n Dugtong.Tests -o ..\Dugtong.Tests
-dotnet sln add ..\Dugtong.Tests\Dugtong.Tests.csproj
-dotnet add ..\Dugtong.Tests reference .\Dugtong.csproj
-dotnet test
+dotnet test        # 518 tests; needs no LocalDB and no secrets
 ```
 
-> Run the cooldown (`DATEADD`) and matching tests against **LocalDB** before each demo. SQLite translates dates differently.
+The project is `Dugtong.Tests/` (already in `Dugtong.slnx`). Layout:
+
+| Folder | Contents |
+|---|---|
+| `Services/` | One test class per service (compatibility, cooldown, distance, file storage, matching, verification, requests, responses, history, dashboards, admin, policy) plus controller tests |
+| `Integration/` | HTTP tests through the real pipeline: `AuthorizationHttpTests`, `GatingHttpTests`, `DisclosureHttpTests`, `MatchingHttpTests`, `RegistrationHttpTests` |
+| `ViewModels/` | Registration validation, verification status view model |
+| `Infrastructure/` | `TestDbFactory`, `DugtongWebFactory` (SQLite in memory) |
+
+> SQLite translates some date arithmetic differently from SQL Server. Before each demo, also run the manual checklist (§4) against LocalDB with the demo seed data.
 
 ## 2. Unit tests
 
@@ -115,3 +121,4 @@ dotnet test
 - [ ] Disclaimer on all main pages. Blood types show as `O−`. City names show ñ.
 - [ ] 375 px layout, including the map.
 - [ ] All seed data is fake ("SAMPLE — NOT REAL" docs).
+- [ ] Screenshots under `docs/screenshots/` show only seed data.
