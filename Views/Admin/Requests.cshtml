@@ -35,7 +35,7 @@ else
                         <td>@x.Hospital</td>
                         <td>@x.City.GetDisplayName()</td>
                         <td><partial name="_UrgencyBadge" model="x.Urgency" /></td>
-                        <td>@x.Deadline.LocalDateTime()</td>
+                        <td>@x.Deadline.PhDateTime()</td>
                         <td><partial name="_StatusBadge" model="x.Status" /></td>
                         <td>@x.CompletedUnits of @x.UnitsNeeded</td>
                         <td class="text-nowrap">

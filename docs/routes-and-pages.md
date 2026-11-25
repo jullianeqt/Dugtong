@@ -2,7 +2,7 @@
 
 Conventional routing: `{controller=Home}/{action=Index}/{id?}`. Identity pages live under `/Identity/Account/*`.
 
-Deadlines are stored and shown as naive Manila local time (via `TimeProvider.GetLocalNow()`); other timestamps are UTC and shown as "(PH time)".
+All timestamps, including deadlines, are stored as UTC and shown in Manila time as "(PH time)". The request form takes Manila time and converts it to UTC on save. The donor cooldown uses Manila calendar dates.
 
 **Access legend:** *Anon* = anyone · *User* = signed in with role `User` · *Verified* = `VerifiedAccount` policy · *Owner* = service ownership check · *Admin* = role `Admin`. All POSTs require an anti-forgery token (global filter).
 
@@ -138,7 +138,7 @@ public decimal? Latitude { get; set; }     // from map pin / GPS. Null → city 
 public decimal? Longitude { get; set; }
 [Range(1, 10)] public int UnitsNeeded { get; set; } = 1;
 [Required] public Urgency Urgency { get; set; } = Urgency.Normal;
-[Required, DataType(DataType.DateTime)] public DateTime Deadline { get; set; }   // naive Manila local time (no UTC conversion)
+[Required, DataType(DataType.DateTime)] public DateTime Deadline { get; set; }   // entered as Manila time, stored as UTC
 ```
 
 ### `MatchResultViewModel`

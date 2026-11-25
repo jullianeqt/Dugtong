@@ -16,7 +16,7 @@ public sealed class AdminDashboardHttpTests(DugtongWebFactory factory) : IClassF
 
         var html = await client.GetStringAsync("/Admin");
 
-        // The fixed clock is 12:00 PM in Manila (04:00 UTC); CreatedAt is stored as Manila local time.
+        // The fixed clock is 12:00 PM in Manila (04:00 UTC); CreatedAt is stored as UTC and displayed in Manila time.
         Assert.Contains("Posted Time Sample Hospital", html);
         Assert.Contains("Nov 25, 2026 12:00 PM (PH time)", html);
         Assert.DoesNotContain("Nov 25, 2026 8:00 PM (PH time)", html);

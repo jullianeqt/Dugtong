@@ -41,7 +41,7 @@ public sealed class DonationHistoryServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private DateTime LocalNow => _clock.GetLocalNow().DateTime;
+    private DateTime LocalNow => _clock.GetUtcNow().UtcDateTime;   // UTC, like every stored timestamp
 
     private (ApplicationUser User, DonorProfile? Profile) AddUser(string name, BloodType? donorType = null,
         decimal? lat = null, decimal? lng = null, string phone = "09170000000")

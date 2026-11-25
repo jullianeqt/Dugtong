@@ -40,7 +40,7 @@ public sealed class DugtongWebFactory : WebApplicationFactory<Program>
     /// <summary>When true, saving a new AccountVerification throws (simulates a DB failure mid-registration).</summary>
     public bool FailVerificationInserts { get => _interceptor.Fail; set => _interceptor.Fail = value; }
 
-    public DateTime LocalNow => Clock.GetLocalNow().DateTime;
+    public DateTime LocalNow => Clock.GetUtcNow().UtcDateTime;   // UTC; the name is kept for the many call sites
 
     private static FakeTimeProvider CreateClock()
     {

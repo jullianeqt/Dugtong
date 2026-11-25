@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Dugtong.Constants;
 using Dugtong.Data;
+using Dugtong.Helpers;
 using Dugtong.Models;
 using Dugtong.Models.Enums;
 using Dugtong.ViewModels;
@@ -14,7 +15,8 @@ public class BloodRequestService(
     IDistanceService distance,
     TimeProvider timeProvider) : IBloodRequestService
 {
-    public DateTime Now => timeProvider.GetLocalNow().DateTime;
+    /// <summary>Current UTC time; request Deadline and CreatedAt are stored in UTC.</summary>
+    public DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
     public Expression<Func<BloodRequest, bool>> IsOpen(DateTime now) =>
         r => (r.Status == RequestStatus.Open || r.Status == RequestStatus.Matched) && r.Deadline > now;
@@ -39,7 +41,7 @@ public class BloodRequestService(
         return changed;
     }
 
-    public BloodRequestViewModel NewForm() => new() { Deadline = RoundToMinute(Now.AddDays(1)) };
+    public BloodRequestViewModel NewForm() => new() { Deadline = RoundToMinute(ManilaTime.ToManila(Now.AddDays(1))) };
 
     public async Task<BloodRequestResult> CreateAsync(string userId, BloodRequestViewModel vm)
     {
@@ -81,7 +83,7 @@ public class BloodRequestService(
             Longitude = request.IsLocationApproximate ? null : request.Longitude,
             UnitsNeeded = request.UnitsNeeded,
             Urgency = request.Urgency,
-            Deadline = request.Deadline,
+            Deadline = ManilaTime.ToManila(request.Deadline),   // the form field is Manila wall-clock time
         };
     }
 
@@ -250,7 +252,7 @@ public class BloodRequestService(
     /// <summary>Validates rules the data annotations can't express. Returns the resolved location.</summary>
     private GeoPoint? Validate(BloodRequestViewModel vm, List<(string, string)> errors)
     {
-        if (vm.Deadline <= Now)
+        if (ManilaTime.ToUtc(vm.Deadline) <= Now)
             errors.Add((nameof(vm.Deadline), "The deadline must be in the future."));
         if (vm.UnitsNeeded is < 1 or > 10)
             errors.Add((nameof(vm.UnitsNeeded), "Units needed must be between 1 and 10."));
@@ -295,7 +297,7 @@ public class BloodRequestService(
         request.IsLocationApproximate = location.IsApproximate;
         request.UnitsNeeded = vm.UnitsNeeded;
         request.Urgency = vm.Urgency;
-        request.Deadline = vm.Deadline;
+        request.Deadline = ManilaTime.ToUtc(vm.Deadline);   // entered as Manila time, stored as UTC
     }
 
     private static DateTime RoundToMinute(DateTime t) => new(t.Year, t.Month, t.Day, t.Hour, t.Minute, 0);
