@@ -20,6 +20,8 @@ public class MatchResultViewModel
     public DateTime Deadline { get; set; }
     public int UnitsNeeded { get; set; }
     public ResponseStatus? MyResponse { get; set; }
+    /// <summary>Id of the donor's own response row, when one exists (used by the Cancel button).</summary>
+    public int? MyResponseId { get; set; }
 
     // Donor side (requester viewing). NO contact, NO coordinates.
     public int? DonorProfileId { get; set; }

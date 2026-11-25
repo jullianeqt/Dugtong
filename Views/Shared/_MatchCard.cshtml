@@ -28,7 +28,7 @@
         </p>
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-outline-secondary btn-sm" href="/BloodRequest/Details/@Model.BloodRequestId">View details</a>
-            @* RESPOND-BUTTONS(#39) *@
+            <partial name="~/Views/DonationResponse/_RespondButtons.cshtml" model="Model" />
         </div>
     </div>
 </div>
