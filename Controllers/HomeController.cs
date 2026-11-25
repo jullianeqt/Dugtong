@@ -2,11 +2,13 @@ using Dugtong.Models;
 using Dugtong.Models.Enums;
 using Dugtong.Services;
 using Dugtong.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
 namespace Dugtong.Controllers
 {
+    [AllowAnonymous]
     public class HomeController : Controller
     {
         private readonly IBloodCompatibilityService _compatibility;
@@ -18,6 +20,10 @@ namespace Dugtong.Controllers
 
         public IActionResult Index()
         {
+            // Identity's default login redirect lands here, so send signed-in users to their dashboard.
+            if (User.Identity?.IsAuthenticated == true)
+                return RedirectToAction("Index", "Dashboard");
+
             return View();
         }
 
