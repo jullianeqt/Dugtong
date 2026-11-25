@@ -49,6 +49,7 @@ builder.Services.AddScoped<IBloodRequestService, BloodRequestService>();
 builder.Services.AddScoped<IRequestDetailsService, RequestDetailsService>();
 builder.Services.AddScoped<IDonationResponseService, DonationResponseService>();
 builder.Services.AddScoped<IDonationHistoryService, DonationHistoryService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 
 var app = builder.Build();
 

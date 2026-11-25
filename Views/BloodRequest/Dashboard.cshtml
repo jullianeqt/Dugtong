@@ -18,7 +18,7 @@
 </div>
 @if (!Model.IsVerified)
 {
-    <div class="alert alert-warning">Your account must be verified before you can post a request. <a asp-controller="Verification" asp-action="Index">Check your verification status</a>.</div>
+    <div class="alert alert-warning">Your account must be verified before you can post a request (status: @(Model.VerificationStatus?.ToString() ?? "Not submitted")). <a asp-controller="Verification" asp-action="Index">Check your verification status</a>.</div>
 }
 
 @functions {
@@ -44,7 +44,7 @@
         <div class="table-responsive">
             <table class="table align-middle">
                 <thead>
-                    <tr><th>Patient</th><th>Blood</th><th>Hospital</th><th>Urgency</th><th>Deadline</th><th>Status</th><th>Units</th><th></th></tr>
+                    <tr><th>Patient</th><th>Blood</th><th>Hospital</th><th>Urgency</th><th>Deadline</th><th>Status</th><th>Units</th><th>Accepted</th><th>Nearest donor</th><th></th></tr>
                 </thead>
                 <tbody>
                 @foreach (var r in items)
@@ -57,7 +57,19 @@
                         <td>@r.Deadline.ToString("MMM d, yyyy h:mm tt")</td>
                         <td><span class="badge @Badge(r.Status)">@r.Status.GetDisplayName()</span></td>
                         <td>@r.CompletedUnits of @r.UnitsNeeded units completed</td>
+                        <td>@r.AcceptedCount</td>
+                        <td>
+                            @if (r.NearestDonorKm is { } km)
+                            {
+                                <span>@km.ToString("0.#") km@(r.NearestDonorIsApproximate ? " (approx.)" : "")</span>
+                            }
+                            else if (r.IsActive)
+                            {
+                                <span class="text-muted">None yet</span>
+                            }
+                        </td>
                         <td class="text-end text-nowrap">
+                            <a href="/BloodRequest/Details/@r.BloodRequestId" class="btn btn-sm btn-outline-primary">Details</a>
                             @if (r.CanEdit)
                             {
                                 <a asp-action="Edit" asp-route-id="@r.BloodRequestId" class="btn btn-sm btn-outline-secondary">Edit</a>
@@ -87,5 +99,24 @@
 
 @{ await Table("Active requests", Model.Active, "You have no active requests."); }
 @{ await Table("Closed requests", Model.Closed, "No closed requests yet."); }
+
+<h2 class="h5 mt-4">Received donations</h2>
+@if (Model.ReceivedDonations.Count == 0)
+{
+    <p class="text-muted">No donations received yet.</p>
+}
+else
+{
+    <ul class="list-group list-group-flush mb-2">
+        @foreach (var d in Model.ReceivedDonations)
+        {
+            <li class="list-group-item px-0">
+                @d.DonationDate.ToString("MMM d, yyyy") &middot; @d.Hospital
+                @if (!string.IsNullOrEmpty(d.DonorFullName)) { <span>&middot; @d.DonorFullName (@d.DonorBloodType)</span> }
+            </li>
+        }
+    </ul>
+    <a href="/DonationHistory/Received" class="small">See all</a>
+}
 
 <p class="text-muted small mt-4">For coordination only. Always confirm with the hospital or blood bank.</p>

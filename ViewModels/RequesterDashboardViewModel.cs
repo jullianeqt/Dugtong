@@ -16,6 +16,13 @@ public class RequesterRequestItem
     public int UnitsNeeded { get; set; }
     public int CompletedUnits { get; set; }
 
+    /// <summary>Donors with an Accepted response. A count only; contact details live on the details page.</summary>
+    public int AcceptedCount { get; set; }
+
+    /// <summary>Distance to the nearest compatible donor (rounded to 0.5 km), or null when there is none.</summary>
+    public double? NearestDonorKm { get; set; }
+    public bool NearestDonorIsApproximate { get; set; }
+
     public bool IsActive => Status is RequestStatus.Open or RequestStatus.Matched;
     public bool CanEdit => Status == RequestStatus.Open;
     public bool CanCancel => Status == RequestStatus.Open;
@@ -27,4 +34,8 @@ public class RequesterDashboardViewModel
     public IReadOnlyList<RequesterRequestItem> Active { get; set; } = [];
     public IReadOnlyList<RequesterRequestItem> Closed { get; set; } = [];
     public bool IsVerified { get; set; }
+    public VerificationStatus? VerificationStatus { get; set; }
+
+    /// <summary>Most recent completed donations received (up to 5).</summary>
+    public IReadOnlyList<DonationHistoryItemViewModel> ReceivedDonations { get; set; } = [];
 }
