@@ -1,6 +1,7 @@
 using Dugtong.Data;
 using Dugtong.Models;
 using Dugtong.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +21,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
         options.User.RequireUniqueEmail = true;
         options.Lockout.MaxFailedAccessAttempts = 5;
     })
+    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<IBloodCompatibilityService, BloodCompatibilityService>();
@@ -27,6 +29,8 @@ builder.Services.AddSingleton<IBloodCompatibilityService, BloodCompatibilityServ
 builder.Services.AddSingleton<IDistanceService, DistanceService>();
 
 var app = builder.Build();
+
+await SeedData.InitializeAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
