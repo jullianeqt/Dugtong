@@ -16,17 +16,9 @@
             ViewData["MapMarkers"] = System.Text.Json.JsonSerializer.Serialize(pins);
         }
     }
-    var badge = Model.Status switch
-    {
-        RequestStatus.Open => "text-bg-primary",
-        RequestStatus.Matched => "text-bg-info",
-        RequestStatus.Fulfilled => "text-bg-success",
-        RequestStatus.Expired => "text-bg-secondary",
-        _ => "text-bg-dark",
-    };
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="mb-0">Blood request <span class="badge @badge fs-6">@Model.Status.GetDisplayName()</span></h1>
+    <h1 class="mb-0">Blood request <partial name="_StatusBadge" model="Model.Status" /></h1>
     @if (Model.IsOwner)
     {
         <a asp-action="Dashboard" class="btn btn-outline-secondary">Back to my requests</a>
@@ -45,10 +37,10 @@
     <div class="col-lg-6">
         <dl class="row">
             <dt class="col-sm-4">Patient</dt><dd class="col-sm-8">@Model.PatientInitials</dd>
-            <dt class="col-sm-4">Blood type needed</dt><dd class="col-sm-8">@Model.BloodType.GetDisplayName()</dd>
+            <dt class="col-sm-4">Blood type needed</dt><dd class="col-sm-8"><partial name="_BloodTypeBadge" model="Model.BloodType.GetDisplayName()" /></dd>
             <dt class="col-sm-4">Hospital</dt><dd class="col-sm-8">@Model.Hospital, @Model.City.GetDisplayName()@(Model.IsLocationApproximate ? " (approx. location)" : "")</dd>
-            <dt class="col-sm-4">Urgency</dt><dd class="col-sm-8">@Model.Urgency.GetDisplayName()</dd>
-            <dt class="col-sm-4">Deadline</dt><dd class="col-sm-8">@Model.Deadline.ToString("MMM d, yyyy h:mm tt")</dd>
+            <dt class="col-sm-4">Urgency</dt><dd class="col-sm-8"><partial name="_UrgencyBadge" model="Model.Urgency" /></dd>
+            <dt class="col-sm-4">Deadline</dt><dd class="col-sm-8">@Model.Deadline.LocalDateTime()</dd>
             @if (Model.CanSeeDonors)
             {
                 <dt class="col-sm-4">Units</dt><dd class="col-sm-8">@Model.CompletedUnits of @Model.UnitsNeeded units completed</dd>
@@ -201,4 +193,3 @@
     }
 }
 
-<p class="text-muted small mt-4">For coordination only. Always confirm with the hospital or blood bank.</p>

@@ -1,8 +1,45 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Welcome";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="text-center py-4 py-md-5">
+    <h1 class="display-5 fw-bold">DUG+ONG</h1>
+    <p class="lead mx-auto" style="max-width: 40rem;">
+        Blood donation coordination for Metro Manila. We connect people who need blood with compatible donors nearby,
+        closest first.
+    </p>
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+        <a class="btn btn-danger btn-lg" asp-area="Identity" asp-page="/Account/Register">Register</a>
+        <a class="btn btn-outline-secondary btn-lg" asp-area="Identity" asp-page="/Account/Login">Log in</a>
+        <a class="btn btn-outline-primary btn-lg" asp-controller="Home" asp-action="Compatibility">Blood type compatibility</a>
+    </div>
+</section>
+
+<section class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">1. One account, two modes</h2>
+                <p class="mb-0">Sign up once and switch between Donor mode and Requester mode with a button. An admin verifies your government ID and blood type proof before you can donate or request.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">2. Compatible matches</h2>
+                <p class="mb-0">Requesters post the blood type the patient needs and pin the hospital. We match donors whose blood is <em>compatible</em>, not only identical, and who are available and past their 3-month cooldown.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">3. Closest first</h2>
+                <p class="mb-0">Both sides see matches sorted by distance. A donor's contact details and location are shared only with the requester after the donor accepts.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<p class="text-muted small text-center">Only Metro Manila is supported. Location is shared only when you press the button, never in the background.</p>

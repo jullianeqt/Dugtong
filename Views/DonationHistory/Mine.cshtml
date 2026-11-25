@@ -9,13 +9,13 @@
     <div class="card-body">
         <p class="mb-1">
             <strong>Last donation:</strong>
-            @(Model.LastDonationDate is { } last ? last.ToString("MMMM d, yyyy") : "None yet")
+            @(Model.LastDonationDate is { } last ? last.LongDate() : "None yet")
         </p>
         <p class="mb-0">
             <strong>Cooldown:</strong>
             @if (Model.InCooldown && Model.NextEligibleDate is { } next)
             {
-                <span>Next eligible donation date: @next.ToString("MMMM d, yyyy")</span>
+                <span>Next eligible donation date: @next.LongDate()</span>
             }
             else
             {
@@ -40,9 +40,9 @@ else
                 @foreach (var item in Model.Items)
                 {
                     <tr>
-                        <td>@item.DonationDate.ToString("MMM d, yyyy")</td>
+                        <td>@item.DonationDate.ShortDate()</td>
                         <td>@item.Hospital</td>
-                        <td>@(item.RequestBloodType ?? "-")</td>
+                        <td>@if (item.RequestBloodType is { } rbt) { <partial name="_BloodTypeBadge" model="rbt" /> } else { <text>-</text> }</td>
                         <td>@(item.RequestStatus?.ToString() ?? "-")</td>
                     </tr>
                 }
@@ -51,4 +51,3 @@ else
     </div>
 }
 
-<p class="text-muted small mt-3">For coordination only. Always confirm with the hospital or blood bank.</p>
