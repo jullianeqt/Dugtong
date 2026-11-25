@@ -53,9 +53,11 @@
         <input type="hidden" asp-for="Longitude" />
         <div class="mb-2">
             <button type="button" class="btn btn-outline-secondary btn-sm" id="use-my-location">Use my current location</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="clear-location">Clear pin</button>
             <span id="location-status" class="ms-2 small text-muted" role="status"></span>
         </div>
-        <div class="form-text">If you don't set a location, we'll use the city center (approx.).</div>
+        <partial name="_Map" model="@((Model.Latitude, Model.Longitude))" />
+        <div class="form-text">Click the map to drop a pin on the hospital (drag to adjust). If you don't set a location, we'll use the city center (approx.).</div>
         <span asp-validation-for="Latitude" class="text-danger"></span>
     </div>
 </div>
