@@ -34,6 +34,7 @@ public class RequestDetailsService(
             Urgency = request.Urgency,
             Deadline = request.Deadline,
             Status = request.Status,
+            RemovalReason = isOwner || isAdmin ? request.RemovalReason : null,
             IsOwner = isOwner,
             IsAdminViewer = isAdmin && !isOwner,
         };

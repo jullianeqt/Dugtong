@@ -31,7 +31,8 @@ public sealed record BloodRequestResult(
 /// <summary>A request as an admin sees it when moderating. <see cref="Status"/> is the effective status (expiry-on-read).</summary>
 public sealed record ModerationRequestRow(
     int BloodRequestId, string RequesterName, BloodType BloodType, string Hospital, MetroManilaCity City,
-    Urgency Urgency, DateTime Deadline, RequestStatus Status, int UnitsNeeded, int CompletedUnits)
+    Urgency Urgency, DateTime Deadline, RequestStatus Status, int UnitsNeeded, int CompletedUnits,
+    string? RemovalReason = null, string? RemovedByName = null, DateTime? RemovedAt = null)
 {
     public bool CanRemove => Status is RequestStatus.Open or RequestStatus.Matched;
 }
@@ -82,7 +83,11 @@ public interface IBloodRequestService
     /// <summary>
     /// Admin only (checked here, not just in the controller). Open/Matched to Removed (soft delete). Pending and
     /// Accepted responses become Cancelled so contact disclosure stops. History rows are untouched.
-    /// A non-admin caller gets NotFound.
+    /// A non-admin caller gets NotFound. <paramref name="reason"/> is required (non-blank, at most
+    /// <see cref="RemovalReasonMaxLength"/> characters after trimming); otherwise Invalid with a "Reason" error and
+    /// nothing changes. Records the reason, the admin and the UTC time. A requester's own cancel records none of these.
     /// </summary>
-    Task<BloodRequestResult> RemoveAsync(string adminId, int id);
+    Task<BloodRequestResult> RemoveAsync(string adminId, int id, string? reason);
+
+    const int RemovalReasonMaxLength = 500;
 }

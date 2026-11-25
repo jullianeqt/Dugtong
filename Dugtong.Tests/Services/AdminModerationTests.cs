@@ -81,13 +81,63 @@ public sealed class AdminModerationTests : IDisposable
         var id = AddRequest(status);
         var responseId = AddResponse(id, ResponseStatus.Accepted);
 
-        var result = await _sut.RemoveAsync("admin", id);
+        var result = await _sut.RemoveAsync("admin", id, "Spam");
 
         Assert.Equal(RequestOutcome.Success, result.Outcome);
         _db.ChangeTracker.Clear();
         Assert.Equal(RequestStatus.Removed, (await _db.BloodRequests.FindAsync(id))!.Status);
         Assert.Equal(ResponseStatus.Cancelled, (await _db.DonationResponses.FindAsync(responseId))!.ResponseStatus);
         Assert.Empty(_sut.WhereOpen(_db.BloodRequests));
+    }
+
+    [Fact]
+    public async Task Remove_StoresTrimmedReason_Remover_AndUtcTime()
+    {
+        var id = AddRequest(RequestStatus.Open);
+
+        Assert.Equal(RequestOutcome.Success, (await _sut.RemoveAsync("admin", id, "  Fake request  ")).Outcome);
+
+        _db.ChangeTracker.Clear();
+        var r = await _db.BloodRequests.FindAsync(id);
+        Assert.Equal("Fake request", r!.RemovalReason);
+        Assert.Equal("admin", r.RemovedById);
+        Assert.Equal(Now, r.RemovedAt);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("TOOLONG")]
+    public async Task Remove_WithoutValidReason_IsInvalidAndChangesNothing(string? reason)
+    {
+        if (reason == "TOOLONG") reason = new string('x', 501);
+        var id = AddRequest(RequestStatus.Open);
+        var responseId = AddResponse(id, ResponseStatus.Accepted);
+
+        var result = await _sut.RemoveAsync("admin", id, reason);
+
+        Assert.Equal(RequestOutcome.Invalid, result.Outcome);
+        Assert.Contains(result.ErrorList, e => e.Field == "Reason");
+        _db.ChangeTracker.Clear();
+        var r = await _db.BloodRequests.FindAsync(id);
+        Assert.Equal(RequestStatus.Open, r!.Status);
+        Assert.Null(r.RemovalReason);
+        Assert.Null(r.RemovedById);
+        Assert.Null(r.RemovedAt);
+        Assert.Equal(ResponseStatus.Accepted, (await _db.DonationResponses.FindAsync(responseId))!.ResponseStatus);
+    }
+
+    [Fact]
+    public async Task ListForModeration_ShowsReasonAndRemover()
+    {
+        var id = AddRequest(RequestStatus.Open);
+        await _sut.RemoveAsync("admin", id, "Duplicate");
+
+        var row = Assert.Single(await _sut.ListForModerationAsync(RequestStatus.Removed));
+        Assert.Equal("Duplicate", row.RemovalReason);
+        Assert.Equal("Test admin", row.RemovedByName);
+        Assert.Equal(Now, row.RemovedAt);
     }
 
     [Fact]
@@ -102,7 +152,7 @@ public sealed class AdminModerationTests : IDisposable
         });
         _db.SaveChanges();
 
-        Assert.Equal(RequestOutcome.Success, (await _sut.RemoveAsync("admin", id)).Outcome);
+        Assert.Equal(RequestOutcome.Success, (await _sut.RemoveAsync("admin", id, "Spam")).Outcome);
 
         _db.ChangeTracker.Clear();
         Assert.Equal(ResponseStatus.Completed, (await _db.DonationResponses.FindAsync(completed))!.ResponseStatus);
@@ -118,7 +168,7 @@ public sealed class AdminModerationTests : IDisposable
         var id = AddRequest(RequestStatus.Open);
         var responseId = AddResponse(id, ResponseStatus.Accepted);
 
-        Assert.Equal(RequestOutcome.NotFound, (await _sut.RemoveAsync(callerId, id)).Outcome);
+        Assert.Equal(RequestOutcome.NotFound, (await _sut.RemoveAsync(callerId, id, "Spam")).Outcome);
 
         _db.ChangeTracker.Clear();
         Assert.Equal(RequestStatus.Open, (await _db.BloodRequests.FindAsync(id))!.Status);
@@ -127,7 +177,7 @@ public sealed class AdminModerationTests : IDisposable
 
     [Fact]
     public async Task Remove_MissingRequest_IsNotFound() =>
-        Assert.Equal(RequestOutcome.NotFound, (await _sut.RemoveAsync("admin", 9999)).Outcome);
+        Assert.Equal(RequestOutcome.NotFound, (await _sut.RemoveAsync("admin", 9999, "Spam")).Outcome);
 
     [Theory]
     [InlineData(RequestStatus.Fulfilled)]
@@ -136,14 +186,14 @@ public sealed class AdminModerationTests : IDisposable
     public async Task Remove_ClosedRequest_IsInvalidState(RequestStatus status)
     {
         var id = AddRequest(status);
-        Assert.Equal(RequestOutcome.InvalidState, (await _sut.RemoveAsync("admin", id)).Outcome);
+        Assert.Equal(RequestOutcome.InvalidState, (await _sut.RemoveAsync("admin", id, "Spam")).Outcome);
     }
 
     [Fact]
     public async Task Remove_PastDeadlineOpen_IsInvalidStateBecauseItExpired()
     {
         var id = AddRequest(RequestStatus.Open, Now.AddHours(-1));
-        Assert.Equal(RequestOutcome.InvalidState, (await _sut.RemoveAsync("admin", id)).Outcome);
+        Assert.Equal(RequestOutcome.InvalidState, (await _sut.RemoveAsync("admin", id, "Spam")).Outcome);
     }
 
     [Fact]
