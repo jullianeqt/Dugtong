@@ -103,7 +103,8 @@ public sealed class RequestDetailsServiceTests : IDisposable
     public async Task Owner_SeesRequestAndPrivacySafeDonorList()
     {
         var owner = AddUser();
-        var (_, profile) = AddDonor(BloodType.ONegative);
+        var (_, profile) = AddDonor(BloodType.ONegative); // completed: leaves the nearby list
+        AddDonor(BloodType.ONegative); // no response: still listed
         var request = AddRequest(owner, BloodType.APositive);
         _db.DonationResponses.Add(new DonationResponse
         {
