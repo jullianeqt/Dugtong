@@ -1,0 +1,124 @@
+@using Dugtong.Models.Enums
+@model Dugtong.ViewModels.RequestDetailsViewModel
+@{
+    ViewData["Title"] = "Blood request";
+    ViewData["MapMode"] = "view";
+    var badge = Model.Status switch
+    {
+        RequestStatus.Open => "text-bg-primary",
+        RequestStatus.Matched => "text-bg-info",
+        RequestStatus.Fulfilled => "text-bg-success",
+        RequestStatus.Expired => "text-bg-secondary",
+        _ => "text-bg-dark",
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Blood request <span class="badge @badge fs-6">@Model.Status.GetDisplayName()</span></h1>
+    @if (Model.IsOwner)
+    {
+        <a asp-action="Dashboard" class="btn btn-outline-secondary">Back to my requests</a>
+    }
+    else if (Model.IsAdminViewer)
+    {
+        <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary">Back to admin</a>
+    }
+    else
+    {
+        <a asp-controller="Donor" asp-action="Dashboard" class="btn btn-outline-secondary">Back to dashboard</a>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <dl class="row">
+            <dt class="col-sm-4">Patient</dt><dd class="col-sm-8">@Model.PatientInitials</dd>
+            <dt class="col-sm-4">Blood type needed</dt><dd class="col-sm-8">@Model.BloodType.GetDisplayName()</dd>
+            <dt class="col-sm-4">Hospital</dt><dd class="col-sm-8">@Model.Hospital, @Model.City.GetDisplayName()@(Model.IsLocationApproximate ? " (approx. location)" : "")</dd>
+            <dt class="col-sm-4">Urgency</dt><dd class="col-sm-8">@Model.Urgency.GetDisplayName()</dd>
+            <dt class="col-sm-4">Deadline</dt><dd class="col-sm-8">@Model.Deadline.ToString("MMM d, yyyy h:mm tt")</dd>
+            @if (Model.CanSeeDonors)
+            {
+                <dt class="col-sm-4">Units</dt><dd class="col-sm-8">@Model.CompletedUnits of @Model.UnitsNeeded units completed</dd>
+            }
+            else
+            {
+                <dt class="col-sm-4">Units needed</dt><dd class="col-sm-8">@Model.UnitsNeeded</dd>
+            }
+        </dl>
+
+        @if (Model.IsOwner)
+        {
+            <div class="d-flex gap-2 flex-wrap">
+                @if (Model.CanEdit)
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.BloodRequestId" class="btn btn-outline-secondary">Edit</a>
+                }
+                @if (Model.CanFulfil)
+                {
+                    <form asp-action="Fulfil" asp-route-id="@Model.BloodRequestId" method="post"
+                          onsubmit="return confirm('Mark this request as fulfilled?');">
+                        <button type="submit" class="btn btn-outline-success">Mark fulfilled</button>
+                    </form>
+                }
+                @if (Model.CanCancel)
+                {
+                    <form asp-action="Cancel" asp-route-id="@Model.BloodRequestId" method="post"
+                          onsubmit="return confirm('Cancel this request?');">
+                        <button type="submit" class="btn btn-outline-danger">Cancel</button>
+                    </form>
+                }
+            </div>
+        }
+        else if (Model.IsAdminViewer && Model.CanFulfil)
+        {
+            <form asp-action="Fulfil" asp-route-id="@Model.BloodRequestId" method="post"
+                  onsubmit="return confirm('Mark this request as fulfilled?');">
+                <button type="submit" class="btn btn-outline-success">Mark fulfilled</button>
+            </form>
+        }
+    </div>
+    <div class="col-lg-6">
+        <partial name="_Map" model="@((decimal?)Model.Latitude, (decimal?)Model.Longitude)" />
+    </div>
+</div>
+
+@if (Model.MyMatch is { } mine)
+{
+    <div class="alert alert-info mt-4" role="status">
+        @mine.Explanation
+    </div>
+    @* RESPOND-BUTTONS(#39) *@
+}
+
+@if (Model.CanSeeDonors)
+{
+    <h2 class="h5 mt-4">Compatible donors nearby</h2>
+    @if (Model.CompatibleDonors.Count == 0)
+    {
+        <p class="text-muted">No compatible donors are available right now. Check back soon.</p>
+    }
+    else
+    {
+        <ul class="list-group mb-3">
+            @foreach (var d in Model.CompatibleDonors)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-start">
+                    <div>
+                        <strong>@d.DonorDisplayName</strong> &middot; @d.DonorBloodType &middot;
+                        @(d.IsDistanceApproximate ? "≈ " : "")@(d.DistanceKm < 0.5 ? "< 0.5" : d.DistanceKm.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)) km &middot; @d.DonorCity
+                        <div class="small text-muted">@d.Explanation</div>
+                    </div>
+                    @if (d.IsExactMatch)
+                    {
+                        <span class="badge text-bg-success">Exact match</span>
+                    }
+                </li>
+            }
+        </ul>
+        <p class="small text-muted">Contact details are shared only after a donor accepts.</p>
+    }
+
+    @* ACCEPTED-DONORS(#40) *@
+}
+
+<p class="text-muted small mt-4">For coordination only. Always confirm with the hospital or blood bank.</p>

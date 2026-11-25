@@ -1,0 +1,233 @@
+using System.Reflection;
+using System.Security.Claims;
+using Dugtong.Constants;
+using Dugtong.Controllers;
+using Dugtong.Data;
+using Dugtong.Models;
+using Dugtong.Models.Enums;
+using Dugtong.Services;
+using Dugtong.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Dugtong.Tests.Services;
+
+public sealed class RequestDetailsServiceTests : IDisposable
+{
+    private const double HospLat = 14.5547;
+    private const double HospLng = 121.0244;
+
+    private static readonly TimeZoneInfo Manila =
+        TimeZoneInfo.CreateCustomTimeZone("PHT", TimeSpan.FromHours(8), "PHT", "PHT");
+
+    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly ApplicationDbContext _db;
+    private readonly FakeTimeProvider _clock = new();
+    private readonly RequestDetailsService _sut;
+    private int _seq;
+
+    public RequestDetailsServiceTests()
+    {
+        _clock.SetLocalTimeZone(Manila);
+        _clock.SetUtcNow(new DateTimeOffset(2026, 11, 25, 4, 0, 0, TimeSpan.Zero));
+        _connection.Open();
+        _db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(_connection).Options);
+        _db.Database.EnsureCreated();
+
+        var verification = new AccountVerificationService(_db, _clock);
+        var matching = new DonorMatchingService(
+            _db, new BloodCompatibilityService(), new DonationCooldownService(_db, _clock),
+            new DistanceService(), verification, _clock);
+        var requests = new BloodRequestService(_db, verification, new DistanceService(), _clock);
+        _sut = new RequestDetailsService(_db, requests, matching);
+    }
+
+    public void Dispose()
+    {
+        _db.Dispose();
+        _connection.Dispose();
+    }
+
+    private DateTime Now => _clock.GetUtcNow().UtcDateTime;
+
+    private ApplicationUser AddUser(string name = "Test Person", bool verified = true, double? lat = null, double? lng = null)
+    {
+        var id = $"u{++_seq}";
+        var user = new ApplicationUser
+        {
+            Id = id, UserName = id, NormalizedUserName = id.ToUpperInvariant(), Email = $"{id}@gmail.com",
+            PhoneNumber = "09170000000", FullName = name, AddressLine = "Fake St", City = MetroManilaCity.Makati,
+            Latitude = (decimal?)lat, Longitude = (decimal?)lng,
+        };
+        _db.Users.Add(user);
+        _db.AccountVerifications.Add(new AccountVerification
+        {
+            UserId = id,
+            Status = verified ? VerificationStatus.Approved : VerificationStatus.Pending,
+            SubmittedAt = Now.AddDays(-30),
+        });
+        _db.SaveChanges();
+        return user;
+    }
+
+    private (ApplicationUser User, DonorProfile Profile) AddDonor(BloodType type, string name = "Paolo Reyes")
+    {
+        var user = AddUser(name, lat: HospLat + 0.02, lng: HospLng);
+        var profile = new DonorProfile { UserId = user.Id, BloodType = type, IsAvailable = true };
+        _db.DonorProfiles.Add(profile);
+        _db.SaveChanges();
+        return (user, profile);
+    }
+
+    private BloodRequest AddRequest(ApplicationUser requester, BloodType type, RequestStatus status = RequestStatus.Open,
+        DateTime? deadline = null)
+    {
+        var request = new BloodRequest
+        {
+            RequesterId = requester.Id, PatientInitials = "AB", BloodType = type, Hospital = "Fake Hospital",
+            City = MetroManilaCity.Makati, Latitude = (decimal)HospLat, Longitude = (decimal)HospLng,
+            UnitsNeeded = 3, Urgency = Urgency.High, Deadline = deadline ?? Now.AddDays(2), Status = status, CreatedAt = Now,
+        };
+        _db.BloodRequests.Add(request);
+        _db.SaveChanges();
+        return request;
+    }
+
+    [Fact]
+    public async Task Owner_SeesRequestAndPrivacySafeDonorList()
+    {
+        var owner = AddUser();
+        var (_, profile) = AddDonor(BloodType.ONegative);
+        var request = AddRequest(owner, BloodType.APositive);
+        _db.DonationResponses.Add(new DonationResponse
+        {
+            DonorProfileId = profile.DonorProfileId, BloodRequestId = request.BloodRequestId,
+            ResponseStatus = ResponseStatus.Completed, ResponseDate = Now,
+        });
+        _db.SaveChanges();
+
+        var vm = await _sut.GetDetailsAsync(owner.Id, false, request.BloodRequestId);
+
+        Assert.NotNull(vm);
+        Assert.True(vm.IsOwner);
+        Assert.Equal(1, vm.CompletedUnits);
+        Assert.Equal(3, vm.UnitsNeeded);
+        var donor = Assert.Single(vm.CompatibleDonors);
+        Assert.Equal("Paolo R.", donor.DonorDisplayName);
+        Assert.Equal(0, donor.DistanceKm % 0.5);
+        Assert.Null(donor.MyResponse);
+    }
+
+    [Fact]
+    public async Task NonOwnerNonAdmin_WithIncompatibleBlood_GetsNothing()
+    {
+        var owner = AddUser();
+        var (other, _) = AddDonor(BloodType.BPositive);
+        var request = AddRequest(owner, BloodType.APositive);
+
+        Assert.Null(await _sut.GetDetailsAsync(other.Id, false, request.BloodRequestId));
+    }
+
+    [Fact]
+    public async Task NonOwnerWithoutDonorProfile_GetsNothing()
+    {
+        var owner = AddUser();
+        var stranger = AddUser("Stranger");
+        var request = AddRequest(owner, BloodType.APositive);
+
+        Assert.Null(await _sut.GetDetailsAsync(stranger.Id, false, request.BloodRequestId));
+    }
+
+    [Fact]
+    public async Task CompatibleDonor_SeesOwnMatchButNoDonorList()
+    {
+        var owner = AddUser();
+        var (donor, _) = AddDonor(BloodType.ONegative);
+        AddDonor(BloodType.OPositive, "Maria Santos");
+        var request = AddRequest(owner, BloodType.APositive);
+
+        var vm = await _sut.GetDetailsAsync(donor.Id, false, request.BloodRequestId);
+
+        Assert.NotNull(vm);
+        Assert.False(vm.IsOwner);
+        Assert.Empty(vm.CompatibleDonors);
+        Assert.False(vm.CanSeeDonors);
+        Assert.NotNull(vm.MyMatch);
+        Assert.StartsWith("Your O− blood is compatible with this A+ request", vm.MyMatch!.Explanation);
+    }
+
+    [Fact]
+    public async Task Admin_SeesDonorList()
+    {
+        var owner = AddUser();
+        var admin = AddUser("Admin Person");
+        AddDonor(BloodType.ONegative);
+        var request = AddRequest(owner, BloodType.APositive);
+
+        var vm = await _sut.GetDetailsAsync(admin.Id, true, request.BloodRequestId);
+
+        Assert.NotNull(vm);
+        Assert.True(vm.IsAdminViewer);
+        Assert.Single(vm.CompatibleDonors);
+    }
+
+    [Fact]
+    public async Task MissingRequest_ReturnsNull()
+    {
+        var owner = AddUser();
+        Assert.Null(await _sut.GetDetailsAsync(owner.Id, false, 9999));
+    }
+
+    [Fact]
+    public async Task PastDeadline_ShowsExpired_AndNoDonors()
+    {
+        var owner = AddUser();
+        AddDonor(BloodType.ONegative);
+        var request = AddRequest(owner, BloodType.APositive, deadline: Now.AddHours(-1));
+
+        var vm = await _sut.GetDetailsAsync(owner.Id, false, request.BloodRequestId);
+
+        Assert.NotNull(vm);
+        Assert.Equal(RequestStatus.Expired, vm.Status);
+        Assert.Empty(vm.CompatibleDonors);
+        Assert.False(vm.CanFulfil);
+    }
+
+    [Fact]
+    public void DonorListViewModel_HasNoContactOrCoordinateMembers_ForDonorSide()
+    {
+        // The donor-side fields of MatchResultViewModel must stay free of contact info.
+        var names = typeof(MatchResultViewModel).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.Name.StartsWith("Donor")).Select(p => p.Name).ToList();
+        Assert.DoesNotContain(names, n => n.Contains("Phone") || n.Contains("Email") || n.Contains("Latitude") || n.Contains("Longitude"));
+    }
+
+    [Fact]
+    public void DetailsAction_RequiresAuthorization()
+    {
+        var method = typeof(BloodRequestController).GetMethod(nameof(BloodRequestController.Details))!;
+        var attr = Assert.Single(method.GetCustomAttributes<AuthorizeAttribute>());
+        Assert.Contains(Roles.User, attr.Roles!);
+    }
+
+    private sealed class FakeDetails(RequestDetailsViewModel? vm) : IRequestDetailsService
+    {
+        public Task<RequestDetailsViewModel?> GetDetailsAsync(string userId, bool isAdmin, int id) => Task.FromResult(vm);
+    }
+
+    [Fact]
+    public async Task Controller_ReturnsNotFound_WhenServiceReturnsNull()
+    {
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "u1"), new Claim(ClaimTypes.Role, Roles.User)], "test");
+        var controller = new BloodRequestController(null!, null!, new FakeDetails(null))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) } }
+        };
+
+        Assert.IsType<NotFoundResult>(await controller.Details(1));
+    }
+}
