@@ -1,0 +1,21 @@
+@model Dugtong.ViewModels.BloodRequestViewModel
+@{
+    ViewData["Title"] = "Edit blood request";
+}
+<h1>Edit blood request</h1>
+<p class="text-muted">Only open requests can be edited.</p>
+
+<form asp-action="Edit" asp-route-id="@Model.BloodRequestId" method="post" novalidate>
+    <partial name="_RequestForm" model="Model" />
+    <div class="mt-4">
+        <button type="submit" class="btn btn-danger">Save changes</button>
+        <a asp-action="Dashboard" class="btn btn-link">Back</a>
+    </div>
+</form>
+
+<p class="text-muted small mt-4">For coordination only. Always confirm with the hospital or blood bank.</p>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <partial name="_UseMyLocationScript" />
+}
