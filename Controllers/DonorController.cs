@@ -13,33 +13,17 @@ namespace Dugtong.Controllers;
 public class DonorController(
     IDonorProfileService profiles,
     IAccountVerificationService verifications,
-    IDonationCooldownService cooldown,
     IFileStorageService files,
-    IDonorRequestsService requests) : Controller
+    IDonorRequestsService requests,
+    IDashboardService dashboards) : Controller
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     [HttpGet]
     public async Task<IActionResult> Dashboard()
     {
-        var profile = await profiles.GetForUserAsync(UserId);
-        if (profile is null) return NotFound();
-
-        var latest = await verifications.GetLatestAsync(UserId);
-        var next = await cooldown.GetNextEligibleDateAsync(profile.DonorProfileId);
-        var inCooldown = await cooldown.IsInCooldownAsync(profile.DonorProfileId);
-
-        return View(new DonorDashboardViewModel
-        {
-            FullName = profile.User.FullName,
-            BloodType = profile.BloodType,
-            City = profile.User.City,
-            IsAvailable = profile.IsAvailable,
-            VerificationStatus = latest?.Status,
-            NextEligibleDate = next,
-            InCooldown = inCooldown,
-            LocationUpdatedAtUtc = profile.User.LocationUpdatedAt,
-        });
+        var vm = await dashboards.BuildDonorAsync(UserId);
+        return vm is null ? NotFound() : View(vm);
     }
 
     // No VerifiedAccount policy: unverified users get the "pending verification" panel from the view.
