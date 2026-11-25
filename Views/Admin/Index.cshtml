@@ -1,5 +1,83 @@
+@using Dugtong.Models.Enums
+@using Dugtong.ViewModels.Admin
+@model AdminDashboardViewModel
 @{
     ViewData["Title"] = "Admin";
+    var s = Model.Stats;
+    var r = s.RequestsByStatus;
 }
-<h1>Admin</h1>
-<p class="text-muted">Coming soon.</p>
+<h1>Admin dashboard</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><a class="card text-decoration-none h-100" asp-action="Verifications"><div class="card-body"><div class="display-6">@s.PendingVerifications</div><div class="text-muted">Pending verifications</div></div></a></div>
+    <div class="col-6 col-md-3"><a class="card text-decoration-none h-100" asp-action="Users"><div class="card-body"><div class="display-6">@s.TotalUsers</div><div class="text-muted">Users</div></div></a></div>
+    <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="display-6">@s.CompletedDonations</div><div class="text-muted">Completed donations</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="display-6">@r.Total</div><div class="text-muted">Requests</div></div></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <h2 class="h5">Requests by status</h2>
+        <table class="table table-sm">
+            <tbody>
+                <tr><td>Open</td><td class="text-end">@r.Open</td></tr>
+                <tr><td>Matched</td><td class="text-end">@r.Matched</td></tr>
+                <tr><td>Fulfilled</td><td class="text-end">@r.Fulfilled</td></tr>
+                <tr><td>Expired</td><td class="text-end">@r.Expired</td></tr>
+                <tr><td>Removed</td><td class="text-end">@r.Removed</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="col-md-4">
+        <h2 class="h5">Users by blood type</h2>
+        <table class="table table-sm">
+            <tbody>
+                @foreach (var (type, count) in s.UsersByBloodType)
+                {
+                    <tr><td>@type.GetDisplayName()</td><td class="text-end">@count</td></tr>
+                }
+                @if (s.UsersByBloodType.Count == 0) { <tr><td class="text-muted">No data</td></tr> }
+            </tbody>
+        </table>
+    </div>
+    <div class="col-md-4">
+        <h2 class="h5">Users by city</h2>
+        <table class="table table-sm">
+            <tbody>
+                @foreach (var (city, count) in s.UsersByCity)
+                {
+                    <tr><td>@city.GetDisplayName()</td><td class="text-end">@count</td></tr>
+                }
+                @if (s.UsersByCity.Count == 0) { <tr><td class="text-muted">No data</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Recent requests</h2>
+@if (s.RecentRequests.Count == 0)
+{
+    <p class="text-muted">No requests yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Requester</th><th>Blood type</th><th>Hospital</th><th>City</th><th>Status</th><th>Posted</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var x in s.RecentRequests)
+                {
+                    <tr>
+                        <td>@x.RequesterName</td>
+                        <td>@x.BloodType.GetDisplayName()</td>
+                        <td>@x.Hospital</td>
+                        <td>@x.City.GetDisplayName()</td>
+                        <td>@x.Status.GetDisplayName()</td>
+                        <td>@x.CreatedAt.ToString("MMM d, yyyy h:mm tt")</td>
+                        <td><a asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Open</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
