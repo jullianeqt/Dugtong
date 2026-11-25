@@ -31,6 +31,9 @@ public class RequestDetailsViewModel
     /// <summary>Owner/admin only. Empty for donors.</summary>
     public IReadOnlyList<MatchResultViewModel> CompatibleDonors { get; set; } = [];
 
+    /// <summary>Owner/admin only: Accepted/Completed donors with phone and shared location. Empty for everyone else.</summary>
+    public IReadOnlyList<AcceptedDonorViewModel> AcceptedDonors { get; set; } = [];
+
     /// <summary>Donor viewer only: their own compatibility explanation and distance.</summary>
     public MatchResultViewModel? MyMatch { get; set; }
 
