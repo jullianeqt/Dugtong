@@ -4,7 +4,7 @@
 |---|---|
 | **Architecture** | Layered monolith, ASP.NET Core MVC, server-side rendering |
 | **Runtime** | .NET 11 (`net11.0`) |
-| **Database** | SQL Server LocalDB: `(localdb)\MSSQLLocalDB`, database `DugOngDB` |
+| **Database** | SQL Server LocalDB: `(localdb)\mssqllocaldb` (database name comes from `ConnectionStrings:DefaultConnection`) |
 | **File storage** | Local disk: `App_Data/uploads/` (outside `wwwroot`, git-ignored) |
 | **ORM** | EF Core 11, Code-First with Migrations |
 | **Auth** | ASP.NET Core Identity (Razor Pages under `Areas/Identity`), roles `User` + `Admin` |
@@ -21,7 +21,7 @@ Related: [`database-design.md`](database-design.md) · [`blood-compatibility.md`
 flowchart LR
     U([User<br/>Donor ⇄ Requester mode]) -->|browser| APP
     A([Admin]) -->|browser| APP
-    APP[DUG+ONG<br/>ASP.NET Core MVC] --> DB[(SQL Server LocalDB<br/>DugOngDB)]
+    APP[DUG+ONG<br/>ASP.NET Core MVC] --> DB[(SQL Server LocalDB)]
     APP --> FS[[App_Data/uploads<br/>ID + blood type proof]]
     U -. Geolocation API .-> BR{{Browser}}
     BR -. map tiles .-> OSM[(OpenStreetMap tiles)]
@@ -100,28 +100,34 @@ flowchart TB
 | `IAccountModeService` | Scoped | Get/set `ActiveMode` |
 | `IDonorProfileService` | Scoped | Availability, location share/clear, profile edits (with re-verification trigger) |
 | `IBloodRequestService` | Scoped | CRUD, expiry on read, ownership checks, unit counts |
-| `IDonationResponseService` | Scoped | Accept/decline/cancel/complete, history creation |
-| `IDashboardService` | Scoped | Builds the dashboard ViewModels |
+| `IDonorRequestsService` | Scoped | Donor "Nearest requests" page: runs the matcher, applies the max-distance filter, reports the empty reason |
+| `IRequestDetailsService` | Scoped | Builds `RequestDetailsViewModel` for the owner, an admin, or a compatible donor (null = 404). Applies expiry on read |
+| `IDonationResponseService` | Scoped | Accept/decline/cancel/complete, history creation, and `GetAcceptedDonorsAsync` (the **only** place donor contact and location are disclosed; owner/admin check inside) |
+| `IDonationHistoryService` | Scoped | "My donations" and "Received donations" |
+| `IDashboardService` | Scoped | Donor and Requester dashboard ViewModels (composes the other services, no rules of its own) |
+| `IAdminDashboardService` | Scoped | Admin statistics (effective request status, read-only), user list, lock/unlock |
+| `IAdminVerificationQueryService` | Scoped | Admin verification queue and review ViewModels |
 
 `TimeProvider.System` is registered as a singleton for testable "now".
 
 ### 3.3 Authorization policy: `VerifiedAccount`
 
 ```csharp
-builder.Services.AddAuthorization(o =>
-{
-    o.AddPolicy("VerifiedAccount", p => p.RequireRole("User")
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())   // everything needs sign-in unless [AllowAnonymous]
+    .AddPolicy(Policies.VerifiedAccount, p => p.RequireRole(Roles.User)
         .AddRequirements(new VerifiedAccountRequirement()));
-});
-builder.Services.AddScoped<IAuthorizationHandler, VerifiedAccountHandler>(); // calls IsVerifiedAsync
+builder.Services.AddScoped<IAuthorizationHandler, VerifiedAccountHandler>();                 // calls IsVerifiedAsync
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, VerifiedAccountResultHandler>(); // unverified → /Verification with a message
 ```
 
 Use `[Authorize(Policy = "VerifiedAccount")]` on create-request, accept/decline, and complete actions. The services **also** re-check, so they stay safe if called from elsewhere.
 
-### 3.4 `Program.cs` (target state)
+### 3.4 `Program.cs` (abridged)
 
 ```csharp
 builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connectionString));
+builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection("Storage"));
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(o =>
     {
@@ -144,20 +150,25 @@ builder.Services.AddScoped<IAccountVerificationService, AccountVerificationServi
 builder.Services.AddScoped<IAccountModeService, AccountModeService>();
 builder.Services.AddScoped<IDonorProfileService, DonorProfileService>();
 builder.Services.AddScoped<IBloodRequestService, BloodRequestService>();
+builder.Services.AddScoped<IDonorRequestsService, DonorRequestsService>();
+builder.Services.AddScoped<IRequestDetailsService, RequestDetailsService>();
 builder.Services.AddScoped<IDonationResponseService, DonationResponseService>();
+builder.Services.AddScoped<IDonationHistoryService, DonationHistoryService>();
+builder.Services.AddScoped<IAdminVerificationQueryService, AdminVerificationQueryService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 // + VerifiedAccount policy (3.3)
 
 builder.Services.AddControllersWithViews(o =>
     o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
 // ...
-app.UseAuthentication();
-app.UseAuthorization();
-await SeedData.InitializeAsync(app.Services);   // roles + fake admin/demo users (Development)
+app.UseRouting();
+app.UseAuthorization();   // authentication middleware is added by AddDefaultIdentity
+await SeedData.InitializeAsync(app.Services);   // roles always; fake admin + demo data in Development only, and only when Seed:AdminPassword / Seed:DemoPassword are set
 ```
 
-**Changes from the current scaffold:**
+**What changed from the Identity scaffold** (all done):
 
 | Current | Change to |
 |---|---|
@@ -343,7 +354,7 @@ Same as Revision 1: owner/Admin check, `Accepted → Completed`, and an `INSERT 
 | **Validation** | DataAnnotations on ViewModels + service checks. Client-side validation via `_ValidationScriptsPartial`. |
 | **CSRF** | Global `AutoValidateAntiforgeryTokenAttribute`. JS location posts submit a form with the token. |
 | **Transactions** | Registration (user + profile + verification + docs) and completion (response + history) use `BeginTransactionAsync`. |
-| **Time** | `TimeProvider`, Philippine local time (single region). |
+| **Time** | `TimeProvider`. Request deadlines and `CreatedAt` are **naive Manila local time** (`GetLocalNow().DateTime`; the server is assumed to run in Philippine time). Other timestamps are UTC and are displayed as "(PH time)" by `DisplayFormat`/`PhilippineTime`. |
 | **Feedback** | TempData alerts in `_Layout`. |
 | **Disclaimer** | `_DisclaimerFooter.cshtml` partial in `_Layout`. |
 
@@ -351,10 +362,11 @@ Same as Revision 1: owner/Admin check, `Accepted → Completed`, and an `INSERT 
 
 | Setting | Where | Value |
 |---|---|---|
-| Connection string | `appsettings.json` | `Server=(localdb)\MSSQLLocalDB;Database=DugOngDB;...` |
+| Connection string | `appsettings.json` → `ConnectionStrings:DefaultConnection` (override with User Secrets or env `ConnectionStrings__DefaultConnection`) | `Server=(localdb)\mssqllocaldb;Database=aspnet-Dugtong-...;...` |
 | Upload root | `appsettings.json` → `Storage:UploadRoot` | `App_Data/uploads` |
 | Max upload | `Storage:MaxFileBytes` | `5242880` |
-| Seed admin password | User Secrets `Seed:AdminPassword` | Fake, dev only |
+| Seed admin password | User Secrets `Seed:AdminPassword` | Fake, dev only. No fallback: seeding is skipped if unset |
+| Seed demo password | User Secrets `Seed:DemoPassword` | Fake, dev only. Shared by all demo accounts (`*@dugtong.test`) |
 | Map tiles URL | `Maps:TileUrl` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` |
 
 ## 9. Deployment
