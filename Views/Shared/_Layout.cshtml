@@ -5,15 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - DUG+ONG</title>
     <script type="importmap"></script>
+    <link rel="preload" href="~/lib/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Dugtong.styles.css" asp-append-version="true" />
 </head>
-<body>
+@{
+    // ASP.NET Identity's built-in pages (login, manage account, etc.) get extra spacing rules in site.css.
+    var isIdentityArea = string.Equals(ViewContext.RouteData.Values["area"] as string, "Identity", StringComparison.OrdinalIgnoreCase);
+}
+<body class="@(isIdentityArea ? "identity-area" : null)">
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark site-navbar mb-4">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">DUG+ONG</a>
+                <a class="navbar-brand brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <svg class="brand-drop" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path fill="currentColor" d="M12 2.5c-.3 0-.6.2-.8.4C8.6 6.3 5 11 5 14.6 5 18.7 8.1 22 12 22s7-3.3 7-7.4c0-3.6-3.6-8.3-6.2-11.7-.2-.2-.5-.4-.8-.4z"/>
+                    </svg>
+                    <span>DUG<span class="brand-plus">+</span>ONG</span>
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -56,7 +66,7 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
+    <footer class="footer site-footer">
         <div class="container">
             <partial name="_DisclaimerFooter" />
             <span class="small">&copy; 2026 - DUG+ONG - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a></span>

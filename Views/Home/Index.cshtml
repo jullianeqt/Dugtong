@@ -2,40 +2,53 @@
     ViewData["Title"] = "Welcome";
 }
 
-<section class="text-center py-4 py-md-5">
-    <h1 class="display-5 fw-bold">DUG+ONG</h1>
+<section class="hero text-center mb-4 mb-md-5">
+    <svg class="hero-drop mb-3" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M12 2.5c-.3 0-.6.2-.8.4C8.6 6.3 5 11 5 14.6 5 18.7 8.1 22 12 22s7-3.3 7-7.4c0-3.6-3.6-8.3-6.2-11.7-.2-.2-.5-.4-.8-.4z"/>
+    </svg>
+    <h1 class="display-5">DUG+ONG</h1>
     <p class="lead mx-auto" style="max-width: 40rem;">
         Blood donation coordination for Metro Manila. We connect people who need blood with compatible donors nearby,
         closest first.
     </p>
-    <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
-        <a class="btn btn-danger btn-lg" asp-area="Identity" asp-page="/Account/Register">Register</a>
-        <a class="btn btn-outline-secondary btn-lg" asp-area="Identity" asp-page="/Account/Login">Log in</a>
-        <a class="btn btn-outline-primary btn-lg" asp-controller="Home" asp-action="Compatibility">Blood type compatibility</a>
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn btn-light btn-lg px-4" asp-controller="Dashboard" asp-action="Index">Go to my dashboard</a>
+        }
+        else
+        {
+            <a class="btn btn-light btn-lg px-4" asp-area="Identity" asp-page="/Account/Register">Register</a>
+            <a class="btn btn-outline-light btn-lg px-4" asp-area="Identity" asp-page="/Account/Login">Log in</a>
+        }
+        <a class="btn btn-outline-light btn-lg px-4" asp-controller="Home" asp-action="Compatibility">Blood type compatibility</a>
     </div>
 </section>
 
 <section class="row g-3 mb-4">
     <div class="col-12 col-md-4">
         <div class="card h-100">
-            <div class="card-body">
-                <h2 class="h5">1. One account, two modes</h2>
+            <div class="card-body p-4">
+                <span class="feature-icon">1</span>
+                <h2 class="h5">One account, two modes</h2>
                 <p class="mb-0">Sign up once and switch between Donor mode and Requester mode with a button. An admin verifies your government ID and blood type proof before you can donate or request.</p>
             </div>
         </div>
     </div>
     <div class="col-12 col-md-4">
         <div class="card h-100">
-            <div class="card-body">
-                <h2 class="h5">2. Compatible matches</h2>
+            <div class="card-body p-4">
+                <span class="feature-icon">2</span>
+                <h2 class="h5">Compatible matches</h2>
                 <p class="mb-0">Requesters post the blood type the patient needs and pin the hospital. We match donors whose blood is <em>compatible</em>, not only identical, and who are available and past their 3-month cooldown.</p>
             </div>
         </div>
     </div>
     <div class="col-12 col-md-4">
         <div class="card h-100">
-            <div class="card-body">
-                <h2 class="h5">3. Closest first</h2>
+            <div class="card-body p-4">
+                <span class="feature-icon">3</span>
+                <h2 class="h5">Closest first</h2>
                 <p class="mb-0">Both sides see matches sorted by distance. A donor's contact details and location are shared only with the requester after the donor accepts.</p>
             </div>
         </div>
