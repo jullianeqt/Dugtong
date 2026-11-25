@@ -11,13 +11,10 @@ public class BloodRequestController(IBloodRequestService requests, IAccountVerif
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-    // Placeholder list; the full Requester dashboard arrives in #44.
     [Authorize(Roles = Roles.User)]
-    public async Task<IActionResult> Dashboard()
+    public async Task<IActionResult> Dashboard([FromServices] IDashboardService dashboards)
     {
-        var vm = await requests.GetRequesterDashboardAsync(UserId);
-        vm.IsVerified = await verification.IsVerifiedAsync(UserId);
-        return View(vm);
+        return View(await dashboards.BuildRequesterAsync(UserId));
     }
 
     // Owner, admin, or a currently compatible donor; anyone else gets a 404 (decided in the service).
