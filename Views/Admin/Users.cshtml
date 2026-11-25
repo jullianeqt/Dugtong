@@ -6,11 +6,6 @@
 }
 <h1>Users</h1>
 
-@if (TempData["Error"] is string error)
-{
-    <div class="alert alert-danger" role="alert">@error</div>
-}
-
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control" placeholder="Name or email" aria-label="Search by name or email" /></div>
     <div class="col-md-3">

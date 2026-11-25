@@ -225,7 +225,7 @@ public sealed class RequestDetailsServiceTests : IDisposable
     public async Task Controller_ReturnsNotFound_WhenServiceReturnsNull()
     {
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "u1"), new Claim(ClaimTypes.Role, Roles.User)], "test");
-        var controller = new BloodRequestController(null!, null!, new FakeDetails(null))
+        var controller = new BloodRequestController(null!, new FakeDetails(null))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) } }
         };

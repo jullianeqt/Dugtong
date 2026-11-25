@@ -69,11 +69,11 @@ else
                 {
                     <tr>
                         <td>@x.RequesterName</td>
-                        <td>@x.BloodType.GetDisplayName()</td>
+                        <td><partial name="_BloodTypeBadge" model="x.BloodType.GetDisplayName()" /></td>
                         <td>@x.Hospital</td>
                         <td>@x.City.GetDisplayName()</td>
-                        <td>@x.Status.GetDisplayName()</td>
-                        <td>@x.CreatedAt.ToString("MMM d, yyyy h:mm tt")</td>
+                        <td><partial name="_StatusBadge" model="x.Status" /></td>
+                        <td>@x.CreatedAt.PhDateTime()</td>
                         <td><a asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Open</a></td>
                     </tr>
                 }

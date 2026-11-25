@@ -5,22 +5,13 @@
 }
 
 
-@if (TempData["Success"] is string ok)
-{
-    <div class="alert alert-success">@ok</div>
-}
-@if (TempData["Error"] is string err)
-{
-    <div class="alert alert-danger">@err</div>
-}
-
 <h1 class="h3 mb-3">Donor dashboard</h1>
 
 <div class="card mb-3">
     <div class="card-body">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             <span class="h5 mb-0">@Model.FullName</span>
-            <span class="badge bg-danger fs-6">@Model.BloodType.GetDisplayName()</span>
+            <partial name="_BloodTypeBadge" model="Model.BloodType.GetDisplayName()" />
             <span class="text-muted">@Model.City.GetDisplayName()</span>
         </div>
         <p class="mb-1">
@@ -31,7 +22,7 @@
             <strong>Cooldown:</strong>
             @if (Model.InCooldown && Model.NextEligibleDate is { } next)
             {
-                <span>Next eligible donation date: @next.ToString("MMMM d, yyyy")</span>
+                <span>Next eligible donation date: @next.LongDate()</span>
             }
             else
             {
@@ -69,8 +60,7 @@
         <h2 class="h5">Location</h2>
         @if (Model.LocationUpdatedAtUtc is { } shared)
         {
-            var ph = shared.AddHours(8); // Philippine time (UTC+8, no DST)
-            <p>Location last shared: @ph.ToString("MMM d, yyyy h:mm tt") (PH time)</p>
+            <p>Location last shared: @shared.PhDateTime()</p>
         }
         else
         {
@@ -98,4 +88,3 @@
     <script src="~/js/location.js" asp-append-version="true"></script>
 }
 
-<p class="text-muted small">For coordination only. Always confirm with the hospital or blood bank.</p>

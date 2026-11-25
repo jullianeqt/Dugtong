@@ -5,15 +5,6 @@
     var options = new (string Label, double? Km)[] { ("Any", null), ("5 km", 5), ("10 km", 10), ("20 km", 20) };
 }
 
-@if (TempData["Success"] is string ok)
-{
-    <div class="alert alert-success">@ok</div>
-}
-@if (TempData["Error"] is string err)
-{
-    <div class="alert alert-danger">@err</div>
-}
-
 <h1 class="h3 mb-3">Nearest requests</h1>
 
 @if (Model.EmptyReason == DonorRequestsEmptyReason.Unverified)
@@ -33,7 +24,7 @@ else if (Model.EmptyReason == DonorRequestsEmptyReason.InCooldown)
         You recently donated.
         @if (Model.NextEligibleDate is { } next)
         {
-            <span>You can donate again on <strong>@next.ToString("MMMM d, yyyy")</strong>.</span>
+            <span>You can donate again on <strong>@next.LongDate()</strong>.</span>
         }
     </div>
 }
@@ -91,4 +82,3 @@ else
     }
 }
 
-<p class="text-muted small mt-4">For coordination only. Always confirm with the hospital or blood bank.</p>
