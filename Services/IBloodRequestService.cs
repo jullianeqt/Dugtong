@@ -1,0 +1,66 @@
+using System.Linq.Expressions;
+using Dugtong.Models;
+using Dugtong.ViewModels;
+
+namespace Dugtong.Services;
+
+public enum RequestOutcome
+{
+    Success,
+    /// <summary>Missing, or not owned by the caller. Controllers map this to 404.</summary>
+    NotFound,
+    /// <summary>The request exists but its status does not allow the action.</summary>
+    InvalidState,
+    /// <summary>The input failed validation; see <see cref="BloodRequestResult.Errors"/>.</summary>
+    Invalid,
+    /// <summary>The caller's account is not verified.</summary>
+    NotVerified,
+}
+
+/// <summary>Outcome of a request action. Errors are (field, message).</summary>
+public sealed record BloodRequestResult(
+    RequestOutcome Outcome,
+    int? BloodRequestId = null,
+    IReadOnlyList<(string Field, string Message)>? Errors = null)
+{
+    public bool Succeeded => Outcome == RequestOutcome.Success;
+    public IReadOnlyList<(string Field, string Message)> ErrorList => Errors ?? [];
+}
+
+/// <summary>Posting, editing, cancelling, fulfilling and listing blood requests, plus expiry on read.</summary>
+public interface IBloodRequestService
+{
+    /// <summary>Local "now" from the injected clock; the same clock used for every deadline comparison.</summary>
+    DateTime Now { get; }
+
+    /// <summary>Predicate for an open request: Status is Open or Matched and Deadline is after <paramref name="now"/>. Translates to SQL.</summary>
+    Expression<Func<BloodRequest, bool>> IsOpen(DateTime now);
+
+    /// <summary>Filters to open requests as of <see cref="Now"/>. Use in every "open requests" query.</summary>
+    IQueryable<BloodRequest> WhereOpen(IQueryable<BloodRequest> requests);
+
+    /// <summary>
+    /// Expiry on read: marks any Open/Matched request whose Deadline has passed as Expired and saves.
+    /// Returns the number changed. Call after loading requests for display.
+    /// </summary>
+    Task<int> ApplyExpiryAsync(IEnumerable<BloodRequest> requests);
+
+    /// <summary>A blank form with a default deadline of tomorrow.</summary>
+    BloodRequestViewModel NewForm();
+
+    Task<BloodRequestResult> CreateAsync(string userId, BloodRequestViewModel vm);
+
+    /// <summary>The owner's Open request as a form model, or null when missing, not owned, or not Open.</summary>
+    Task<BloodRequestViewModel?> GetForEditAsync(string userId, int id);
+
+    Task<BloodRequestResult> UpdateAsync(string userId, int id, BloodRequestViewModel vm);
+
+    /// <summary>Owner only. Open to Removed.</summary>
+    Task<BloodRequestResult> CancelAsync(string userId, int id);
+
+    /// <summary>Owner or admin. Open/Matched to Fulfilled. Never automatic.</summary>
+    Task<BloodRequestResult> FulfilAsync(string userId, bool isAdmin, int id);
+
+    /// <summary>The user's requests with units progress, newest first. Applies expiry first.</summary>
+    Task<RequesterDashboardViewModel> GetRequesterDashboardAsync(string userId);
+}

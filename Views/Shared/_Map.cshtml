@@ -1,0 +1,23 @@
+@using Dugtong.Data
+@inject IConfiguration Configuration
+@model (decimal? Lat, decimal? Lng)
+@{
+    var tileUrl = Configuration["Maps:TileUrl"] ?? "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var mode = ViewData["MapMode"] as string ?? "picker";
+}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<div id="map" class="rounded border w-100" style="height: 320px;"
+     data-mode="@mode"
+     data-lat="@Model.Lat?.ToString(inv)" data-lng="@Model.Lng?.ToString(inv)"
+     data-tile-url="@tileUrl"
+     data-min-lat="@MetroManilaCities.MinLatitude.ToString(inv)" data-max-lat="@MetroManilaCities.MaxLatitude.ToString(inv)"
+     data-min-lng="@MetroManilaCities.MinLongitude.ToString(inv)" data-max-lng="@MetroManilaCities.MaxLongitude.ToString(inv)"
+     role="application" aria-label="Map"></div>
+<div id="map-warning" class="small text-danger mt-1" role="alert" hidden>That pin is outside Metro Manila. Please move it.</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>window.dugtongCityCentroids = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+    MetroManilaCities.Centroids.ToDictionary(k => ((int)k.Key).ToString(inv), v => new[] { v.Value.Latitude, v.Value.Longitude })));</script>
+<script src="~/js/map.js" asp-append-version="true"></script>
