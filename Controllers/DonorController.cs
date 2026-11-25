@@ -14,7 +14,8 @@ public class DonorController(
     IDonorProfileService profiles,
     IAccountVerificationService verifications,
     IDonationCooldownService cooldown,
-    IFileStorageService files) : Controller
+    IFileStorageService files,
+    IDonorRequestsService requests) : Controller
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -40,6 +41,11 @@ public class DonorController(
             LocationUpdatedAtUtc = profile.User.LocationUpdatedAt,
         });
     }
+
+    // No VerifiedAccount policy: unverified users get the "pending verification" panel from the view.
+    [HttpGet]
+    public async Task<IActionResult> Requests(double? maxKm)
+        => View(await requests.GetAsync(UserId, maxKm));
 
     [HttpGet("Donor/Profile/Edit")]
     public async Task<IActionResult> EditProfile()
