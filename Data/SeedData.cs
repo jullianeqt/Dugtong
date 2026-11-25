@@ -87,7 +87,7 @@ public static class SeedData
         var storage = sp.GetRequiredService<IOptions<StorageOptions>>().Value;
 
         var utcNow = time.GetUtcNow().UtcDateTime;
-        var now = time.GetLocalNow().DateTime;              // deadlines/requests use naive Manila local time
+        var now = utcNow;                                   // deadlines and request times are UTC like every timestamp
         var admin = await userManager.FindByEmailAsync(DevAdminEmail);
 
         var samplePng = SeedSampleDocument.CreatePng();
@@ -264,7 +264,7 @@ public static class SeedData
                 {
                     DonorProfileId = donorProfile.DonorProfileId,
                     BloodRequestId = request.BloodRequestId,
-                    DonationDate = DateOnly.FromDateTime(when),
+                    DonationDate = Dugtong.Helpers.ManilaTime.DateOf(when),
                     DonationType = "Whole Blood",
                     Hospital = request.Hospital,
                     CreatedAt = when,

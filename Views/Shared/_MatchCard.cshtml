@@ -16,7 +16,7 @@
         <p class="mb-2">@Model.Explanation</p>
         <p class="small mb-3">
             <strong>Units needed:</strong> @Model.UnitsNeeded
-            &middot; <strong>Deadline:</strong> @Model.Deadline.LocalDateTime()
+            &middot; <strong>Deadline:</strong> @Model.Deadline.PhDateTime()
         </p>
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-outline-secondary btn-sm" href="/BloodRequest/Details/@Model.BloodRequestId">View details</a>

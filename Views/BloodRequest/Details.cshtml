@@ -40,7 +40,7 @@
             <dt class="col-sm-4">Blood type needed</dt><dd class="col-sm-8"><partial name="_BloodTypeBadge" model="Model.BloodType.GetDisplayName()" /></dd>
             <dt class="col-sm-4">Hospital</dt><dd class="col-sm-8">@Model.Hospital, @Model.City.GetDisplayName()@(Model.IsLocationApproximate ? " (approx. location)" : "")</dd>
             <dt class="col-sm-4">Urgency</dt><dd class="col-sm-8"><partial name="_UrgencyBadge" model="Model.Urgency" /></dd>
-            <dt class="col-sm-4">Deadline</dt><dd class="col-sm-8">@Model.Deadline.LocalDateTime()</dd>
+            <dt class="col-sm-4">Deadline</dt><dd class="col-sm-8">@Model.Deadline.PhDateTime()</dd>
             @if (Model.CanSeeDonors)
             {
                 <dt class="col-sm-4">Units</dt><dd class="col-sm-8">@Model.CompletedUnits of @Model.UnitsNeeded units completed</dd>
@@ -131,7 +131,7 @@
     else
     {
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        var today = DateTime.Today;
+        var today = Dugtong.Helpers.ManilaTime.DateOf(DateTime.UtcNow).ToDateTime(TimeOnly.MinValue);
         var returnUrl = Url.Action("Details", "BloodRequest", new { id = Model.BloodRequestId });
         <div class="vstack gap-3 mb-3">
             @foreach (var d in Model.AcceptedDonors)
@@ -174,7 +174,7 @@
                                     <div>
                                         <label class="form-label small mb-0" for="date-@d.ResponseId">Donation date</label>
                                         <input type="date" id="date-@d.ResponseId" name="DonationDate" class="form-control form-control-sm" required
-                                               min="@d.ResponseDate.Date.ToString("yyyy-MM-dd", inv)" max="@today.ToString("yyyy-MM-dd", inv)"
+                                               min="@Dugtong.Helpers.ManilaTime.ToManila(d.ResponseDate).Date.ToString("yyyy-MM-dd", inv)" max="@today.ToString("yyyy-MM-dd", inv)"
                                                value="@today.ToString("yyyy-MM-dd", inv)" />
                                     </div>
                                     <button type="submit" class="btn btn-sm btn-success">Mark donation completed</button>
