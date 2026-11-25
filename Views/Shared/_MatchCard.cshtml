@@ -1,0 +1,34 @@
+@using Dugtong.Models.Enums
+@model Dugtong.ViewModels.MatchResultViewModel
+@{
+    var urgencyClass = Model.Urgency switch
+    {
+        Urgency.Critical => "text-bg-danger",
+        Urgency.High => "text-bg-warning",
+        _ => "text-bg-secondary",
+    };
+}
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="badge bg-danger fs-6">@Model.RequestBloodType</span>
+            <span class="badge @urgencyClass">@Model.Urgency</span>
+            <partial name="_DistanceBadge" model="(Model.DistanceKm, Model.IsDistanceApproximate)" />
+            @if (Model.MyResponse is { } mine)
+            {
+                <span class="badge text-bg-primary">Your response: @mine</span>
+            }
+        </div>
+        <h2 class="h5 mb-1">@Model.Hospital</h2>
+        <p class="text-muted mb-2">@Model.City</p>
+        <p class="mb-2">@Model.Explanation</p>
+        <p class="small mb-3">
+            <strong>Units needed:</strong> @Model.UnitsNeeded
+            &middot; <strong>Deadline:</strong> @Model.Deadline.ToString("MMM d, yyyy h:mm tt") (PH time)
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="/BloodRequest/Details/@Model.BloodRequestId">View details</a>
+            @* RESPOND-BUTTONS(#39) *@
+        </div>
+    </div>
+</div>

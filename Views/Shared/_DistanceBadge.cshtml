@@ -1,0 +1,12 @@
+@model (double Km, bool Approximate)
+@{
+    var km = Model.Km.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+}
+@if (Model.Approximate)
+{
+    <span class="badge text-bg-secondary" title="Based on the city center, not an exact location">≈ @km km (approx.)</span>
+}
+else
+{
+    <span class="badge text-bg-info">@km km away</span>
+}
