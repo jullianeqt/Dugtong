@@ -56,7 +56,7 @@ All feature milestones (01-10) are built and merged on `integration/wave-3` with
 - `DonationCooldownService` + tests
 - `DonorMatchingService`: SQL filters (incl. both verified, no self) → distance sort → explanation
 - Donor "Nearest requests" page with max-distance filter
-- Requester "Compatible donors nearby" (rounded, no contact)
+- Requester "Compatible donors nearby" (rounded, no contact; hides donors who declined, accepted or completed that request)
 - **Done when:** integration tests I10–I17 pass
 
 ### 08 · Donation Responses and History ✅
