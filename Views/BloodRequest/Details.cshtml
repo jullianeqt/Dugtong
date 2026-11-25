@@ -3,6 +3,19 @@
 @{
     ViewData["Title"] = "Blood request";
     ViewData["MapMode"] = "view";
+    // Donor pins are rendered ONLY for the owner/admin (AcceptedDonors is empty for everyone else).
+    if (Model.CanSeeDonors)
+    {
+        var pins = Model.AcceptedDonors.Where(d => d.HasSharedLocation).Select(d => new
+        {
+            lat = d.Latitude, lng = d.Longitude, kind = "donor",
+            label = d.FullName + (d.LocationUpdatedAt is { } at ? " - shared " + at.ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture) : ""),
+        }).ToList();
+        if (pins.Count > 0)
+        {
+            ViewData["MapMarkers"] = System.Text.Json.JsonSerializer.Serialize(pins);
+        }
+    }
     var badge = Model.Status switch
     {
         RequestStatus.Open => "text-bg-primary",
