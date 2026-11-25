@@ -159,4 +159,22 @@ public class DonationCooldownServiceTests
         Assert.Contains(old.DonorProfileId, eligible);
         Assert.DoesNotContain(recent.DonorProfileId, eligible);
     }
+
+    [Fact]
+    public async Task CooldownBoundary_UsesTheManilaDate_NotTheUtcDate()
+    {
+        using var db = NewDb();
+        var donor = AddDonor(db, new DateOnly(2026, 8, 26));   // eligible again on 2026-11-26
+        var clock = new FakeTimeProvider();
+        clock.SetLocalTimeZone(Manila);
+        var sut = new DonationCooldownService(db, clock);
+
+        // 2026-11-25 15:59 UTC is still 2026-11-25 in Manila: one day to go.
+        clock.SetUtcNow(new DateTimeOffset(2026, 11, 25, 15, 59, 0, TimeSpan.Zero));
+        Assert.True(await sut.IsInCooldownAsync(donor.DonorProfileId));
+
+        // 2026-11-25 20:00 UTC is already 2026-11-26 in Manila: cooldown is over.
+        clock.SetUtcNow(new DateTimeOffset(2026, 11, 25, 20, 0, 0, TimeSpan.Zero));
+        Assert.False(await sut.IsInCooldownAsync(donor.DonorProfileId));
+    }
 }
