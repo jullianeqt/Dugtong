@@ -87,7 +87,7 @@
     <div class="alert alert-info mt-4" role="status">
         @mine.Explanation
     </div>
-    @* RESPOND-BUTTONS(#39) *@
+    <partial name="~/Views/DonationResponse/_RespondButtons.cshtml" model="mine" />
 }
 
 @if (Model.CanSeeDonors)
