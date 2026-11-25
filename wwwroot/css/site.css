@@ -59,6 +59,31 @@ h1, h2, h3, .h1, .h2, .h3 {
   letter-spacing: -.02em;
 }
 
+/* Subheadings (including h2.h5 section titles) are bold too; Bootstrap's .h4-.h6 default to 500. */
+h4, h5, h6, .h4, .h5, .h6 {
+  font-weight: 700;
+}
+
+/* Admin dashboard stat cards: light red tiles with a bold label. */
+.stat-card {
+  background: linear-gradient(135deg, #ffe4e8 0%, #fdd3da 100%);
+  border-color: rgba(200, 16, 46, .15);
+}
+
+.stat-card .stat-value {
+  color: var(--brand-dark);
+  font-weight: 700;
+}
+
+.stat-card .stat-label {
+  color: var(--brand-deep);
+  font-weight: 700;
+}
+
+a.stat-card:hover {
+  background: linear-gradient(135deg, #ffdbe1 0%, #fbc5cf 100%);
+}
+
 /* Page titles get a short red accent bar. */
 main h1 {
   position: relative;
@@ -231,9 +256,48 @@ main h1.text-center::after {
   background-color: var(--brand);
 }
 
-.nav-tabs .nav-link.active {
+/* Tabs (Verifications, Request moderation): gradient buttons instead of plain tabs. */
+.nav-tabs {
+  gap: .5rem;
+  border-bottom: 2px solid rgba(200, 16, 46, .15);
+  padding-bottom: .5rem;
+}
+
+.nav-tabs .nav-link {
+  border: 1px solid rgba(200, 16, 46, .15);
+  border-radius: .6rem;
+  margin-bottom: 0;
+  padding: .5rem 1.1rem;
+  font-weight: 600;
+  color: var(--brand-dark);
+  background: linear-gradient(135deg, #fff5f6 0%, #fde0e5 100%);
+  transition: background .2s, color .2s, box-shadow .2s, transform .12s var(--ease-out);
+}
+
+.nav-tabs .nav-link:hover,
+.nav-tabs .nav-link:focus-visible {
   color: var(--brand);
-  border-top: 3px solid var(--brand);
+  border-color: rgba(200, 16, 46, .3);
+  background: linear-gradient(135deg, #ffe4e8 0%, #fbc5cf 100%);
+  isolation: auto;
+}
+
+.nav-tabs .nav-link:active {
+  transform: scale(.97);
+}
+
+.nav-tabs .nav-link.active,
+.nav-tabs .nav-item.show .nav-link {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(135deg, #e3243f 0%, var(--brand) 45%, var(--brand-deep) 100%);
+  box-shadow: 0 4px 12px rgba(200, 16, 46, .3);
+}
+
+/* Count badges inside tabs invert on the active (red) tab. */
+.nav-tabs .nav-link.active .badge {
+  background: #fff !important;
+  color: var(--brand) !important;
 }
 
 /* ----- Cards: red top edge, lift on hover ----- */
@@ -264,10 +328,34 @@ main h1.text-center::after {
 }
 
 /* ----- Tables ----- */
+/* Rounded corners come from the corner cells (not overflow: hidden), so nothing inside
+   a table is ever clipped; wide tables scroll inside .table-responsive instead. */
 .table {
   --bs-table-bg: #fff;
   border-radius: var(--radius);
-  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.table:not(.table-bordered) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Roomier cells everywhere; .table-sm stays a little tighter. */
+.table > :not(caption) > * > * {
+  padding: .8rem .85rem;
+}
+
+.table-sm > :not(caption) > * > * {
+  padding: .6rem .9rem;
+}
+
+/* Undo the site-wide "break long words anywhere" inside tables: wrap between words only,
+   and keep header labels (Urgency, Units...) on one line. */
+.table th,
+.table td {
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .table > thead th {
@@ -275,6 +363,69 @@ main h1.text-center::after {
   color: #fff;
   font-weight: 600;
   border-bottom-width: 0;
+  white-space: nowrap;
+}
+
+.table > :first-child > tr:first-child > :first-child { border-top-left-radius: var(--radius); }
+.table > :first-child > tr:first-child > :last-child { border-top-right-radius: var(--radius); }
+.table > :last-child > tr:last-child > :first-child { border-bottom-left-radius: var(--radius); }
+.table > :last-child > tr:last-child > :last-child { border-bottom-right-radius: var(--radius); }
+
+.table > tbody:last-child > tr:last-child > * {
+  border-bottom-width: 0;
+}
+
+/* Scrolling wrapper: keep the shadow visible and the corners round while scrolling. */
+.table-responsive {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 1rem;
+}
+
+.table-responsive > .table {
+  box-shadow: none;
+  margin-bottom: 0;
+}
+
+/* Text columns wrap between words but never get squeezed to one word per line;
+   dates get a little more room. Wider tables scroll sideways inside .table-responsive. */
+.table > tbody > tr > td {
+  min-width: 5rem;
+}
+
+.table .cell-date {
+  min-width: 10.5rem;
+}
+
+.table-responsive .text-wrap {
+  min-width: 14rem;
+}
+
+/* Inline action groups in a cell (Details / reason / Remove) line up with even gaps. */
+.table .table-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+
+/* The reason box + Remove stay together and drop below "Details" when space is short. */
+.table td:has(> .table-actions) {
+  white-space: normal;
+}
+
+.table .table-actions form {
+  flex-wrap: nowrap;
+}
+
+.table .table-actions form {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.table .table-actions .form-control-sm {
+  min-width: 9.5rem;
 }
 
 .table-hover > tbody > tr {
