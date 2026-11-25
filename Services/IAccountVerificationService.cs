@@ -35,10 +35,12 @@ public interface IAccountVerificationService
     Task ResubmitAsync(string userId, BloodType declared, IEnumerable<StoredDocument> docs);
 
     /// <summary>
-    /// Starts a new Pending verification (no documents yet) after a name or blood type change,
-    /// which makes the user unverified until an admin approves it.
+    /// Starts a new Pending verification after a name or blood type change, which makes the user
+    /// unverified until an admin approves it. With <paramref name="docs"/> the row and its documents
+    /// are saved in one SaveChanges (together with any other pending changes on the same context);
+    /// without them the row is created empty and documents are attached later.
     /// </summary>
-    Task RequireReverificationAsync(string userId, BloodType newDeclared);
+    Task RequireReverificationAsync(string userId, BloodType newDeclared, IEnumerable<StoredDocument>? docs = null);
 
     /// <summary>
     /// Attaches documents to the user's latest verification when it is Pending and has none
