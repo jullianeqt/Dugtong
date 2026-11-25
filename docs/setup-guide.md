@@ -44,7 +44,13 @@ That is the template's default database name. To use a different name (for examp
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\mssqllocaldb;Database=DugOngDB;Trusted_Connection=True"
 ```
 
-Create or update the database (applies `CreateIdentitySchema` and `InitialBloodDonationSchema`):
+On a fresh clone, restore packages first (otherwise `dotnet ef` fails with NETSDK1004, "assets file not found"):
+
+```powershell
+dotnet restore
+```
+
+Create or update the database (applies `CreateIdentitySchema`, `InitialBloodDonationSchema` and `AddRequestRemovalAudit`):
 
 ```powershell
 dotnet ef database update
@@ -140,6 +146,8 @@ The suite (518 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQL
 |---|---|
 | `Cannot open database ...` | Run `dotnet ef database update` |
 | `A network-related or instance-specific error` | `sqllocaldb start MSSQLLocalDB` |
+| `NETSDK1004: Assets file ... not found` when running `dotnet ef` | Run `dotnet restore` (or build once) first |
+| "SQL Server process failed to start" / LocalDB shows Stopped | Wait a minute and retry `sqllocaldb start MSSQLLocalDB`; a stale `sqlservr.exe` from another session can block it briefly. If it persists: `sqllocaldb stop MSSQLLocalDB -k`, then start again |
 | Demo or admin users do not exist | You are not in Development, or a seed password is missing. Check the startup log for "Skipping ... seed" and set the User Secrets in §4 |
 | Cannot log in as a seeded user | Use the password you set in User Secrets. The seed does not change the password of an account that already exists, so drop the DB if you changed it afterwards |
 | Upload fails with 400 / "request body too large" | The form limit is 11 MB total (`FormOptions.MultipartBodyLengthLimit`); each file is limited to `Storage:MaxFileBytes`. The form needs `enctype="multipart/form-data"` |
