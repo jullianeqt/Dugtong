@@ -1,0 +1,13 @@
+@using Dugtong.Services
+@inject IAdminVerificationQueryService AdminQueries
+@{
+    var pending = await AdminQueries.CountPendingAsync();
+}
+<li class="nav-item"><a class="nav-link text-dark" asp-controller="Admin" asp-action="Index">Dashboard</a></li>
+<li class="nav-item">
+    <a class="nav-link text-dark" asp-controller="Admin" asp-action="Verifications">
+        Verifications @if (pending > 0) { <span class="badge bg-danger">@pending</span> }
+    </a>
+</li>
+<li class="nav-item"><span class="nav-link text-muted">Users</span></li>
+<li class="nav-item"><span class="nav-link text-muted">Requests</span></li>
