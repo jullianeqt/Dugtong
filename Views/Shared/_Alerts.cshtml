@@ -1,0 +1,11 @@
+@* TempData messages are rendered once, from _Layout. Individual views must not render them. *@
+@foreach (var (key, css) in new[] { ("Success", "alert-success"), ("Error", "alert-danger"), ("Warning", "alert-warning"), ("Info", "alert-info") })
+{
+    if (TempData[key] is string message)
+    {
+        <div class="alert @css alert-dismissible fade show" role="alert">
+            @message
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+}
