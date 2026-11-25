@@ -1,3 +1,5 @@
+using Dugtong.Authorization;
+using Dugtong.Constants;
 using Dugtong.Data;
 using Dugtong.Models;
 using Dugtong.Services;
@@ -27,13 +29,17 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 builder.Services.AddAuthorizationBuilder()
-    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+    .AddPolicy(Policies.VerifiedAccount, p => p.RequireRole(Roles.User)
+        .AddRequirements(new VerifiedAccountRequirement()));
+builder.Services.AddScoped<IAuthorizationHandler, VerifiedAccountHandler>();
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, VerifiedAccountResultHandler>();
 builder.Services.AddSingleton<IBloodCompatibilityService, BloodCompatibilityService>();
 
 builder.Services.AddSingleton<IDistanceService, DistanceService>();
-builder.Services.AddScoped<IAccountModeService, AccountModeService>();
-
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IAccountModeService, AccountModeService>();
+builder.Services.AddScoped<IAccountVerificationService, AccountVerificationService>();
 builder.Services.AddScoped<IDonationCooldownService, DonationCooldownService>();
 
 var app = builder.Build();
