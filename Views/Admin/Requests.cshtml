@@ -1,0 +1,60 @@
+@using Dugtong.Models.Enums
+@using Dugtong.ViewModels.Admin
+@model RequestModerationViewModel
+@{
+    ViewData["Title"] = "Requests";
+}
+<h1>Request moderation</h1>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(Model.Status is null ? "active" : "")" asp-action="Requests">All</a></li>
+    @foreach (var s in Enum.GetValues<RequestStatus>())
+    {
+        <li class="nav-item"><a class="nav-link @(Model.Status == s ? "active" : "")" asp-action="Requests" asp-route-status="@s">@s.GetDisplayName()</a></li>
+    }
+</ul>
+
+@if (Model.Items.Count == 0)
+{
+    <p class="text-muted">No requests.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr><th>Requester</th><th>Blood type</th><th>Hospital</th><th>City</th><th>Urgency</th><th>Deadline</th><th>Status</th><th>Units</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var x in Model.Items)
+                {
+                    <tr>
+                        <td>@x.RequesterName</td>
+                        <td>@x.BloodType.GetDisplayName()</td>
+                        <td>@x.Hospital</td>
+                        <td>@x.City.GetDisplayName()</td>
+                        <td>@x.Urgency.GetDisplayName()</td>
+                        <td>@x.Deadline.ToString("MMM d, yyyy h:mm tt")</td>
+                        <td>@x.Status.GetDisplayName()</td>
+                        <td>@x.CompletedUnits of @x.UnitsNeeded</td>
+                        <td class="text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Details</a>
+                            @if (x.CanRemove)
+                            {
+                                <form method="post" asp-action="Remove" asp-route-id="@x.BloodRequestId" asp-route-status="@Model.Status" class="d-inline"
+                                      onsubmit="return confirm('Remove this request? Pending and accepted donor responses will be cancelled.');">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
