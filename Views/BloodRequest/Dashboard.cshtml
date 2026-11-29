@@ -44,7 +44,7 @@
                         <td><partial name="_BloodTypeBadge" model="r.BloodType.GetDisplayName()" /></td>
                         <td>@r.Hospital, @r.City.GetDisplayName()</td>
                         <td><partial name="_UrgencyBadge" model="r.Urgency" /></td>
-                        <td>@r.Deadline.PhDateTime()</td>
+                        <td class="cell-date">@r.Deadline.PhDateTime()</td>
                         <td><partial name="_StatusBadge" model="r.Status" /></td>
                         <td>@r.CompletedUnits of @r.UnitsNeeded units completed</td>
                         <td>@r.AcceptedCount</td>
@@ -59,6 +59,7 @@
                             }
                         </td>
                         <td class="text-end text-nowrap">
+                            <div class="table-actions justify-content-end">
                             <a href="/BloodRequest/Details/@r.BloodRequestId" class="btn btn-sm btn-outline-primary">Details</a>
                             @if (r.CanEdit)
                             {
@@ -78,6 +79,7 @@
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
                                 </form>
                             }
+                            </div>
                         </td>
                     </tr>
                 }

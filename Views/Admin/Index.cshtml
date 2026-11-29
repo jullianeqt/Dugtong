@@ -9,10 +9,10 @@
 <h1>Admin dashboard</h1>
 
 <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3"><a class="card text-decoration-none h-100" asp-action="Verifications"><div class="card-body"><div class="display-6">@s.PendingVerifications</div><div class="text-muted">Pending verifications</div></div></a></div>
-    <div class="col-6 col-md-3"><a class="card text-decoration-none h-100" asp-action="Users"><div class="card-body"><div class="display-6">@s.TotalUsers</div><div class="text-muted">Users</div></div></a></div>
-    <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="display-6">@s.CompletedDonations</div><div class="text-muted">Completed donations</div></div></div></div>
-    <div class="col-6 col-md-3"><a class="card text-decoration-none h-100" asp-action="Requests"><div class="card-body"><div class="display-6">@r.Total</div><div class="text-muted">Requests</div></div></a></div>
+    <div class="col-6 col-md-3"><a class="card stat-card text-decoration-none h-100" asp-action="Verifications"><div class="card-body"><div class="display-6 stat-value">@s.PendingVerifications</div><div class="stat-label">Pending verifications</div></div></a></div>
+    <div class="col-6 col-md-3"><a class="card stat-card text-decoration-none h-100" asp-action="Users"><div class="card-body"><div class="display-6 stat-value">@s.TotalUsers</div><div class="stat-label">Users</div></div></a></div>
+    <div class="col-6 col-md-3"><div class="card stat-card h-100"><div class="card-body"><div class="display-6 stat-value">@s.CompletedDonations</div><div class="stat-label">Completed donations</div></div></div></div>
+    <div class="col-6 col-md-3"><a class="card stat-card text-decoration-none h-100" asp-action="Requests"><div class="card-body"><div class="display-6 stat-value">@r.Total</div><div class="stat-label">Requests</div></div></a></div>
 </div>
 
 <div class="row g-4">
@@ -73,7 +73,7 @@ else
                         <td>@x.Hospital</td>
                         <td>@x.City.GetDisplayName()</td>
                         <td><partial name="_StatusBadge" model="x.Status" /></td>
-                        <td>@x.CreatedAt.PhDateTime()</td>
+                        <td class="cell-date">@x.CreatedAt.PhDateTime()</td>
                         <td><a asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Open</a></td>
                     </tr>
                 }
