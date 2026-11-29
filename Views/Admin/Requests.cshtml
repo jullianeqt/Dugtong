@@ -35,10 +35,11 @@ else
                         <td>@x.Hospital</td>
                         <td>@x.City.GetDisplayName()</td>
                         <td><partial name="_UrgencyBadge" model="x.Urgency" /></td>
-                        <td>@x.Deadline.PhDateTime()</td>
+                        <td class="cell-date">@x.Deadline.PhDateTime()</td>
                         <td><partial name="_StatusBadge" model="x.Status" /></td>
-                        <td>@x.CompletedUnits of @x.UnitsNeeded</td>
+                        <td class="text-nowrap">@x.CompletedUnits of @x.UnitsNeeded</td>
                         <td class="text-nowrap">
+                            <div class="table-actions">
                             <a class="btn btn-sm btn-outline-primary" asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Details</a>
                             @if (x.CanRemove)
                             {
@@ -56,6 +57,7 @@ else
                                     Removed by @x.RemovedByName@(x.RemovedAt is { } at ? " on " + at.PhDateTime() : "")
                                 </div>
                             }
+                            </div>
                         </td>
                     </tr>
                 }
