@@ -67,3 +67,56 @@
         setTimeout(function () { btn.disabled = true; }, 0);
     });
 })();
+
+// Light / dark theme toggle. The inline script in _Layout sets the theme before paint;
+// this wires the button, saves the choice, and follows the system setting until one is saved.
+(function () {
+    var root = document.documentElement;
+    var KEY = "dug-theme";
+    var meta = document.querySelector('meta[name="theme-color"]');
+
+    function saved() {
+        try { return localStorage.getItem(KEY); } catch (e) { return null; }
+    }
+
+    function apply(theme) {
+        root.setAttribute("data-theme", theme);
+        root.setAttribute("data-bs-theme", theme);
+        if (meta) {
+            meta.setAttribute("content", theme === "dark" ? "#0d1420" : "#1b2a41");
+        }
+        document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+            btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+        });
+        document.dispatchEvent(new CustomEvent("dug:theme", { detail: { theme: theme } }));
+    }
+
+    function init() {
+        apply(root.getAttribute("data-theme") === "dark" ? "dark" : "light");
+
+        document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+                try { localStorage.setItem(KEY, next); } catch (e) { }
+                apply(next);
+            });
+        });
+
+        if (window.matchMedia) {
+            var mq = window.matchMedia("(prefers-color-scheme: dark)");
+            var onChange = function (e) {
+                var s = saved();
+                if (s !== "light" && s !== "dark") {
+                    apply(e.matches ? "dark" : "light");
+                }
+            };
+            if (mq.addEventListener) { mq.addEventListener("change", onChange); } else if (mq.addListener) { mq.addListener(onChange); }
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else {
+        init();
+    }
+})();

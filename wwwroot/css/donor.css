@@ -31,7 +31,7 @@
   width: 1.35rem;
   height: 1.35rem;
   border-radius: 999px;
-  background: #fff;
+  background: var(--card);
   border: 1.5px solid var(--ink);
   transform: translateY(-50%);
   transition: left .2s var(--ease-out);
@@ -73,7 +73,7 @@
   min-width: 4.6rem;
   border: 1.5px solid var(--ink);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--card);
   box-shadow: var(--shadow-ink-sm);
   overflow: hidden;
   text-align: center;
@@ -121,7 +121,7 @@
   padding: .3rem 1rem;
   border-radius: 999px;
   border: 1.5px solid var(--ink);
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   font-weight: 800;
   text-decoration: none;
@@ -143,7 +143,7 @@
   height: 1.2rem;
   border-radius: 999px;
   border: 2px solid var(--ink);
-  background: #fff;
+  background: var(--card);
 }
 .timeline li.is-milestone::before { background: var(--crimson); }
 .timeline .tl-date { font-size: .8rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-70); margin: 0; }
@@ -168,7 +168,7 @@
 .milestone .milestone-count { font-size: 1.6rem; font-weight: 900; line-height: 1; }
 .milestone .milestone-label { font-weight: 800; font-size: .9rem; }
 .milestone .milestone-date { font-size: .8rem; }
-.milestone.is-reached { border: 1.5px solid var(--ink); background: #fff; color: var(--ink); box-shadow: var(--shadow-ink-sm); }
+.milestone.is-reached { border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); box-shadow: var(--shadow-ink-sm); }
 .milestone.is-reached .milestone-count { color: var(--crimson); }
 
 /* ----- Respond buttons ----- */

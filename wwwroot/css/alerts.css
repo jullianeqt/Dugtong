@@ -9,7 +9,7 @@
   margin-left: 0.25rem;
   padding: 0 0.35rem;
   border-radius: 999px;
-  background: rgba(27, 42, 65, 0.1);
+  background: var(--ink-10);
   font-size: 0.75rem;
   font-weight: 800;
   text-align: center;

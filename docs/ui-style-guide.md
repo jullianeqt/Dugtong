@@ -18,6 +18,20 @@ All styles live in [`wwwroot/css/site.css`](../wwwroot/css/site.css). Don't add 
 | `--ok` | `#2e9e6b` | Success, verified, completed |
 | `--maroon` | `#7a0a1c` | Destructive actions |
 
+Other tokens: `--card`, `--paper-3`, the `-soft` tints, and text tints `--crimson-ink`, `--mango-ink`, `--grey-ink`.
+`--navy` / `--on-navy` are for chrome that stays navy in both themes (utility bar, footer, hero).
+
+### Light and dark mode
+
+- The theme is the `data-theme` (and Bootstrap `data-bs-theme`) attribute on `<html>`: `light` or `dark`.
+- An inline script at the top of `_Layout` sets it before the stylesheets load (no flash): the saved choice
+  (`localStorage["dug-theme"]`) wins, otherwise it follows the system `prefers-color-scheme`.
+- The toggle is the **Dark / Light** button in the utility bar (`[data-theme-toggle]`, handled by `site.js`).
+  It fires a `dug:theme` event on `document` if a script needs to react.
+- Dark values are the `:root[data-theme="dark"]` block in `site.css`. **Use tokens, never `#fff` or a fixed
+  navy**, so new styles work in both themes. Only colours that sit on a photo or a fixed navy/crimson band may be literal.
+- OpenStreetMap tiles are dimmed in dark mode; Google Maps keeps its default style.
+
 Fonts: **Nunito** (body, 400–900) and **Caveat** (`.font-hand`, `.eyebrow`, `.hand`) for short handwritten accents only.
 
 ## Layout
@@ -61,6 +75,19 @@ Section headings: `<div class="section-title"><h2>Title</h2><a class="btn btn-li
 
 Icons: `@Html.Icon("name", "optional-class", "optional accessible label")`. Names are in
 [`Helpers/IconHelper.cs`](../Helpers/IconHelper.cs). Add a Lucide icon there if you need a new one.
+
+## Illustrations, mascot and photos
+
+All carried over from the Figma Make prototype.
+
+| What | How |
+|---|---|
+| Animated landing scene | `wwwroot/img/illustrations/landing-bayanihan.svg` (self-animating SVG, still for reduced motion) behind `.hero.has-art` |
+| Hand-drawn art | `<partial name="Art/_HospitalGate" />`, `_Bench`, `_HandsBag`, `_Jeepney`, `_BloodDriveCanopy`, `_BarangayHall` (inline SVG, filters from `Art/_ArtDefs` in the layout). Frame with `.step-art` or `.art-card`. |
+| Drop-y mascot | `<partial name="_DropY" model='"happy"' />` (moods: `happy`, `calm`, `sad`, `wow`, `sleepy`). Decorative only. |
+| Photos | `<partial name="_Photo" model='new PhotoFigure(Photos.Nurse, "alt text", "optional caption")' />`. Every photo must be in [`Helpers/Photos.cs`](../Helpers/Photos.cs) with its author, licence and source, so it shows on **Photo credits** (`/Home/Credits`). Only add photos with a free licence (CC0, public domain, CC BY / BY-SA with credit). |
+
+Motion is gentle and decorative (wobble, draw, bob, pop). The global reduced-motion rule in `site.css` stops it.
 
 ## States
 
