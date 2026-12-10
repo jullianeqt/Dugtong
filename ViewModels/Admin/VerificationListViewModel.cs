@@ -10,6 +10,8 @@ public sealed class VerificationListViewModel
     public IReadOnlyList<VerificationQueueItem> Items { get; init; } = [];
 
     public int PendingCount { get; init; }
+
+    public string? Q { get; init; }
 }
 
 /// <summary>Philippines has no daylight saving, so a fixed UTC+8 offset is exact.</summary>
