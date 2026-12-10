@@ -58,6 +58,14 @@ public interface IBloodRequestService
     /// <summary>A blank form with a default deadline of tomorrow.</summary>
     BloodRequestViewModel NewForm();
 
+    /// <summary>
+    /// A blank form prefilled from the hospital finder (query string). Each value is used only when valid and is
+    /// otherwise ignored: <paramref name="hospital"/> is trimmed and cut to the model's max length;
+    /// <paramref name="lat"/>/<paramref name="lng"/> are used only as a pair inside the Metro Manila bounds;
+    /// <paramref name="city"/> must name a <see cref="MetroManilaCity"/> (enum name or number).
+    /// </summary>
+    BloodRequestViewModel NewForm(string? hospital, decimal? lat, decimal? lng, string? city);
+
     Task<BloodRequestResult> CreateAsync(string userId, BloodRequestViewModel vm);
 
     /// <summary>The owner's Open request as a form model, or null when missing, not owned, or not Open.</summary>
