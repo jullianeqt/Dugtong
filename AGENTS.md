@@ -30,7 +30,8 @@ Footer disclaimer, shown on all relevant pages:
 |---|---|
 | Backend | C# / ASP.NET Core MVC (.NET 11) |
 | Frontend | Razor Views, HTML, CSS, JavaScript, Bootstrap |
-| Maps (P1) | Leaflet.js + OpenStreetMap tiles (plain JS library, no framework) |
+| Maps (P1) | **Google Maps JavaScript API + Places API (New)** when `Maps:GoogleApiKey` is configured; Leaflet.js + OpenStreetMap tiles as the no-key fallback (see D-25) |
+| UI design | "Bayanihan" design system ported from the Figma Make prototype, see [`docs/ui-style-guide.md`](docs/ui-style-guide.md) |
 | Location | Browser Geolocation API (with user consent) |
 | Database | Microsoft SQL Server LocalDB (`DugOngDB`) |
 | ORM | Entity Framework Core |
@@ -40,7 +41,7 @@ Footer disclaimer, shown on all relevant pages:
 | IDE | Microsoft Visual Studio |
 | Version control | Git + GitHub |
 
-**Do NOT introduce:** React, Next.js, Node.js, Python, a separate SPA, a mobile framework, a paid maps/geocoding API, or a custom password/account system.
+**Do NOT introduce:** React, Next.js, Node.js, Python, a separate SPA, a mobile framework, any maps/geocoding API other than Google Maps Platform (D-25), or a custom password/account system. Never commit an API key.
 
 **Do NOT create a new project.** Build on the existing Dugtong ASP.NET Core MVC solution and keep its working Identity configuration.
 
@@ -59,7 +60,7 @@ Footer disclaimer, shown on all relevant pages:
 ```
 Users (one account: Donor mode ⇄ Requester mode · Admin)
         │
-Presentation  → Razor Views, Bootstrap, JS (Geolocation, Leaflet)
+Presentation  → Razor Views, Bootstrap, JS (Geolocation, Google Maps / Leaflet fallback)
         │
 Application   → Controllers · Services · ViewModels · Identity
         │
@@ -337,7 +338,7 @@ Dugtong/
 │   └── FileStorageService.cs
 ├── ViewModels/
 ├── Views/
-├── wwwroot/  (js/location.js, js/map.js)
+├── wwwroot/  (css/site.css design system, js/location.js, js/map.js, js/hospitals.js)
 ├── Migrations/
 ├── Program.cs
 └── appsettings.json
