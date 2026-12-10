@@ -48,6 +48,7 @@ public sealed class PublicPagesHttpTests(DugtongWebFactory factory) : IClassFixt
 
     [Theory]
     [InlineData("/Home/Help")]
+    [InlineData("/Home/Eligibility")]
     [InlineData("/Home/Privacy")]
     [InlineData("/Home/Safety")]
     [InlineData("/Home/Terms")]
