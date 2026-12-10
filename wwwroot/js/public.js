@@ -116,7 +116,6 @@
             function set(flipped) {
                 card.classList.toggle("is-flipped", flipped);
                 btn.setAttribute("aria-pressed", flipped ? "true" : "false");
-                btn.textContent = flipped ? btn.getAttribute("data-label-back") : btn.getAttribute("data-label-front");
                 front.setAttribute("aria-hidden", flipped ? "true" : "false");
                 back.setAttribute("aria-hidden", flipped ? "false" : "true");
             }

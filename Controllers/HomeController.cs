@@ -14,10 +14,20 @@ namespace Dugtong.Controllers
         private readonly IBloodCompatibilityService _compatibility;
         private readonly IPublicStatsService _stats;
 
-        public HomeController(IBloodCompatibilityService compatibility, IPublicStatsService stats)
+        private readonly IConfiguration _configuration;
+
+        public HomeController(IBloodCompatibilityService compatibility, IPublicStatsService stats, IConfiguration configuration)
         {
             _compatibility = compatibility;
             _stats = stats;
+            _configuration = configuration;
+        }
+
+        /// <summary>Help Center. The contact address comes from the optional "Support:Email" setting.</summary>
+        public IActionResult Help()
+        {
+            var email = _configuration["Support:Email"]?.Trim();
+            return View(new HelpViewModel { SupportEmail = string.IsNullOrEmpty(email) ? null : email });
         }
 
         /// <param name="type">Selected type for the "Who can donate?" explorer (lets it work without JavaScript).</param>
@@ -35,6 +45,16 @@ namespace Dugtong.Controllers
         }
 
         public IActionResult Privacy()
+        {
+            return View();
+        }
+
+        public IActionResult Safety()
+        {
+            return View();
+        }
+
+        public IActionResult Terms()
         {
             return View();
         }
