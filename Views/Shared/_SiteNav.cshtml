@@ -1,0 +1,123 @@
+@using Dugtong.Constants
+@inject Dugtong.Services.IAdminVerificationQueryService AdminQueries
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isAdmin = signedIn && User.IsInRole(Roles.Admin);
+    var mode = ViewData["NavMode"] as AccountMode?;
+    var controller = ViewContext.RouteData.Values["controller"] as string ?? "";
+    var action = ViewContext.RouteData.Values["action"] as string ?? "";
+
+    // "Controller/Action" pairs; "Controller/*" matches every action of that controller.
+    bool Is(params string[] routes) => routes.Any(r =>
+    {
+        var parts = r.Split('/');
+        return string.Equals(parts[0], controller, StringComparison.OrdinalIgnoreCase)
+            && (parts[1] == "*" || string.Equals(parts[1], action, StringComparison.OrdinalIgnoreCase));
+    });
+    string? Current(params string[] routes) => Is(routes) ? "page" : null;
+    var initials = string.Concat((User.Identity?.Name ?? "?").Take(1)).ToUpperInvariant();
+}
+<nav class="navbar navbar-expand-lg" aria-label="Main">
+    <div class="container">
+        <a class="brand" href="@(signedIn ? Url.Action("Index", "Dashboard") : Url.Action("Index", "Home"))" aria-label="DUG+ONG home">
+            DUG<svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5c-.3 0-.6.2-.8.4C8.6 6.3 5 11 5 14.6 5 18.7 8.1 22 12 22s7-3.3 7-7.4c0-3.6-3.6-8.3-6.2-11.7-.2-.2-.5-.4-.8-.4z"/><path fill="#fff" d="M11 11h2v2.2h2.2v2H13v2.2h-2v-2.2H8.8v-2H11z"/></svg>ONG
+            @if (!signedIn)
+            {
+                <span class="brand-tagline d-none d-xl-inline">Dugtong ng buhay.</span>
+            }
+        </a>
+
+        @if (isAdmin)
+        {
+            <span class="mode-chip is-admin ms-2">Admin</span>
+        }
+        else if (mode is not null)
+        {
+            <span class="mode-chip @(mode == AccountMode.Donor ? "is-donor" : "is-requester") ms-2 d-none d-sm-inline-flex">@(mode == AccountMode.Donor ? "Donor mode" : "Requester mode")</span>
+        }
+
+        <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#site-nav" aria-controls="site-nav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="site-nav">
+            <ul class="navbar-nav site-nav mx-lg-auto gap-lg-1 mt-3 mt-lg-0">
+                @if (isAdmin)
+                {
+                    var pending = await AdminQueries.CountPendingAsync();
+                    <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index" aria-current="@Current("Admin/Index")">Dashboard</a></li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Admin" asp-action="Verifications" aria-current="@Current("Admin/Verifications", "Admin/Review")">
+                            Verifications @if (pending > 0) { <span class="nav-count" aria-label="@pending pending">@pending</span> }
+                        </a>
+                    </li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Users" aria-current="@Current("Admin/Users")">Users</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Requests" aria-current="@Current("Admin/Requests")">Requests</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Donations" aria-current="@Current("Admin/Donations")">Donations</a></li>
+                }
+                else if (signedIn)
+                {
+                    <li class="nav-item"><a class="nav-link" asp-controller="Dashboard" asp-action="Index" aria-current="@Current("Dashboard/Index", "Donor/Dashboard", "BloodRequest/Dashboard")">Home</a></li>
+                    @if (mode == AccountMode.Requester)
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="BloodRequest" asp-action="Create" aria-current="@Current("BloodRequest/Create")">New request</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="DonationHistory" asp-action="Received" aria-current="@Current("DonationHistory/Received")">Received</a></li>
+                    }
+                    else
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Donor" asp-action="Requests" aria-current="@Current("Donor/Requests")">Requests near me</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="DonationHistory" asp-action="Mine" aria-current="@Current("DonationHistory/Mine")">My donations</a></li>
+                    }
+                    <li class="nav-item"><a class="nav-link" asp-controller="Hospitals" asp-action="Index" aria-current="@Current("Hospitals/*")">Hospitals</a></li>
+                    <li class="nav-item"><partial name="_AlertsBell" /></li>
+                }
+                else
+                {
+                    <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")#how-it-works">How it works</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Hospitals" asp-action="Index" aria-current="@Current("Hospitals/*")">Find hospitals</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Compatibility" aria-current="@Current("Home/Compatibility")">Blood types</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Help" aria-current="@Current("Home/Help")">Help</a></li>
+                }
+            </ul>
+
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 gap-lg-3 py-3 py-lg-0">
+                @if (mode is not null)
+                {
+                    <partial name="_ModeSwitch" model="mode.Value" />
+                }
+                @if (signedIn)
+                {
+                    <div class="dropdown">
+                        <button class="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+                            <span class="avatar" aria-hidden="true">@initials</span>
+                            <span class="d-lg-none fw-bold">@User.Identity?.Name</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><h2 class="dropdown-header text-truncate" style="max-width: 16rem;">@User.Identity?.Name</h2></li>
+                            @if (!isAdmin)
+                            {
+                                <li><a class="dropdown-item" asp-controller="Donor" asp-action="EditProfile">@Html.Icon("user") My profile</a></li>
+                                <li><a class="dropdown-item" asp-controller="Verification" asp-action="Index">@Html.Icon("shield-check") Verification status</a></li>
+                                <li><a class="dropdown-item" asp-controller="DonationHistory" asp-action="Mine">@Html.Icon("droplet") My donations</a></li>
+                                <li><a class="dropdown-item" asp-controller="DonationHistory" asp-action="Received">@Html.Icon("heart") Received donations</a></li>
+                            }
+                            <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">@Html.Icon("lock") Password &amp; security</a></li>
+                            <li><a class="dropdown-item" asp-controller="Home" asp-action="Help">@Html.Icon("help") Help Center</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li>
+                                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+                                    <button type="submit" class="dropdown-item text-danger">@Html.Icon("log-out") Log out</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <a class="btn btn-link" asp-area="Identity" asp-page="/Account/Login">Log in</a>
+                    <a class="btn btn-primary" asp-area="Identity" asp-page="/Account/Register">@Html.Icon("user-plus") Create account</a>
+                }
+            </div>
+        </div>
+    </div>
+</nav>

@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+
+reviews:
+  profile: "chill"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "main"
+
+  path_filters:
+    - "!**/bin/**"
+    - "!**/obj/**"
+    - "!wwwroot/lib/**"
+    - "!**/Migrations/*.Designer.cs"
+    - "!**/Migrations/*ModelSnapshot.cs"
+    - "!App_Data/**"
+
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        This is DUG+ONG, a blood donation coordination web app for Metro Manila.
+        AGENTS.md is the source of truth. Flag anything that:
+        - Changes the stack (ASP.NET Core MVC, Razor, Bootstrap, EF Core Code-First,
+          SQL Server LocalDB, Identity, Leaflet/OSM) or adds React, Node, Python,
+          a SPA, mobile code, or a paid maps/geocoding API.
+        - Replaces or works around ASP.NET Core Identity with a custom account system.
+        - Builds features outside AGENTS.md (notifications, SMS, chat, payments,
+          routing/directions) without the PR saying they were requested.
+        - Commits real personal data (names, phone numbers, IDs, patient data),
+          secrets, or uploaded verification files.
+
+    - path: "Controllers/**/*.cs"
+      instructions: |
+        Controllers must stay thin. Business logic (matching, compatibility, cooldown,
+        distance, verification, file storage) belongs in Services.
+        Check server-side authorization on every action:
+        - Posting/accepting requests and appearing in matches require a verified account.
+        - A user can never respond to their own request.
+        - Only the request's requester (or an Admin) can mark a donation completed or a
+          request fulfilled.
+        - Donor contact info and exact location are visible only to the requester of the
+          specific request the donor accepted. Before acceptance, show distance rounded to
+          0.5 km and city only.
+        - Verification documents are viewable only by Admins and the owner.
+        Account mode (Donor/Requester) must never be used as a permission check.
+        Never bind EF entities directly to forms; use ViewModels.
+
+    - path: "Services/**/*.cs"
+      instructions: |
+        Blood type compatibility must come only from BloodCompatibilityService and match
+        the table in AGENTS.md section 6.2 (red cell donation). Flag hard-coded
+        compatibility anywhere else.
+        Matching rules (all required): compatible type, donor IsAvailable, donor not in
+        cooldown (3 calendar months after the latest completed DonationHistory.DonationDate),
+        request Open or Matched with Deadline in the future, both users verified, donor is
+        not the requester.
+        Sort order: Haversine distance, then exact type match, then urgency
+        (Critical > High > Normal), then nearest deadline. Approximate (city centroid)
+        distances must be labeled as approximate.
+        Requesters have no posting cooldown. Accepting does not start the donor cooldown.
+        Expiry is applied on read; no background services.
+
+    - path: "Models/**/*.cs"
+      instructions: |
+        Check against AGENTS.md section 9 and docs/database-design.md. Blood type,
+        statuses, urgency, city, mode, and document type are enums. Prefer
+        DeleteBehavior.Restrict on history-related foreign keys. DonationResponse needs a
+        unique index on (DonorProfileId, BloodRequestId). BloodRequest stores patient
+        initials only.
+
+    - path: "Data/**/*.cs"
+      instructions: |
+        Seed data must be fake. Addresses and locations are limited to the 17 Metro
+        Manila LGUs. A DonationHistory row is created only for a completed donation,
+        never on acceptance.
+
+    - path: "**/Migrations/*.cs"
+      instructions: |
+        Check that the migration matches the model changes in the PR and does not drop
+        data or Identity tables unexpectedly.
+
+    - path: "Views/**/*.cshtml"
+      instructions: |
+        Views must not contain business logic. Pages that show matches or requests need
+        the footer "For coordination only. Always confirm with the hospital or blood bank."
+        Matches should explain why they are compatible and how far away they are.
+        Check that contact info and exact donor location are not rendered unless the
+        server allowed it. UI must be responsive with Bootstrap; no mobile-app code.
+
+    - path: "wwwroot/js/**/*.js"
+      instructions: |
+        Location is collected only after a user button press via the Geolocation API.
+        No background tracking or watchPosition loops. Maps use Leaflet with
+        OpenStreetMap tiles only.
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "docs/**/*.md"
+
+chat:
+  auto_reply: true
