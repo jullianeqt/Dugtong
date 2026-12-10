@@ -1,0 +1,166 @@
+@using Dugtong.ViewModels
+@model DonorRequestsViewModel
+@{
+    ViewData["Title"] = "Requests near me";
+    var options = new (string Label, double? Km)[] { ("Any distance", null), ("5 km", 5), ("10 km", 10), ("20 km", 20) };
+    var showList = Model.EmptyReason is DonorRequestsEmptyReason.None or DonorRequestsEmptyReason.NoMatches;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/donor.css" asp-append-version="true" />
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Malapit sa iyo</p>
+        <h1>Requests near me</h1>
+        <p class="lead">Open requests your blood can help, nearest first.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Dashboard" class="btn btn-outline-secondary">@Html.Icon("locate") Update my location</a>
+    </div>
+</header>
+
+@if (Model.EmptyReason == DonorRequestsEmptyReason.Unverified)
+{
+    <div class="card card-tone-mango">
+        <div class="card-body d-flex flex-column flex-sm-row gap-3 align-items-sm-center">
+            <span class="icon-circle is-mango">@Html.Icon("hourglass")</span>
+            <div class="flex-grow-1">
+                <h2 class="h5 mb-1">Pending verification</h2>
+                <p class="mb-0">An admin must verify your account before you can see or respond to requests. This keeps every donor and requester real.</p>
+            </div>
+            <a asp-controller="Verification" asp-action="Index" class="btn btn-outline-secondary">@Html.Icon("shield-check") Check your verification status</a>
+        </div>
+    </div>
+}
+else if (Model.EmptyReason == DonorRequestsEmptyReason.NoProfile)
+{
+    <div class="empty-state">
+        @Html.Icon("user", "empty-icon")
+        <h2>We could not find your donor profile</h2>
+        <p>Please sign out and sign in again. If this keeps happening, contact the help center.</p>
+        <a asp-controller="Home" asp-action="Help" class="btn btn-outline-secondary">Open Help Center</a>
+    </div>
+}
+else if (Model.EmptyReason == DonorRequestsEmptyReason.InCooldown)
+{
+    <div class="card card-tone-mango">
+        <div class="card-body d-flex flex-column flex-sm-row gap-3 align-items-sm-center">
+            @if (Model.NextEligibleDate is { } next)
+            {
+                <div class="cal-tile" aria-hidden="true">
+                    <span class="cal-month">@next.ToString("MMM", System.Globalization.CultureInfo.InvariantCulture)</span>
+                    <span class="cal-day">@next.Day</span>
+                    <span class="cal-year">@next.Year</span>
+                </div>
+            }
+            <div class="flex-grow-1">
+                <h2 class="h5 mb-1">You are resting after a donation</h2>
+                <p class="mb-0">
+                    Donors rest for 3 months after a completed donation, so requests are hidden for now.
+                    @if (Model.NextEligibleDate is { } nextDate)
+                    {
+                        <span>You can donate again on <strong>@nextDate.LongDate()</strong>.</span>
+                    }
+                </p>
+            </div>
+            <a asp-controller="DonationHistory" asp-action="Mine" class="btn btn-outline-secondary">@Html.Icon("droplet") My donations</a>
+        </div>
+    </div>
+}
+else if (Model.EmptyReason == DonorRequestsEmptyReason.Unavailable)
+{
+    <div class="empty-state">
+        @Html.Icon("clock", "empty-icon")
+        <h2>You are marked as unavailable</h2>
+        <p>Requests are hidden while you are unavailable. Turn availability on when you are ready to help.</p>
+        <form asp-action="ToggleAvailability" method="post">
+            <button type="submit" class="btn btn-primary" data-loading-text="Updating…">@Html.Icon("check") Make me available</button>
+        </form>
+    </div>
+}
+
+@if (showList)
+{
+    <nav class="filter-chips mb-3" aria-label="Distance filter">
+        <span class="filter-label">Within:</span>
+        @foreach (var o in options)
+        {
+            var active = o.Km == Model.MaxKm;
+            <a class="filter-chip" asp-action="Requests" asp-route-maxKm="@o.Km" aria-current="@(active ? "true" : null)">@o.Label</a>
+        }
+    </nav>
+
+    @if (Model.EmptyReason == DonorRequestsEmptyReason.NoMatches)
+    {
+        <div class="empty-state">
+            @Html.Icon("droplet", "empty-icon")
+            <h2>No requests @(Model.MaxKm is { } km ? $"within {km:0} km" : "right now")</h2>
+            <p>
+                Good news: no one nearby needs your blood type at the moment.
+                @(Model.MaxKm is not null ? "Try a wider distance." : "Check back later.")
+            </p>
+            @if (Model.MaxKm is not null)
+            {
+                <a asp-action="Requests" class="btn btn-outline-secondary">Show all distances</a>
+            }
+            else
+            {
+                <a asp-controller="Hospitals" asp-action="Index" class="btn btn-outline-secondary">@Html.Icon("hospital") Find a hospital or blood bank</a>
+            }
+        </div>
+    }
+    else
+    {
+        // Hospital pins only (already visible to compatible donors). No donor data here.
+        var hospitalPins = Model.Requests
+            .Where(r => r.HospitalLatitude is not null && r.HospitalLongitude is not null)
+            .Select(r => new
+            {
+                lat = r.HospitalLatitude, lng = r.HospitalLongitude, kind = "hospital",
+                label = r.Hospital + " (" + r.RequestBloodType + ")",
+                href = Url.Action("Details", "BloodRequest", new { id = r.BloodRequestId }),
+            }).ToList();
+        var anyApprox = Model.Requests.Any(r => r.IsDistanceApproximate);
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <p class="text-muted mb-3" role="status">
+                    <strong class="text-body">@Model.Requests.Count @(Model.Requests.Count == 1 ? "request" : "requests")</strong>
+                    your blood can help, nearest first.
+                </p>
+                @foreach (var r in Model.Requests)
+                {
+                    <partial name="_MatchCard" model="r" />
+                }
+            </div>
+            <aside class="col-lg-5">
+                <div class="sticky-lg-top d-grid gap-3">
+                    @if (hospitalPins.Count > 0)
+                    {
+                        ViewData["MapMode"] = "view";
+                        ViewData["MapMarkers"] = System.Text.Json.JsonSerializer.Serialize(hospitalPins);
+                        <section aria-labelledby="map-heading">
+                            <h2 id="map-heading" class="h6 mb-2">Hospitals on the map</h2>
+                            <partial name="_Map" model="@((decimal?)null, (decimal?)null)" />
+                        </section>
+                    }
+                    @if (anyApprox)
+                    {
+                        <div class="tip">
+                            @Html.Icon("info", "tip-icon")
+                            <div>
+                                <p class="tip-title">Distances are approximate</p>
+                                <p>They use the center of your city. Share your location on your dashboard for exact distances.</p>
+                            </div>
+                        </div>
+                    }
+                    <div class="lock-note">
+                        @Html.Icon("lock")
+                        <span>Accepting shares your name and mobile number with that requester only. Always confirm with the hospital or blood bank before you go.</span>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    }
+}

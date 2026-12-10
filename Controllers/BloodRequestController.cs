@@ -1,0 +1,124 @@
+using System.Security.Claims;
+using Dugtong.Constants;
+using Dugtong.Services;
+using Dugtong.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Dugtong.Controllers;
+
+public class BloodRequestController(IBloodRequestService requests, IRequestDetailsService details) : Controller
+{
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+    [Authorize(Roles = Roles.User)]
+    public async Task<IActionResult> Dashboard([FromServices] IDashboardService dashboards)
+    {
+        return View(await dashboards.BuildRequesterAsync(UserId));
+    }
+
+    // Owner, admin, or a currently compatible donor; anyone else gets a 404 (decided in the service).
+    [Authorize(Roles = $"{Roles.User},{Roles.Admin}")]
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var vm = await details.GetDetailsAsync(UserId, User.IsInRole(Roles.Admin), id);
+        return vm is null ? NotFound() : View(vm);
+    }
+
+    [Authorize(Policy = Policies.VerifiedAccount)]
+    [HttpGet]
+    public IActionResult Create() => View(requests.NewForm());
+
+    [Authorize(Policy = Policies.VerifiedAccount)]
+    [HttpPost]
+    public async Task<IActionResult> Create(BloodRequestViewModel vm)
+    {
+        if (!ModelState.IsValid)
+            return View(vm);
+
+        var result = await requests.CreateAsync(UserId, vm);
+        if (result.Succeeded)
+        {
+            TempData["Success"] = "Your blood request was posted.";
+            return RedirectToAction(nameof(Dashboard));
+        }
+
+        if (result.Outcome == RequestOutcome.NotVerified)
+            return RedirectToAction("Index", "Verification");
+
+        AddErrors(result);
+        return View(vm);
+    }
+
+    // Ownership is enforced in the service query; someone else's request is a 404.
+    [Authorize(Policy = Policies.VerifiedAccount)]
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var vm = await requests.GetForEditAsync(UserId, id);
+        return vm is null ? NotFound() : View(vm);
+    }
+
+    [Authorize(Policy = Policies.VerifiedAccount)]
+    [HttpPost]
+    public async Task<IActionResult> Edit(int id, BloodRequestViewModel vm)
+    {
+        vm.BloodRequestId = id;
+        if (!ModelState.IsValid)
+            return View(vm);
+
+        var result = await requests.UpdateAsync(UserId, id, vm);
+        switch (result.Outcome)
+        {
+            case RequestOutcome.Success:
+                TempData["Success"] = "Your blood request was updated.";
+                return RedirectToAction(nameof(Dashboard));
+            case RequestOutcome.NotFound:
+                return NotFound();
+            case RequestOutcome.NotVerified:
+                return RedirectToAction("Index", "Verification");
+            case RequestOutcome.InvalidState:
+                TempData["Success"] = "Only open requests can be edited.";
+                return RedirectToAction(nameof(Dashboard));
+            default:
+                AddErrors(result);
+                return View(vm);
+        }
+    }
+
+    [Authorize(Policy = Policies.VerifiedAccount)]
+    [HttpPost]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var result = await requests.CancelAsync(UserId, id);
+        if (result.Outcome == RequestOutcome.NotFound)
+            return NotFound();
+
+        TempData["Success"] = result.Succeeded
+            ? "The request was cancelled."
+            : "Only open requests can be cancelled.";
+        return RedirectToAction(nameof(Dashboard));
+    }
+
+    // Owner or Admin. Never automatic (a request is fulfilled only when the requester says so).
+    [Authorize(Roles = $"{Roles.User},{Roles.Admin}")]
+    [HttpPost]
+    public async Task<IActionResult> Fulfil(int id)
+    {
+        var result = await requests.FulfilAsync(UserId, User.IsInRole(Roles.Admin), id);
+        if (result.Outcome == RequestOutcome.NotFound)
+            return NotFound();
+
+        TempData["Success"] = result.Succeeded
+            ? "The request was marked as fulfilled."
+            : "That request can no longer be marked as fulfilled.";
+        return RedirectToAction(nameof(Dashboard));
+    }
+
+    private void AddErrors(BloodRequestResult result)
+    {
+        foreach (var (field, message) in result.ErrorList)
+            ModelState.AddModelError(field, message);
+    }
+}

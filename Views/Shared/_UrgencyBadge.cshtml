@@ -1,0 +1,10 @@
+@model Urgency
+@{
+    var css = Model switch
+    {
+        Urgency.Critical => "text-bg-danger",
+        Urgency.High => "badge-orange",
+        _ => "text-bg-secondary",
+    };
+}
+<span class="badge @css">@Model.GetDisplayName()</span>

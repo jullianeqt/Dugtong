@@ -1,0 +1,26 @@
+@using Dugtong.Constants
+@using Dugtong.Models.Enums
+@inject Dugtong.Services.IAccountVerificationService Verification
+@if (User.Identity?.IsAuthenticated == true && !User.IsInRole(Roles.Admin))
+{
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var status = userId is null ? null : (await Verification.GetLatestAsync(userId))?.Status;
+    if (userId is not null && status != VerificationStatus.Approved)
+    {
+        if (status == VerificationStatus.Rejected)
+        {
+            <div class="alert alert-danger d-flex gap-2 align-items-start mb-4" role="alert" id="verification-banner">
+                @Html.Icon("triangle-alert")
+                <div>Your verification was rejected. <a asp-controller="Verification" asp-action="Index" class="alert-link">See why and resubmit your documents.</a></div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning d-flex gap-2 align-items-start mb-4" role="alert" id="verification-banner">
+                @Html.Icon("hourglass")
+                <div>Your account is pending verification. You can't post or accept requests yet.
+                    <a asp-controller="Verification" asp-action="Index" class="alert-link">View status</a></div>
+            </div>
+        }
+    }
+}

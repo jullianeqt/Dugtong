@@ -1,0 +1,7 @@
+@* Navbar link to the Alerts page. The Alerts feature may replace this partial to add an unread count. *@
+@{
+    var active = string.Equals(ViewContext.RouteData.Values["controller"] as string, "Alerts", StringComparison.OrdinalIgnoreCase);
+}
+<a class="nav-link" asp-controller="Alerts" asp-action="Index" aria-current="@(active ? "page" : null)" aria-label="Alerts">
+    @Html.Icon("bell") <span class="d-lg-none">Alerts</span>
+</a>
