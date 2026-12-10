@@ -824,6 +824,7 @@ a.stat-card:hover { background: var(--paper-2); }
   background: rgba(27, 42, 65, .78); color: #fff8f0; font-size: .75rem; font-weight: 700; text-decoration: none;
 }
 .photo-credit:hover, .photo-credit:focus-visible { background: var(--navy); color: #fff; }
+.hf-art { flex: 0 0 200px; margin-left: auto; align-self: center; }
 .art-card { border: var(--border); border-radius: var(--radius-lg); background: var(--paper-2); box-shadow: var(--shadow-ink); padding: .75rem 1rem .25rem; }
 .empty-state .drop-y { margin-inline: auto; }
 .status-hero .drop-y { width: 3.5rem; height: auto; }
