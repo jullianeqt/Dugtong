@@ -143,7 +143,7 @@
                     points.forEach(function (p) { b.extend(p); });
                     map.fitBounds(b, 40);
                     if (maxZoom) {
-                        libs.core.event.addListenerOnce(map, 'idle', function () {
+                        (libs.core.event || google.maps.event).addListenerOnce(map, 'idle', function () {
                             if (map.getZoom() > maxZoom) map.setZoom(maxZoom);
                         });
                     }
@@ -194,12 +194,48 @@
         });
     }
 
+    // Maps can be created inside a hidden step (e.g. a multi-step form) and shown later; the page then fires a
+    // window "resize". On resize: Leaflet re-measures (invalidateSize) and Google keeps its centre. If the map
+    // was hidden (zero size) when the last view was set, that view is applied again once it is visible.
+    function watchResize(el, adapter) {
+        const hidden = () => el.clientWidth === 0 || el.clientHeight === 0;
+        let last = null;            // { kind: 'view', args } or { kind: 'fit', args }
+        let staleView = hidden();   // the last view was applied while hidden
+        const setView = adapter.setView, fitTo = adapter.fitTo;
+        adapter.setView = function () { last = { kind: 'view', args: arguments }; staleView = hidden(); return setView.apply(adapter, arguments); };
+        adapter.fitTo = function () { last = { kind: 'fit', args: arguments }; staleView = hidden(); return fitTo.apply(adapter, arguments); };
+
+        let frame = 0;
+        window.addEventListener('resize', function () {
+            if (frame) return;
+            frame = requestAnimationFrame(function () {
+                frame = 0;
+                if (hidden()) return;
+                if (adapter.provider === 'leaflet') adapter.raw.invalidateSize();
+                if (staleView && last) {
+                    (last.kind === 'fit' ? fitTo : setView).apply(adapter, last.args);
+                    staleView = false;
+                } else if (adapter.provider === 'google') {
+                    const c = adapter.raw.getCenter();
+                    if (c) adapter.raw.setCenter(c);
+                }
+            });
+        });
+        return adapter;
+    }
+
     // create(el, { center: {lat,lng}, zoom }) -> Promise<adapter>
     function create(el, opts) {
         opts = opts || {};
         const center = opts.center || MANILA;
         const zoom = opts.zoom || 11;
-        return provider === 'google' ? createGoogle(el, center, zoom) : createLeaflet(el, center, zoom);
+        return (provider === 'google' ? createGoogle(el, center, zoom) : createLeaflet(el, center, zoom))
+            .then(function (adapter) {
+                watchResize(el, adapter);
+                // Remember the initial view so a map created while hidden is centred when it appears.
+                adapter.setView(center.lat, center.lng, zoom);
+                return adapter;
+            });
     }
 
     function mapUnavailable(el, message) {
