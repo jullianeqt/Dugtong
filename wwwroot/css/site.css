@@ -721,8 +721,59 @@ a.stat-card:hover { background: var(--paper-2); }
 .hero .lead { color: rgba(255, 248, 240, .9); font-size: 1.2rem; max-width: 46ch; }
 .hero .hero-pill { border: 1px solid rgba(255, 248, 240, .5); border-radius: 999px; padding: .2rem .8rem; font-weight: 800; font-size: .85rem; }
 .hero .btn-secondary { --bs-btn-bg: var(--paper); }
+.hero.has-art { background: #1b2a41; }
+.hero-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 70% 60%; }
+.hero.has-art::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(27, 42, 65, .92) 0%, rgba(27, 42, 65, .72) 45%, rgba(27, 42, 65, .18) 100%);
+}
+@media (max-width: 767.98px) { .hero.has-art::before { background: linear-gradient(180deg, rgba(27, 42, 65, .88) 0%, rgba(27, 42, 65, .7) 70%, rgba(27, 42, 65, .45) 100%); } }
+.hero-inner > * { animation: slideup .7s var(--ease-out) both; }
+.hero-inner > :nth-child(2) { animation-delay: .08s; }
+.hero-inner > :nth-child(3) { animation-delay: .16s; }
+.hero-inner > :nth-child(n+4) { animation-delay: .24s; }
+
+/* Illustrations (Views/Shared/Art), Drop-y mascot and credited photos */
+.art-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.art { display: block; width: 100%; height: auto; }
+.art .art-off { transform: translate(4px, 3px); opacity: .9; mix-blend-mode: multiply; }
+.art .art-beat { transform-box: fill-box; transform-origin: center; animation: heartbeat 2.4s ease-in-out infinite; }
+.art .art-draw { stroke-dasharray: 120; stroke-dashoffset: 120; animation: draw 1.4s var(--ease-out) .3s forwards; }
+.art .art-bob { animation: bob 1.1s ease-in-out infinite alternate; }
+.art .art-road { animation: road 1.2s linear infinite; }
+.art .art-flag { transform-box: fill-box; transform-origin: left center; animation: flag 1.6s ease-in-out infinite alternate; }
+.art .art-pop { transform-box: fill-box; transform-origin: bottom center; animation: pop 4s var(--ease-out) infinite; }
+.art .art-pop-2 { animation-delay: 1.2s; }
+
+.drop-y { flex-shrink: 0; transform-origin: 50% 90%; animation: wobble 3.2s ease-in-out infinite; }
+.drop-y.is-sleepy, .drop-y.is-sad { animation-duration: 5s; }
+.drop-y .drop-y-eye { transform-box: fill-box; transform-origin: center; animation: blink 4.5s infinite; }
+
+.photo-frame { position: relative; overflow: hidden; border: var(--border); border-radius: var(--radius-lg); background: var(--paper-2); box-shadow: var(--shadow-ink); }
+.photo-frame.ratio-4x3 { aspect-ratio: 4 / 3; }
+.photo-frame.ratio-16x9 { aspect-ratio: 16 / 9; }
+.photo-frame.ratio-1x1 { aspect-ratio: 1 / 1; }
+.photo-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease-out); }
+.photo:hover .photo-frame img { transform: scale(1.03); }
+.photo-credit {
+  position: absolute; right: .45rem; bottom: .45rem; border-radius: 999px; padding: .1rem .55rem;
+  background: rgba(27, 42, 65, .78); color: #fff8f0; font-size: .75rem; font-weight: 700; text-decoration: none;
+}
+.photo-credit:hover, .photo-credit:focus-visible { background: #1b2a41; color: #fff; }
+.art-card { border: var(--border); border-radius: var(--radius-lg); background: var(--paper-2); box-shadow: var(--shadow-ink); padding: .75rem 1rem .25rem; }
+.empty-state .drop-y { margin-inline: auto; }
+.status-hero .drop-y { width: 3.5rem; height: auto; }
+.photo-caption { font-family: var(--font-hand); font-size: 1.45rem; line-height: 1.1; margin-top: .45rem; color: var(--ink-80); transform: rotate(-1deg); }
 
 /* ----- 6. Motion ----- */
+@keyframes wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-2px); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes bob { to { transform: translateY(-3px); } }
+@keyframes road { to { stroke-dashoffset: -48; } }
+@keyframes flag { to { transform: skewY(-6deg) scaleX(.9); } }
+@keyframes pop { 0%, 8% { transform: scale(0); opacity: 0; } 16%, 80% { transform: scale(1); opacity: 1; } 90%, 100% { transform: scale(0); opacity: 0; } }
+@keyframes slideup { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes heartbeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.2); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
 @keyframes fadeup { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes pulsepin { 0% { box-shadow: 0 0 0 0 rgba(215, 38, 61, .55); } 100% { box-shadow: 0 0 0 16px rgba(215, 38, 61, 0); } }

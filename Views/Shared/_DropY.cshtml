@@ -1,0 +1,36 @@
+@* Drop-y, the DUG+ONG mascot. Model: mood ("happy", "calm", "sad", "wow", "sleepy"). Decorative: hidden from screen readers. *@
+@model string?
+@{
+    var mood = string.IsNullOrEmpty(Model) ? "happy" : Model;
+    var mouth = mood switch
+    {
+        "calm" => "M35 68 q6 3 12 0",
+        "sad" => "M33 72 q8 -8 16 0",
+        _ => "M33 66 q8 8 16 0",
+    };
+}
+<svg class="drop-y is-@mood" viewBox="0 0 80 92" width="72" height="83" aria-hidden="true" focusable="false">
+    <path d="M43 6 C52 22 70 38 70 58 C70 76 57 87 41 87 C24 87 11 76 12 58 C12 38 31 22 40 5 Z" fill="#FFB627" transform="translate(3 3)" />
+    <path d="M41 5 C50 21 68 37 69 57 C69 75 56 86 40 86 C23 86 10 75 11 57 C12 37 30 21 39 4 Z" fill="#D7263D" stroke="#1B2A41" stroke-width="2.4" stroke-linejoin="round" />
+    <path d="M24 50 C24 42 28 36 32 32" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".75" />
+    @if (mood == "sleepy")
+    {
+        <path d="M29 58 q4 3 8 0 M45 58 q4 3 8 0" stroke="#1B2A41" stroke-width="2.6" fill="none" stroke-linecap="round" />
+        @:<text x="58" y="30" font-family="Caveat" font-size="16" fill="#1B2A41">z</text>
+    }
+    else
+    {
+        <circle class="drop-y-eye" cx="32" cy="57" r="3.4" fill="#1B2A41" />
+        <circle class="drop-y-eye" cx="50" cy="57" r="3.4" fill="#1B2A41" />
+    }
+    @if (mood == "wow")
+    {
+        <ellipse cx="41" cy="69" rx="4" ry="5" fill="#1B2A41" />
+    }
+    else
+    {
+        <path d="@mouth" stroke="#1B2A41" stroke-width="2.6" fill="none" stroke-linecap="round" />
+    }
+    <circle cx="25" cy="64" r="3.5" fill="#FF8FA0" opacity=".8" />
+    <circle cx="57" cy="64" r="3.5" fill="#FF8FA0" opacity=".8" />
+</svg>

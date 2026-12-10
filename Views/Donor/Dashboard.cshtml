@@ -206,7 +206,7 @@
                                 break;
                             case DonorRequestsEmptyReason.InCooldown:
                                 <div class="empty-state py-3">
-                                    @Html.Icon("hourglass", "empty-icon")
+                                    <partial name="_DropY" model='"sleepy"' />
                                     <h3>Resting after your donation</h3>
                                     <p>Requests are hidden during your 3-month rest. We'll show them again on your next eligible date.</p>
                                 </div>
@@ -320,7 +320,7 @@
                 {
                     <h2 id="cooldown-heading" class="h5">Ready to donate</h2>
                     <div class="d-flex gap-3 align-items-center">
-                        <span class="icon-circle is-ok">@Html.Icon("check")</span>
+                        <partial name="_DropY" model='"happy"' />
                         <p class="mb-0">
                             You can donate now.
                             @if (Model.LastDonationDate is { } last)
