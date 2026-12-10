@@ -59,6 +59,12 @@ namespace Dugtong.Controllers
             return View();
         }
 
+        /// <summary>Credits for the documentary photos used across the site (see <see cref="Helpers.Photos"/>).</summary>
+        public IActionResult Credits()
+        {
+            return View(Helpers.Photos.All);
+        }
+
         /// <summary>"Can I donate?" guide. Answered in the browser; nothing is posted or stored.</summary>
         public IActionResult Eligibility()
         {

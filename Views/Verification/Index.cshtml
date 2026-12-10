@@ -61,7 +61,7 @@
         <section class="card @tone" aria-labelledby="status-title">
             <div class="card-body">
                 <div class="status-hero">
-                    <span class="icon-circle @iconTone">@Html.Icon(icon)</span>
+                    <partial name="_DropY" model='@(status == VerificationStatus.Approved ? "happy" : status == VerificationStatus.Rejected ? "sad" : "calm")' />
                     <div>
                         <p class="mb-0">Status: <span class="badge @badge" id="verification-status">@label</span></p>
                         <h2 id="status-title">Account verification</h2>
@@ -166,6 +166,14 @@
     </div>
 
     <aside class="col-12 col-lg-5 account-aside">
+        @if (status == VerificationStatus.Approved)
+        {
+            <partial name="_Photo" model='new PhotoFigure(Photos.Nurse, "A nurse and donors at a Philippine Red Cross bloodletting drive", "Welcome sa bayanihan!")' />
+        }
+        else
+        {
+            <partial name="_Photo" model='new PhotoFigure(Photos.Screening, "Donor screening table at a bloodletting drive")' />
+        }
         @if (status == VerificationStatus.Approved)
         {
             <div class="tip">

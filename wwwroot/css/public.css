@@ -24,6 +24,10 @@
 .lead-sm { font-size: 1.1rem; color: var(--ink-80); }
 
 .steps .card-body { display: flex; flex-direction: column; }
+.step-card { overflow: hidden; }
+.step-art { background: var(--paper-2); border-bottom: 1.5px solid var(--ink); padding: .75rem 1.5rem .25rem; }
+.step-art .art { max-height: 170px; margin-inline: auto; }
+.step-card:hover .step-art .art { animation: wobble 1.2s ease-in-out; }
 .step-num {
   display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px;
   background: var(--crimson); color: #fff; font-weight: 900; border: 1.5px solid var(--ink); box-shadow: var(--shadow-ink-sm);
@@ -43,12 +47,22 @@
 
 .bayanihan-band { background: var(--paper-2); border-bottom: 1.5px solid var(--ink); }
 .bayanihan-band .banig { border-top: 0; }
+.bayanihan-media { position: relative; }
+.bayanihan-media .bayanihan-fact { margin-top: 1rem; }
+@media (min-width: 992px) {
+  .bayanihan-media { padding-bottom: 5.5rem; }
+  .bayanihan-media .photo-caption { text-align: right; }
+  .bayanihan-media .bayanihan-fact { position: absolute; left: -1.5rem; bottom: 0; max-width: 20rem; margin: 0; transform: rotate(-1.5deg); }
+}
 .fact-big { font-size: 2.4rem; font-weight: 900; color: var(--crimson); line-height: 1; }
 
 .partner-card h3 { font-size: 1.15rem; margin: .75rem 0 .35rem; }
 .partner-card p { color: var(--ink-80); }
 
 .cta-band { background: var(--crimson); color: #fff; border-top: 1.5px solid var(--ink); }
+.cta-band.has-photo { position: relative; isolation: isolate; overflow: hidden; background: #b51d31; }
+.cta-band.has-photo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(215, 38, 61, .86); }
+.cta-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
 .cta-band h2 { color: #fff; font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem); max-width: 26ch; }
 .cta-hand { font-family: var(--font-hand); color: var(--mango); font-size: 1.8rem; line-height: 1; }
 .cta-band .btn-secondary { --bs-btn-bg: var(--paper); }
@@ -225,3 +239,7 @@
 .remarks-box p:last-child { margin-bottom: 0; }
 .doc-list .list-group-item { display: flex; gap: .85rem; align-items: center; }
 .doc-list .doc-name { font-size: .9rem; color: var(--ink-70); word-break: break-all; }
+
+/* ----- Photo credits ----- */
+.credit-card { overflow: hidden; }
+.credit-thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-bottom: 1.5px solid var(--ink); }

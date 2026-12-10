@@ -1,0 +1,12 @@
+@* A credited documentary photo. Every photo links to the Photo credits page, as its licence asks. *@
+@model Dugtong.Helpers.PhotoFigure
+<figure class="photo m-0">
+    <div class="photo-frame ratio-@Model.Ratio">
+        <img src="@Url.Content(Model.Photo.Url)" alt="@Model.Alt" loading="lazy" decoding="async" />
+        <a class="photo-credit" href="@Url.Action("Credits", "Home")#photo-@Model.Photo.Key">Photo: @Model.Photo.Artist<span class="visually-hidden">, @Model.Photo.License. See photo credits</span></a>
+    </div>
+    @if (!string.IsNullOrEmpty(Model.Caption))
+    {
+        <figcaption class="photo-caption" lang="fil">@Model.Caption</figcaption>
+    }
+</figure>
