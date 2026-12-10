@@ -1,58 +1,229 @@
-﻿@{
-    ViewData["Title"] = "Welcome";
+﻿@model Dugtong.ViewModels.LandingViewModel
+@{
+    ViewData["Title"] = "";
+    ViewData["FullWidth"] = true;
+    var s = Model.Stats;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
 }
 
-<section class="hero text-center mb-4 mb-md-5">
-    <svg class="hero-drop mb-3" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="currentColor" d="M12 2.5c-.3 0-.6.2-.8.4C8.6 6.3 5 11 5 14.6 5 18.7 8.1 22 12 22s7-3.3 7-7.4c0-3.6-3.6-8.3-6.2-11.7-.2-.2-.5-.4-.8-.4z"/>
-    </svg>
-    <h1 class="display-5">DUG+ONG</h1>
-    <p class="lead mx-auto" style="max-width: 40rem;">
-        Blood donation coordination for Metro Manila. We connect people who need blood with compatible donors nearby,
-        closest first.
-    </p>
-    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <a class="btn btn-light btn-lg px-4" asp-controller="Dashboard" asp-action="Index">Go to my dashboard</a>
-        }
-        else
-        {
-            <a class="btn btn-light btn-lg px-4" asp-area="Identity" asp-page="/Account/Register">Register</a>
-            <a class="btn btn-outline-light btn-lg px-4" asp-area="Identity" asp-page="/Account/Login">Log in</a>
-        }
-        <a class="btn btn-outline-light btn-lg px-4" asp-controller="Home" asp-action="Compatibility">Blood type compatibility</a>
+<section class="hero" aria-labelledby="hero-title">
+    <div class="container hero-inner">
+        <p class="hero-hand" lang="fil">Gawa ng bayanihan, para sa bayan.</p>
+        <h1 id="hero-title" class="mt-1" lang="fil">Ang dugong magdurugtong sa bawat pusong tumutugon</h1>
+        <p class="lead mt-3">Find verified blood donors near the hospital, anywhere in Metro Manila. Compatible matches, closest first.</p>
+        <div class="d-flex flex-column flex-sm-row gap-3 mt-4 hero-actions">
+            <a class="btn btn-primary btn-lg" asp-area="Identity" asp-page="/Account/Register">@Html.Icon("user-plus") Create account</a>
+            <a class="btn btn-secondary btn-lg" href="~/Hospitals">@Html.Icon("hospital") Find a hospital</a>
+        </div>
+        <ul class="list-unstyled d-flex flex-wrap gap-2 mt-4 mb-0" aria-label="At a glance">
+            <li class="hero-pill">Free</li>
+            <li class="hero-pill">Verified accounts</li>
+            <li class="hero-pill">Metro Manila</li>
+        </ul>
     </div>
 </section>
 
-<section class="row g-3 mb-4">
-    <div class="col-12 col-md-4">
-        <div class="card h-100">
-            <div class="card-body p-4">
-                <span class="feature-icon">1</span>
-                <h2 class="h5">One account, two modes</h2>
-                <p class="mb-0">Sign up once and switch between Donor mode and Requester mode with a button. An admin verifies your government ID and blood type proof before you can donate or request.</p>
+<section class="stats-band" aria-labelledby="stats-title">
+    <div class="container py-4">
+        <h2 id="stats-title" class="visually-hidden">DUG+ONG right now</h2>
+        <dl class="stats-grid mb-0">
+            <div class="stats-item">
+                <dt>Verified donors</dt>
+                <dd>@s.VerifiedDonors.ToString("N0")</dd>
+            </div>
+            <div class="stats-item">
+                <dt>Open requests</dt>
+                <dd>@s.OpenRequests.ToString("N0")</dd>
+            </div>
+            <div class="stats-item">
+                <dt>Requests fulfilled</dt>
+                <dd>@s.FulfilledRequests.ToString("N0")</dd>
+            </div>
+            <div class="stats-item">
+                <dt>Donations completed</dt>
+                <dd>@s.CompletedDonations.ToString("N0")</dd>
+            </div>
+        </dl>
+        @if (s.IsEmpty)
+        {
+            <p class="stats-empty mb-0 mt-3">We're just getting started. Be one of the first verified donors in Metro Manila.</p>
+        }
+    </div>
+</section>
+
+<div class="container py-5">
+    <section id="how-it-works" class="landing-section scroll-target" aria-labelledby="how-title">
+        <div class="section-title mt-0">
+            <h2 id="how-title">How it works</h2>
+        </div>
+        <ol class="row g-4 list-unstyled mb-0 steps">
+            <li class="col-12 col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <span class="step-num" aria-hidden="true">1</span>
+                        <h3 class="step-title"><span lang="fil">Humiling</span> <span class="step-en">Request</span></h3>
+                        <p>A verified user in Requester mode posts the blood type the patient needs, the units, the urgency and a pin on the hospital.</p>
+                        <p class="step-next mb-0">@Html.Icon("arrow-right") It reaches verified donors whose blood is compatible.</p>
+                    </div>
+                </div>
+            </li>
+            <li class="col-12 col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <span class="step-num" aria-hidden="true">2</span>
+                        <h3 class="step-title"><span lang="fil">Itugma</span> <span class="step-en">Match</span></h3>
+                        <p>Compatible, available donors see the request sorted by distance, closest first. An A+ request reaches O−, O+, A− and A+ donors.</p>
+                        <p class="step-next mb-0">@Html.Icon("lock") Contact details unlock only when a donor accepts.</p>
+                    </div>
+                </div>
+            </li>
+            <li class="col-12 col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <span class="step-num" aria-hidden="true">3</span>
+                        <h3 class="step-title"><span lang="fil">Kumpirmahin</span> <span class="step-en">Confirm</span></h3>
+                        <p>Call the hospital or blood bank first. They screen the donor and collect the blood. The requester then marks the donation completed.</p>
+                        <p class="step-next mb-0">@Html.Icon("clock") The donor rests for 3 months before the next donation.</p>
+                    </div>
+                </div>
+            </li>
+        </ol>
+    </section>
+
+    <section class="landing-section row g-4 g-lg-5 align-items-center" aria-labelledby="local-title">
+        <div class="col-12 col-lg-6">
+            <p class="eyebrow" lang="fil">Para lang sa malapit</p>
+            <h2 id="local-title" class="display-title">Your request stays local and private.</h2>
+            <ul class="icon-list list-unstyled mt-4 mb-3">
+                <li><span class="icon-circle">@Html.Icon("map-pin")</span><span>Requests and donors are limited to Metro Manila, and matches are sorted closest first.</span></li>
+                <li><span class="icon-circle">@Html.Icon("shield-check")</span><span>Only verified accounts can post, accept, or appear in matches.</span></li>
+                <li><span class="icon-circle">@Html.Icon("lock")</span><span>A donor's phone number and exact location unlock only after they accept, and only for that requester.</span></li>
+                <li><span class="icon-circle">@Html.Icon("locate")</span><span>Location is shared only when you press the button. We never track you in the background.</span></li>
+            </ul>
+            <a class="btn btn-link" asp-controller="Home" asp-action="Privacy">Read our privacy notice</a>
+        </div>
+        <div class="col-12 col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="h5 mb-3">What a requester sees about a donor</h3>
+                    <div class="table-responsive privacy-table">
+                        <table class="table">
+                            <caption class="visually-hidden">Donor details shown to a requester before and after the donor accepts</caption>
+                            <thead>
+                                <tr><th scope="col">Detail</th><th scope="col">Before accepting</th><th scope="col">After accepting</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><th scope="row">Blood type</th><td>@Html.Icon("check", label: "Shown")</td><td>@Html.Icon("check", label: "Shown")</td></tr>
+                                <tr><th scope="row">Distance</th><td>Rounded to 0.5 km</td><td>@Html.Icon("check", label: "Shown")</td></tr>
+                                <tr><th scope="row">Name and phone</th><td>@Html.Icon("lock", label: "Hidden") Hidden</td><td>@Html.Icon("check", label: "Shown")</td></tr>
+                                <tr><th scope="row">Exact location</th><td>@Html.Icon("lock", label: "Hidden") City only</td><td>On a map</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="form-hint mb-0 mt-3">After accepting, details are shown only to the requester of that one request.</p>
+                </div>
             </div>
         </div>
-    </div>
-    <div class="col-12 col-md-4">
-        <div class="card h-100">
-            <div class="card-body p-4">
-                <span class="feature-icon">2</span>
-                <h2 class="h5">Compatible matches</h2>
-                <p class="mb-0">Requesters post the blood type the patient needs and pin the hospital. We match donors whose blood is <em>compatible</em>, not only identical, and who are available and past their 3-month cooldown.</p>
+    </section>
+
+    <section class="landing-section row g-4 g-lg-5" aria-label="Blood types and questions">
+        <div class="col-12 col-lg-6">
+            <div class="section-title mt-0">
+                <h2>Who can donate?</h2>
+                <a class="btn btn-link" asp-controller="Home" asp-action="Compatibility">Full chart</a>
+            </div>
+            <div class="card">
+                <div class="card-body">
+                    <partial name="_CompatExplorer" model="Model.Explorer" />
+                </div>
             </div>
         </div>
-    </div>
-    <div class="col-12 col-md-4">
-        <div class="card h-100">
-            <div class="card-body p-4">
-                <span class="feature-icon">3</span>
-                <h2 class="h5">Closest first</h2>
-                <p class="mb-0">Both sides see matches sorted by distance. A donor's contact details and location are shared only with the requester after the donor accepts.</p>
+        <div class="col-12 col-lg-6">
+            <div class="section-title mt-0">
+                <h2>Questions</h2>
+                <a class="btn btn-link" asp-controller="Home" asp-action="Help">Help Center</a>
+            </div>
+            <partial name="_Faq" model="@("landing-faq")" />
+        </div>
+    </section>
+</div>
+
+<section class="bayanihan-band" aria-labelledby="bayanihan-title">
+    <div class="banig" aria-hidden="true"></div>
+    <div class="container py-5">
+        <div class="row g-4 align-items-center">
+            <div class="col-12 col-lg-7">
+                <p class="eyebrow" lang="fil">Ang diwa ng bayanihan</p>
+                <h2 id="bayanihan-title" class="display-title" lang="fil">Noon, buong baryo ang nagbubuhat ng bahay. Ngayon, sama-sama nating dudugtungan ang buhay ng bawat isa.</h2>
+                <p class="lead-sm mt-3 mb-0">No one carries the load alone. Neighbors helping neighbors, one donation at a time.</p>
+            </div>
+            <div class="col-12 col-lg-5">
+                <div class="card card-tone-mango">
+                    <div class="card-body">
+                        <p class="fact-big mb-1">Up to 3</p>
+                        <p class="mb-3">patients can be helped by one whole blood donation, once it is separated into red cells, plasma and platelets.</p>
+                        <a class="btn btn-outline-secondary" href="@Url.Action("Help", "Home")#myths">@Html.Icon("book-open") Myth or fact?</a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </section>
 
-<p class="text-muted small text-center">Only Metro Manila is supported. Location is shared only when you press the button, never in the background.</p>
+<div class="container py-5">
+    <section class="landing-section mb-0" aria-labelledby="connect-title">
+        <div class="section-title mt-0">
+            <h2 id="connect-title">Connect with us</h2>
+            <a class="btn btn-link" href="@Url.Action("Help", "Home")#contact">Contact</a>
+        </div>
+        <ul class="row g-3 list-unstyled mb-0">
+            <li class="col-12 col-sm-6 col-lg-3">
+                <div class="card h-100 partner-card"><div class="card-body">
+                    <span class="icon-circle">@Html.Icon("hospital")</span>
+                    <h3>Hospitals</h3>
+                    <p class="mb-0">Point families to DUG+ONG when a patient needs replacement donors.</p>
+                </div></div>
+            </li>
+            <li class="col-12 col-sm-6 col-lg-3">
+                <div class="card h-100 partner-card"><div class="card-body">
+                    <span class="icon-circle is-teal">@Html.Icon("building")</span>
+                    <h3>Blood banks</h3>
+                    <p class="mb-0">Screen and collect from donors who arrive ready, knowing their type and their cooldown.</p>
+                </div></div>
+            </li>
+            <li class="col-12 col-sm-6 col-lg-3">
+                <div class="card h-100 partner-card"><div class="card-body">
+                    <span class="icon-circle is-mango">@Html.Icon("users")</span>
+                    <h3>LGUs and barangays</h3>
+                    <p class="mb-0">Encourage residents to register as verified donors in their city.</p>
+                </div></div>
+            </li>
+            <li class="col-12 col-sm-6 col-lg-3">
+                <div class="card h-100 partner-card"><div class="card-body">
+                    <span class="icon-circle is-ok">@Html.Icon("book-open")</span>
+                    <h3>Schools and offices</h3>
+                    <p class="mb-0">Share DUG+ONG with your community so help is always nearby.</p>
+                </div></div>
+            </li>
+        </ul>
+    </section>
+</div>
+
+<section class="cta-band" aria-labelledby="cta-title">
+    <div class="container py-5 d-flex flex-column flex-lg-row gap-4 align-items-lg-center justify-content-between">
+        <div>
+            <p class="cta-hand mb-1" lang="fil">Maging bayani ng komunidad.</p>
+            <h2 id="cta-title" class="mb-0">One account. Donate or request, whenever it's needed.</h2>
+        </div>
+        <div class="d-flex flex-column flex-sm-row gap-3">
+            <a class="btn btn-secondary btn-lg" asp-area="Identity" asp-page="/Account/Register">@Html.Icon("user-plus") Create account</a>
+            <a class="btn btn-link cta-link" asp-controller="Home" asp-action="Eligibility">Can I donate?</a>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/public.js" asp-append-version="true"></script>
+}

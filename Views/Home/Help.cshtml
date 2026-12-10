@@ -1,0 +1,159 @@
+@model Dugtong.ViewModels.HelpViewModel
+@{
+    ViewData["Title"] = "Help Center";
+    var myths = new (string Statement, bool IsFact, string Why)[]
+    {
+        ("Donating blood makes you weak for weeks.", false,
+         "Your body replaces the fluid in about a day. Most donors go back to normal activities the same day after resting and drinking water."),
+        ("Whole blood donors wait about 3 months between donations.", true,
+         "The wait lets your body rebuild iron and red cells. DUG+ONG starts your 3-month cooldown when a donation is marked completed."),
+        ("People with tattoos can never donate.", false,
+         "You may need to wait for a period after getting a tattoo. After that, the blood bank can screen you like anyone else."),
+        ("One donation can help up to 3 patients.", true,
+         "A whole blood donation can be separated into red cells, plasma and platelets for different patients."),
+        ("You can get an infection from donating.", false,
+         "Every needle and bag is new, sterile, and used only once, then thrown away."),
+        ("Any blood type can safely receive any other type.", false,
+         "Red cells must be compatible. For example, an A+ patient can receive from O−, O+, A− and A+ donors only."),
+    };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow" lang="fil">Nandito kami para tumulong</p>
+        <h1>Help Center</h1>
+        <p class="lead">Search common questions, learn how DUG+ONG works, or get in touch.</p>
+    </div>
+</header>
+
+<div class="row g-4 g-lg-5">
+    <div class="col-12 col-lg-8">
+        <section aria-labelledby="faq-title">
+            <h2 id="faq-title" class="visually-hidden">Frequently asked questions</h2>
+            <div class="mb-3">
+                <label for="help-search" class="form-label">Search help</label>
+                <div class="help-search">
+                    @Html.Icon("search")
+                    <input id="help-search" type="search" class="form-control" placeholder="Try verify, privacy or cooldown"
+                           autocomplete="off" data-faq-search="#help-faq" data-faq-empty="#help-faq-empty" aria-describedby="help-search-status" />
+                </div>
+                <p id="help-search-status" class="visually-hidden" role="status" data-faq-status></p>
+            </div>
+
+            <partial name="_Faq" model="@("help-faq")" />
+
+            <div id="help-faq-empty" class="empty-state mt-3" hidden>
+                @Html.Icon("search", "empty-icon")
+                <h3>No answers for "<span data-faq-term></span>"</h3>
+                <p>Try another word, or contact us below.</p>
+                <button type="button" class="btn btn-outline-secondary" data-faq-clear>Clear search</button>
+            </div>
+        </section>
+
+        <section class="mt-5" aria-labelledby="guides-title">
+            <div class="section-title"><h2 id="guides-title">Guides</h2></div>
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="guide-card mb-3"><span class="icon-circle">@Html.Icon("shield-check")</span><h3>How verification works</h3></div>
+                            <ol class="guide-steps">
+                                <li>When you register, upload a government ID and a blood type proof (blood donor card, medical certificate or blood type certification).</li>
+                                <li>An admin checks that your name matches your ID and your blood type matches your proof.</li>
+                                <li>You are approved, or you get the admin's remarks and can resubmit your documents.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="guide-card mb-3"><span class="icon-circle is-teal">@Html.Icon("activity")</span><h3>How matching works</h3></div>
+                            <ol class="guide-steps">
+                                <li>We find verified, available donors whose red cells are compatible with the patient.</li>
+                                <li>Donors in their 3-month cooldown and the requester themself are left out.</li>
+                                <li>Results are sorted by distance from the hospital, closest first.</li>
+                            </ol>
+                            <a class="btn btn-link px-0" asp-controller="Home" asp-action="Compatibility">See the compatibility chart</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <a class="card h-100" asp-controller="Home" asp-action="Privacy">
+                        <div class="card-body guide-card"><span class="icon-circle">@Html.Icon("lock")</span><div><h3>Privacy</h3><p>What we collect and who sees it</p></div></div>
+                    </a>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <a class="card h-100" asp-controller="Home" asp-action="Safety">
+                        <div class="card-body guide-card"><span class="icon-circle is-mango">@Html.Icon("triangle-alert")</span><div><h3>Safety</h3><p>Meeting safely and spotting scams</p></div></div>
+                    </a>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <a class="card h-100" asp-controller="Home" asp-action="Eligibility">
+                        <div class="card-body guide-card"><span class="icon-circle is-ok">@Html.Icon("list-checks")</span><div><h3>Can I donate?</h3><p>Four quick questions</p></div></div>
+                    </a>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <aside class="col-12 col-lg-4 account-aside">
+        <section id="contact" class="card scroll-target" aria-labelledby="contact-title">
+            <div class="card-body">
+                <h2 id="contact-title" class="h4">Contact us</h2>
+                @if (Model.SupportEmail is { } email)
+                {
+                    <p>Questions about your account, verification, or a request? Email the DUG+ONG team.</p>
+                    <a class="btn btn-primary w-100" href="mailto:@email">@Html.Icon("mail") @email</a>
+                    <p class="form-hint mt-2 mb-0">Please don't send ID photos or medical records by email. Upload documents only through your account.</p>
+                }
+                else
+                {
+                    <p class="mb-0">Contact your DUG+ONG administrator for help with your account, verification, or a request.</p>
+                }
+            </div>
+        </section>
+        <div class="tip">
+            @Html.Icon("siren", "tip-icon")
+            <div>
+                <p class="tip-title">Emergency?</p>
+                <p>Call 911, or call the hospital directly. DUG+ONG coordinates donors but is not an emergency service.</p>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<section id="myths" class="mt-5 scroll-target" aria-labelledby="myths-title">
+    <div class="section-title">
+        <h2 id="myths-title">Myth or fact?</h2>
+    </div>
+    <p class="text-muted">Common worries about donating, cleared up. Read the statement, then reveal the answer.</p>
+    <ul class="myth-grid" data-myths>
+        @for (var i = 0; i < myths.Length; i++)
+        {
+            var m = myths[i];
+            var verdict = m.IsFact ? "Fact" : "Myth";
+            <li class="myth">
+                <div class="myth-inner">
+                    <div class="myth-face myth-front">
+                        <p class="eyebrow mb-0">Myth or fact? @(i + 1) of @myths.Length</p>
+                        <p class="myth-q">&ldquo;@m.Statement&rdquo;</p>
+                    </div>
+                    <div class="myth-face myth-back @(m.IsFact ? "is-fact" : "is-myth")">
+                        <p class="myth-verdict">@verdict!</p>
+                        <p>@m.Why</p>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary align-self-center" data-myth-toggle hidden
+                        aria-pressed="false">Reveal the answer</button>
+            </li>
+        }
+    </ul>
+</section>
+
+@section Scripts {
+    <script src="~/js/public.js" asp-append-version="true"></script>
+}

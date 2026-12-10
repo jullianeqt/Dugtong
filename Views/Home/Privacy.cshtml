@@ -1,36 +1,51 @@
-﻿@{
+﻿@using Dugtong.ViewModels
+@{
     ViewData["Title"] = "Privacy Notice";
+    ViewData["LegalIcon"] = "lock";
+    var sections = new List<LegalSection>
+    {
+        new("promise", "Our promise",
+            "DUG+ONG helps people who need blood find compatible donors in Metro Manila. This notice explains, in plain language, what we collect and why, as required by the Data Privacy Act of 2012 (RA 10173). We collect only what we need to verify accounts and coordinate donations."),
+        new("collect", "What we collect", "When you register and use DUG+ONG, we keep:",
+        [
+            "Your name, Gmail address, mobile number and address (street/barangay and city).",
+            "Your declared blood type.",
+            "A copy of your government ID and a blood type proof (blood donor card, medical certificate or blood type certification).",
+            "Your location, only when you press a button to share it. We never track you in the background.",
+            "Your donation and request history inside the app.",
+        ]),
+        new("why", "Why we collect it", "We use your information only to:",
+        [
+            "Verify your identity and blood type before you can donate or request blood.",
+            "Match compatible donors and requests and sort them by distance.",
+            "Show you your own requests, responses and donation history.",
+        ]),
+        new("who", "Who can see it", "Access depends on your role and on what you have agreed to share:",
+        [
+            "Admins can view your verification documents and account details to review your account.",
+            "Other users see only blood-type compatibility and an approximate distance and city.",
+            "A requester sees your contact details and shared location only after you accept their request, and only for that request.",
+            "We do not sell your data or share it with advertisers.",
+        ]),
+        new("documents", "Your verification documents",
+            "Your government ID and blood type proof are stored privately on the server, outside the public website. Only you and DUG+ONG admins can open them. They are used only to confirm your name and declared blood type; DUG+ONG is not a medical certificate verification system."),
+        new("keep", "How long we keep it",
+            "We keep your account data and documents while your account is active. Verification documents are stored privately and are never publicly accessible. After you ask us to delete your account, we remove your personal data, except records we must keep for safety or legal reasons."),
+        new("rights", "Your rights and deletion requests",
+            "Under RA 10173 you may access, correct, or ask us to delete your personal data, and object to its processing. You may also file a complaint with the National Privacy Commission. To make a request, contact your DUG+ONG administrator through the Help Center."),
+    };
 }
-<h1>@ViewData["Title"]</h1>
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
 
-<p class="small intro-serif">DUG+ONG helps people who need blood find compatible donors in Metro Manila. This notice explains, in plain language, what we collect and why, as required by the Data Privacy Act of 2012 (RA 10173).</p>
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Your data, your rights</p>
+        <h1>Privacy notice</h1>
+        <p class="lead">How DUG+ONG protects you and your data.</p>
+    </div>
+</header>
 
-<h2 class="h4 mt-4">What we collect</h2>
-<ul>
-    <li>Your name, Gmail address, mobile number and address (street/barangay and city).</li>
-    <li>Your declared blood type.</li>
-    <li>A copy of your government ID and a blood type proof (blood donor card, medical certificate or blood type certification).</li>
-    <li>Your location, only when you press a button to share it. We never track you in the background.</li>
-    <li>Your donation and request history inside the app.</li>
-</ul>
-
-<h2 class="h4 mt-4">Why we collect it</h2>
-<ul>
-    <li>To verify your identity and blood type before you can donate or request blood.</li>
-    <li>To match compatible donors and requests and sort them by distance.</li>
-</ul>
-
-<h2 class="h4 mt-4">Who can see it</h2>
-<ul>
-    <li>Admins can view your verification documents and account details to review your account.</li>
-    <li>Other users see only blood-type compatibility and an approximate distance and city.</li>
-    <li>A requester sees your contact details and shared location only after you accept their request, and only for that request.</li>
-    <li>We do not sell your data or share it with advertisers.</li>
-</ul>
-
-<h2 class="h4 mt-4">How long we keep it</h2>
-<p>We keep your account data and documents while your account is active. Verification documents are stored privately and are never publicly accessible. After you ask us to delete your account, we remove your personal data, except records we must keep for safety or legal reasons.</p>
-
-<h2 class="h4 mt-4">Your rights and deletion requests</h2>
-<p>Under RA 10173 you may access, correct, or ask us to delete your personal data, and object to its processing. To make a request, contact the DUG+ONG administrators using the contact details provided by your project team.</p>
-
+<partial name="_LegalTabs" />
+<partial name="_LegalDoc" model="sections" />
