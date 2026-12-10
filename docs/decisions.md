@@ -58,3 +58,9 @@ New entries. The ones above are unchanged.
 | D-22 | Config keys | `Storage:UploadRoot`, `Storage:MaxFileBytes`, `Maps:TileUrl`. | Documented in [setup-guide.md](setup-guide.md) |
 | D-23 | Unverified users | Redirected to `/Verification` with a message (not a raw 403) when they hit a `VerifiedAccount` action. A name or blood type change creates an empty Pending submission to complete at `/Verification/Attach`. | Friendlier, consistent with D-4 and D-5 |
 | D-24 | Requester's "Compatible donors nearby" | Excludes donors whose response to **that request** is `Declined`, `Accepted` or `Completed` (SQL `NOT EXISTS`). `Cancelled` or no response still lists. Other requests are unaffected. The requester dashboard's nearest-donor distance uses the same method. | A donor who said no is not available for it. Accepted/completed donors already show under Accepted donors, so listing them twice is confusing |
+
+## 2026-12-11 — Maps provider
+
+| # | Topic | Decision | Why |
+|---|---|---|---|
+| D-25 | Maps and hospital search | **Google Maps Platform** (Maps JavaScript API + Places API (New)) when `Maps:GoogleApiKey` is set; **Leaflet + OpenStreetMap stays as the fallback** when it is empty, so pin picking and maps keep working in dev and tests. Hospital discovery (`/Hospitals`, and the hospital search on the request form) needs Google and shows a "not set up" state without a key, never sample data. All Google calls run in the browser with a key restricted by website and API; the server never calls Google. List searches request Pro fields only; phone/hours load on demand. Server-side matching and distance (D-11, D-12) are unchanged. Amends D-8 ("no paid geocoding API"). Setup: [google-maps-setup.md](google-maps-setup.md) | Requested by the user: real nearby hospitals instead of hardcoded lists, with a free fallback |
