@@ -1,0 +1,91 @@
+@using Microsoft.AspNetCore.Identity
+@using Dugtong.Constants
+@inject Dugtong.Services.IAccountModeService AccountModes
+@inject UserManager<ApplicationUser> UserManager
+@{
+    // ASP.NET Identity's built-in pages (login, manage account, etc.) get extra spacing rules in site.css.
+    var isIdentityArea = string.Equals(ViewContext.RouteData.Values["area"] as string, "Identity", StringComparison.OrdinalIgnoreCase);
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isAdmin = signedIn && User.IsInRole(Roles.Admin);
+    var isUser = signedIn && !isAdmin && User.IsInRole(Roles.User);
+    AccountMode? mode = null;
+    if (isUser && UserManager.GetUserId(User) is { } uid)
+    {
+        mode = await AccountModes.GetAsync(uid);
+    }
+    var stripe = isAdmin ? "is-admin" : mode == AccountMode.Requester ? "is-requester" : mode == AccountMode.Donor ? "is-donor" : null;
+    ViewData["NavMode"] = mode;
+    var fullWidth = ViewData["FullWidth"] as bool? == true;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1b2a41" />
+    <title>@(ViewData["Title"] is string t && t.Length > 0 ? $"{t} · DUG+ONG" : "DUG+ONG · Dugtong ng buhay")</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" asp-append-version="true" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;600;700;800;900&display=swap" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Dugtong.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="@(isIdentityArea ? "identity-area" : null)">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <div class="utility-bar">
+        <div class="container">
+            <a href="tel:911">@Html.Icon("siren", "siren") <span class="d-none d-sm-inline">Emergency? Call</span> 911</a>
+            <span aria-hidden="true">·</span>
+            <a href="tel:143">Philippine Red Cross 143</a>
+            <span class="ms-auto d-none d-md-inline">Metro Manila blood donor coordination</span>
+        </div>
+    </div>
+    @if (stripe is not null)
+    {
+        <div class="mode-stripe @stripe" aria-hidden="true"></div>
+    }
+
+    <header class="site-header">
+        <partial name="_SiteNav" />
+    </header>
+
+    <div class="site-main">
+        @if (fullWidth)
+        {
+            <main id="main-content" role="main">
+                <div class="container pt-3">
+                    <partial name="_Alerts" />
+                    <partial name="_VerificationBanner" />
+                </div>
+                @RenderBody()
+            </main>
+        }
+        else
+        {
+            <div class="container py-4 py-lg-5">
+                <main id="main-content" role="main" class="pb-3">
+                    <partial name="_Alerts" />
+                    <partial name="_VerificationBanner" />
+                    @RenderBody()
+                </main>
+            </div>
+        }
+    </div>
+
+    <partial name="_SiteFooter" />
+
+    @if (signedIn)
+    {
+        <partial name="_BottomNav" />
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

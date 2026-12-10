@@ -1,0 +1,28 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using Dugtong.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject Dugtong.Services.IAccountModeService AccountModes
+
+<ul class="navbar-nav">
+@if (SignInManager.IsSignedIn(User))
+{
+    @if (User.IsInRole(Dugtong.Constants.Roles.User) && !User.IsInRole(Dugtong.Constants.Roles.Admin))
+    {
+        var userId = UserManager.GetUserId(User);
+        if (userId is not null)
+        {
+            <partial name="_ModeSwitch" model="await AccountModes.GetAsync(userId)" />
+        }
+    }
+    <li class="nav-item">
+        <a  class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @User.Identity?.Name!</a>
+    </li>
+    <li class="nav-item">
+        <form  class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+            <button  type="submit" class="nav-link btn btn-link text-dark">Logout</button>
+        </form>
+    </li>
+}
+@* Signed-out visitors register or log in from the home page hero, not the navbar. *@
+</ul>

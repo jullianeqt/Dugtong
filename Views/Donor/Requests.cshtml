@@ -1,0 +1,84 @@
+@using Dugtong.ViewModels
+@model DonorRequestsViewModel
+@{
+    ViewData["Title"] = "Nearest requests";
+    var options = new (string Label, double? Km)[] { ("Any", null), ("5 km", 5), ("10 km", 10), ("20 km", 20) };
+}
+
+<h1 class="h3 mb-3">Nearest requests</h1>
+
+@if (Model.EmptyReason == DonorRequestsEmptyReason.Unverified)
+{
+    <div class="alert alert-warning">
+        <strong>Pending verification.</strong> An admin must verify your account before you can see or respond to requests.
+        <a asp-controller="Verification" asp-action="Index" class="alert-link">Check your verification status</a>.
+    </div>
+}
+else if (Model.EmptyReason == DonorRequestsEmptyReason.NoProfile)
+{
+    <div class="alert alert-warning">We could not find your donor profile.</div>
+}
+else if (Model.EmptyReason == DonorRequestsEmptyReason.InCooldown)
+{
+    <div class="alert alert-info">
+        You recently donated.
+        @if (Model.NextEligibleDate is { } next)
+        {
+            <span>You can donate again on <strong>@next.LongDate()</strong>.</span>
+        }
+    </div>
+}
+else if (Model.EmptyReason == DonorRequestsEmptyReason.Unavailable)
+{
+    <div class="alert alert-info">
+        You are marked as unavailable, so no requests are shown.
+        <a asp-action="Dashboard" class="alert-link">Go to your dashboard</a> to become available.
+    </div>
+}
+else
+{
+    <form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="Distance filter">
+        <span class="me-1">Distance:</span>
+        @foreach (var o in options)
+        {
+            var active = o.Km == Model.MaxKm;
+            <a class="btn btn-sm @(active ? "btn-danger" : "btn-outline-secondary")"
+               asp-action="Requests" asp-route-maxKm="@o.Km" aria-current="@(active ? "true" : null)">@o.Label</a>
+        }
+    </form>
+
+    @if (Model.EmptyReason == DonorRequestsEmptyReason.NoMatches)
+    {
+        <div class="alert alert-secondary">
+            No open requests match your blood type
+            @(Model.MaxKm is { } km ? $"within {km:0} km" : "right now").
+            @if (Model.MaxKm is not null)
+            {
+                <a asp-action="Requests">Show all distances</a>
+            }
+        </div>
+    }
+    else
+    {
+        // Hospital pins only (already visible to compatible donors). No donor data here.
+        var hospitalPins = Model.Requests
+            .Where(r => r.HospitalLatitude is not null && r.HospitalLongitude is not null)
+            .Select(r => new
+            {
+                lat = r.HospitalLatitude, lng = r.HospitalLongitude, kind = "hospital",
+                label = r.Hospital + " (" + r.RequestBloodType + ")",
+                href = Url.Action("Details", "BloodRequest", new { id = r.BloodRequestId }),
+            }).ToList();
+        if (hospitalPins.Count > 0)
+        {
+            ViewData["MapMode"] = "view";
+            ViewData["MapMarkers"] = System.Text.Json.JsonSerializer.Serialize(hospitalPins);
+            <div class="mb-3"><partial name="_Map" model="@((decimal?)null, (decimal?)null)" /></div>
+        }
+        foreach (var r in Model.Requests)
+        {
+            <partial name="_MatchCard" model="r" />
+        }
+    }
+}
+
