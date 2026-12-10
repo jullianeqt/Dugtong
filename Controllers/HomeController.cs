@@ -59,6 +59,12 @@ namespace Dugtong.Controllers
             return View();
         }
 
+        /// <summary>"Can I donate?" guide. Answered in the browser; nothing is posted or stored.</summary>
+        public IActionResult Eligibility()
+        {
+            return View();
+        }
+
         public IActionResult Compatibility(BloodType? type)
         {
             var types = Enum.GetValues<BloodType>();
