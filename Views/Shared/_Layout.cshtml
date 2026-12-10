@@ -57,7 +57,8 @@
         @if (fullWidth)
         {
             <main id="main-content" role="main">
-                <div class="container pt-3">
+                @* Takes no space unless there is an alert or banner, so full-width pages start right under the header. *@
+                <div class="container page-alerts">
                     <partial name="_Alerts" />
                     <partial name="_VerificationBanner" />
                 </div>
