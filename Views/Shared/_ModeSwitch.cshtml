@@ -1,0 +1,19 @@
+@model AccountMode
+@{
+    var isDonor = Model == AccountMode.Donor;
+}
+@* POST /AccountMode/Switch flips the mode. The active segment is a label; the other segment submits. Mode only changes the UI. *@
+<form asp-controller="AccountMode" asp-action="Switch" method="post" class="d-flex flex-column align-items-lg-end">
+    <div class="mode-switch" role="radiogroup" aria-label="Mode">
+        @if (isDonor)
+        {
+            <span role="radio" aria-checked="true">I'm a Donor</span>
+            <button type="submit" role="radio" aria-checked="false" title="Switch to Requester mode">I need Blood</button>
+        }
+        else
+        {
+            <button type="submit" role="radio" aria-checked="false" title="Switch to Donor mode">I'm a Donor</button>
+            <span role="radio" aria-checked="true">I need Blood</span>
+        }
+    </div>
+</form>

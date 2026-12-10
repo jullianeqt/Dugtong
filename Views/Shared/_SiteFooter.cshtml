@@ -1,0 +1,43 @@
+<footer class="site-footer">
+    <div class="banig" aria-hidden="true"></div>
+    <div class="container py-5">
+        <div class="row g-4">
+            <div class="col-12 col-lg-5">
+                <p class="footer-brand mb-0">DUG+ONG</p>
+                <p class="footer-tagline mb-1">Gawa ng bayanihan, para sa bayan.</p>
+                <p class="mb-0" style="max-width: 38ch; opacity: .8;">Connecting verified blood donors and requesters across Metro Manila, nearest first.</p>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <h2>Be a part</h2>
+                <ul class="list-unstyled d-grid gap-2 mb-0">
+                    <li><a asp-area="Identity" asp-page="/Account/Register">Create account</a></li>
+                    <li><a asp-controller="Hospitals" asp-action="Index">Find hospitals</a></li>
+                    <li><a asp-controller="Home" asp-action="Compatibility">Blood types</a></li>
+                    <li><a asp-controller="Home" asp-action="Eligibility">Can I donate?</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <h2>Help</h2>
+                <ul class="list-unstyled d-grid gap-2 mb-0">
+                    <li><a asp-controller="Home" asp-action="Help">Help Center</a></li>
+                    <li><a href="@Url.Action("Help", "Home")#myths">Myth or fact</a></li>
+                    <li><a href="@Url.Action("Help", "Home")#contact">Contact us</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-md-4 col-lg-3">
+                <h2>Legal</h2>
+                <ul class="list-unstyled d-grid gap-2 mb-0">
+                    <li><a asp-controller="Home" asp-action="Privacy">Privacy</a></li>
+                    <li><a asp-controller="Home" asp-action="Safety">Safety</a></li>
+                    <li><a asp-controller="Home" asp-action="Terms">Terms</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <div class="container py-3 d-flex flex-column flex-md-row gap-2 justify-content-between">
+            <partial name="_DisclaimerFooter" />
+            <span>&copy; 2026 DUG+ONG. A coordination service. We do not collect, store, or sell blood.</span>
+        </div>
+    </div>
+</footer>

@@ -1,0 +1,4 @@
+@* Model is the blood type display name (O+, A-...). View models carry it either as an enum or a string; callers pass .GetDisplayName() for enums.
+   Wrap in <div class="badge-lg-wrap"> for the large size. *@
+@model string
+<span class="type-badge" title="Blood type" aria-label="Blood type @Model">@Model</span>

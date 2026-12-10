@@ -1,0 +1,12 @@
+@model RequestStatus
+@{
+    var css = Model switch
+    {
+        RequestStatus.Open => "text-bg-primary",
+        RequestStatus.Matched => "text-bg-info",
+        RequestStatus.Fulfilled => "text-bg-success",
+        RequestStatus.Expired => "text-bg-secondary",
+        _ => "text-bg-dark",
+    };
+}
+<span class="badge @css">@Model.GetDisplayName()</span>
