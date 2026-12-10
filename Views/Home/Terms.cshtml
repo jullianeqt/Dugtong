@@ -1,0 +1,52 @@
+@using Dugtong.ViewModels
+@{
+    ViewData["Title"] = "Terms of use";
+    ViewData["LegalIcon"] = "file-text";
+    var sections = new List<LegalSection>
+    {
+        new("what", "What DUG+ONG is",
+            "DUG+ONG is a free web service that coordinates blood donations in Metro Manila. It connects people who need blood with verified, compatible donors nearby. We do not collect, test, store, or transfuse blood, we do not assess medical eligibility, and we do not give medical advice."),
+        new("who", "Who can join", "To use DUG+ONG:",
+        [
+            "Your address must be in Metro Manila, and requests must be for hospitals in Metro Manila.",
+            "You register with a Gmail address and a Philippine mobile number.",
+            "You upload a government ID and a blood type proof. An admin must approve your account before you can donate or request.",
+            "One person, one account. The same account can switch between Donor mode and Requester mode.",
+        ]),
+        new("responsibilities", "Your responsibilities", "When you use DUG+ONG, you agree to:",
+        [
+            "Give true information, including your full name as it appears on your ID and your blood type.",
+            "Ask for a new verification if your name or blood type changes.",
+            "Always confirm with the hospital or blood bank before anyone travels.",
+            "Respect donors and families. Accepting a request is a promise, so cancel early if plans change.",
+            "Mark donations completed and requests fulfilled honestly.",
+        ]),
+        new("not-allowed", "Not allowed", "These lead to removal of requests or a locked account:",
+        [
+            "Buying, selling, or asking for payment for blood.",
+            "Fake requests, fake documents, or pretending to be someone else.",
+            "Harassment, or using someone's contact details for anything other than the donation.",
+            "Requesting or responding to your own request.",
+        ]),
+        new("moderation", "Moderation",
+            "Admins review every account, may remove spam or invalid requests, and may lock accounts that break these terms or put others at risk."),
+        new("limits", "Limits of our service",
+            "Matches depend on who is verified and available nearby. We cannot promise that a donor will accept or that blood will be available. Compatibility shown by DUG+ONG is not a substitute for hospital or blood bank screening and crossmatching. Medical decisions remain with doctors and blood banks."),
+        new("law", "Governing law",
+            "These terms follow the laws of the Republic of the Philippines, including the Data Privacy Act of 2012 (RA 10173) and the National Blood Services Act of 1994 (RA 7719)."),
+    };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">The fine print, in plain words</p>
+        <h1>Terms of use</h1>
+        <p class="lead">The rules that keep DUG+ONG fair and safe for donors and families.</p>
+    </div>
+</header>
+
+<partial name="_LegalTabs" />
+<partial name="_LegalDoc" model="sections" />
