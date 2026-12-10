@@ -95,4 +95,15 @@ public sealed class IdentityPagesHttpTests(DugtongWebFactory factory) : IClassFi
         var correct = await PostLoginAsync(factory.NewClient(), user.Email, user.Password);
         Assert.Contains("/Account/Lockout", correct.Headers.Location!.OriginalString);
     }
+
+    [Fact]
+    public async Task ForgotPassword_SaysResetByEmailIsOff_AndHasNoForm()
+    {
+        var response = await factory.NewClient().GetAsync("/Identity/Account/ForgotPassword");
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("isn't turned on", html);
+        Assert.DoesNotContain("name=\"Input.Email\"", html);    // no form that pretends to send an e-mail
+    }
 }
