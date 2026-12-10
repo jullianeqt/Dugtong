@@ -113,6 +113,8 @@ a { text-underline-offset: 3px; }
 .skip-link:focus { left: .5rem; }
 
 .site-main { flex: 1 0 auto; }
+.page-alerts:has(> *) { padding-top: 1rem; }
+.page-alerts > :last-child { margin-bottom: 0; }
 
 /* ----- 3. Bootstrap overrides ----- */
 
