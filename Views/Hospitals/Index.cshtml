@@ -1,0 +1,184 @@
+@model Dugtong.ViewModels.HospitalFinderViewModel
+@{
+    ViewData["Title"] = "Find a hospital";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/maps.css" asp-append-version="true" />
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Malapit lang</p>
+        <h1>Find a hospital near you</h1>
+        <p class="lead">Hospitals in Metro Manila, nearest first. Call before you go.</p>
+    </div>
+</header>
+
+@if (!Model.GoogleConfigured)
+{
+    <section class="card card-tone-mango mb-4" id="hospital-finder-unavailable" aria-labelledby="hf-off-title">
+        <div class="card-body">
+            <div class="d-flex gap-3 align-items-start">
+                <span class="icon-circle is-mango">@Html.Icon("map-pin")</span>
+                <div>
+                    <h2 class="h5" id="hf-off-title">Hospital search isn't set up yet</h2>
+                    <p>This page uses Google Maps to look up hospitals near you. It needs a Google Maps API key, which
+                        this site doesn't have yet, so there are no results to show.</p>
+                    <p class="mb-2">In the meantime, ask your local health office or call the
+                        <a href="tel:143">Philippine Red Cross (143)</a> for the nearest blood bank.</p>
+                    <details class="small text-muted">
+                        <summary>For site administrators</summary>
+                        <p class="mt-2 mb-0">Set <code>Maps:GoogleApiKey</code> (User Secrets in development, or the
+                            <code>Maps__GoogleApiKey</code> environment variable in production) to a browser key with the
+                            Maps JavaScript API and Places API (New) enabled. See <code>docs/google-maps-setup.md</code>.</p>
+                    </details>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Compatibility">@Html.Icon("droplet") Check blood type compatibility</a>
+                @if (Model.CanRequestBlood)
+                {
+                    <a class="btn btn-primary" asp-controller="BloodRequest" asp-action="Create">@Html.Icon("plus") Request blood</a>
+                }
+            </div>
+        </div>
+    </section>
+    <div class="tip">@Html.Icon("info", "tip-icon")<div><p class="tip-title">Call before you go</p><p>Hours change on holidays, and some blood banks need an appointment.</p></div></div>
+    <p class="small text-muted mt-3">For coordination only. Always confirm with the hospital or blood bank.</p>
+}
+else
+{
+    <div id="hospital-finder"
+         data-request-url="@(Model.CanRequestBlood ? Url.Action("Create", "BloodRequest") : "")">
+        <form class="card card-flat mb-4" id="hf-form" role="search" aria-label="Find hospitals" novalidate>
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-lg-auto">
+                        <button type="button" class="btn btn-primary w-100" id="hf-locate">@Html.Icon("locate") Use my location</button>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <label class="form-label" for="hf-city">Or choose a city</label>
+                        <select class="form-select" id="hf-city">
+                            <option value="">Choose a city</option>
+                            @foreach (var c in Model.Cities)
+                            {
+                                <option value="@c.Name" data-id="@c.Id" data-lat="@c.Latitude.ToString(inv)" data-lng="@c.Longitude.ToString(inv)">@c.Label</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-2">
+                        <label class="form-label" for="hf-radius">Within</label>
+                        <select class="form-select" id="hf-radius">
+                            <option value="2">2 km</option>
+                            <option value="5" selected>5 km</option>
+                            <option value="10">10 km</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-lg">
+                        <label class="form-label" for="hf-query">Or search by name</label>
+                        <div class="input-group">
+                            <input type="search" class="form-control" id="hf-query" maxlength="100" autocomplete="off"
+                                   placeholder="e.g. general hospital, medical center" />
+                            <button type="submit" class="btn btn-outline-secondary" id="hf-search">@Html.Icon("search") Search</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-check mt-3 mb-0">
+                    <input class="form-check-input" type="checkbox" id="hf-bloodbank" />
+                    <label class="form-check-label" for="hf-bloodbank">Look for blood banks instead of hospitals</label>
+                </div>
+            </div>
+        </form>
+
+        <p class="map-status mt-0 mb-3" id="hf-status" role="status" aria-live="polite">Use your location or choose a city to see hospitals near you.</p>
+
+        <div class="hf-layout">
+            <div class="hf-list-col">
+                <div id="hf-loading" class="hf-skeleton" hidden aria-hidden="true">
+                    @for (var i = 0; i < 3; i++)
+                    {
+                        <div class="card mb-3"><div class="card-body placeholder-glow">
+                            <span class="placeholder col-7 mb-2"></span>
+                            <span class="placeholder col-10"></span>
+                            <span class="placeholder col-4"></span>
+                        </div></div>
+                    }
+                </div>
+
+                <div id="hf-empty" class="empty-state" hidden>
+                    @Html.Icon("hospital", "empty-icon")
+                    <h2 id="hf-empty-title">No hospitals found</h2>
+                    <p id="hf-empty-text">Try a bigger radius or another city.</p>
+                    <button type="button" class="btn btn-outline-secondary" id="hf-widen">Search within 10 km</button>
+                </div>
+
+                <div id="hf-error" class="alert alert-danger" role="alert" hidden>
+                    <p class="mb-2" id="hf-error-text"></p>
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="hf-retry">@Html.Icon("refresh") Try again</button>
+                </div>
+
+                <div id="hf-start" class="empty-state">
+                    @Html.Icon("map-pin", "empty-icon")
+                    <h2>Where should we look?</h2>
+                    <p>Tap <strong>Use my location</strong> (we only ask once, when you press it) or choose a city.</p>
+                </div>
+
+                <ol class="hf-results list-unstyled mb-0" id="hf-results" aria-label="Hospitals found"></ol>
+            </div>
+
+            <div class="hf-map-col">
+                <div class="map-frame" id="hf-map-anchor">
+                    <div id="hf-map" class="hf-map" role="application" aria-label="Map of hospitals found"></div>
+                </div>
+                <p class="small text-muted mt-2 mb-3">Distances are straight-line estimates, not travel times. Results come from Google Maps and can be out of date.</p>
+                <div class="tip">@Html.Icon("info", "tip-icon")<div><p class="tip-title">Call before you go</p><p>Hours change on holidays, and some blood banks need an appointment. For coordination only. Always confirm with the hospital or blood bank.</p></div></div>
+            </div>
+        </div>
+
+        <template id="hf-card-template">
+            <li class="hf-item">
+                <article class="card hf-card mb-3" tabindex="-1">
+                    <div class="card-body">
+                        <div class="d-flex gap-3 align-items-start">
+                            <span class="dug-pin is-hospital flex-shrink-0" data-f="num" aria-hidden="true"></span>
+                            <div class="flex-grow-1 min-w-0">
+                                <h3 class="h6 mb-1 hf-name" data-f="name"></h3>
+                                <p class="small mb-1 hf-address">@Html.Icon("map-pin") <span data-f="address"></span></p>
+                                <p class="mb-0 d-flex flex-wrap gap-1">
+                                    <span class="chip chip-ink" data-f="distance"></span>
+                                    <span class="chip" data-f="status" hidden></span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="hf-details mt-3" data-f="details" hidden>
+                            <p class="small text-muted mb-0" data-f="details-status" role="status"></p>
+                            <dl class="kv small mb-0" data-f="details-list" hidden>
+                                <dt>Phone</dt><dd data-f="phone"></dd>
+                                <dt>Hours</dt><dd data-f="hours"></dd>
+                                <dt>Website</dt><dd data-f="website"></dd>
+                            </dl>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-act="map">@Html.Icon("map-pin") View on map</button>
+                            <a class="btn btn-outline-secondary btn-sm" data-f="directions" target="_blank" rel="noopener noreferrer">@Html.Icon("navigation") Directions</a>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-act="details" aria-expanded="false">@Html.Icon("phone") Details</button>
+                            @if (Model.CanRequestBlood)
+                            {
+                                <a class="btn btn-primary btn-sm" data-f="request">@Html.Icon("plus") Request blood here</a>
+                            }
+                        </div>
+                    </div>
+                </article>
+            </li>
+        </template>
+    </div>
+}
+
+@section Scripts {
+    @if (Model.GoogleConfigured)
+    {
+        <partial name="_GoogleMapsLoader" />
+        <script src="~/js/hospitals.js" asp-append-version="true"></script>
+    }
+}
