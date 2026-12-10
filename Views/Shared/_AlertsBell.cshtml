@@ -1,7 +1,17 @@
-@* Navbar link to the Alerts page. The Alerts feature may replace this partial to add an unread count. *@
+@* Navbar link to the Alerts page with a count of items that need the user's attention. Renders only a number. *@
+@using System.Security.Claims
+@using Dugtong.Constants
+@inject Dugtong.Services.IAlertService Alerts
 @{
     var active = string.Equals(ViewContext.RouteData.Values["controller"] as string, "Alerts", StringComparison.OrdinalIgnoreCase);
+    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var count = userId is not null && !User.IsInRole(Roles.Admin) ? await Alerts.CountNeedsAttentionAsync(userId) : 0;
+    var label = count > 0 ? $"Alerts, {count} need attention" : "Alerts";
 }
-<a class="nav-link" asp-controller="Alerts" asp-action="Index" aria-current="@(active ? "page" : null)" aria-label="Alerts">
+<a class="nav-link" asp-controller="Alerts" asp-action="Index" aria-current="@(active ? "page" : null)" aria-label="@label">
     @Html.Icon("bell") <span class="d-lg-none">Alerts</span>
+    @if (count > 0)
+    {
+        <span class="nav-count">@count</span>
+    }
 </a>

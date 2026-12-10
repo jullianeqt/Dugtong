@@ -1,0 +1,113 @@
+@using Dugtong.ViewModels
+@model AlertsViewModel
+@{
+    ViewData["Title"] = "Alerts";
+
+    string Relative(DateTime utc)
+    {
+        var span = Model.NowUtc - utc;
+        if (span < TimeSpan.Zero) span = TimeSpan.Zero;
+        if (span.TotalMinutes < 1) return "Just now";
+        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} min ago";
+        if (span.TotalHours < 24) return $"{(int)span.TotalHours} hr ago";
+        if (span.TotalDays < 30) return $"{(int)span.TotalDays} day{((int)span.TotalDays == 1 ? "" : "s")} ago";
+        return utc.PhDateTime();
+    }
+
+    string BubbleClass(AlertTone tone) => tone switch
+    {
+        AlertTone.Ok => "is-ok",
+        AlertTone.Amber => "is-mango",
+        AlertTone.Teal => "is-teal",
+        _ => "",
+    };
+
+    string ChipClass(AlertTone tone) => tone switch
+    {
+        AlertTone.Ok => "chip-ok",
+        AlertTone.Amber => "chip-amber",
+        AlertTone.Teal => "chip-teal",
+        _ => "chip-crimson",
+    };
+
+    var tabs = new (string Label, string? Value, AlertCategory? Category)[]
+    {
+        ("All", null, null),
+        ("Donor", "donor", AlertCategory.Donor),
+        ("Requester", "requester", AlertCategory.Requester),
+        ("Account", "account", AlertCategory.Account),
+    };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/alerts.css" asp-append-version="true" />
+}
+
+<div class="container">
+    <header class="page-head">
+        <div>
+            <p class="eyebrow">Ano'ng bago?</p>
+            <h1>Alerts</h1>
+            <p class="lead">What changed on your account, requests and donations, newest first.</p>
+        </div>
+    </header>
+
+    <ul class="nav nav-pills dug-tabs mb-3" aria-label="Filter alerts">
+        @foreach (var tab in tabs)
+        {
+            var active = tab.Category == Model.Filter;
+            var count = tab.Category is { } c ? Model.Counts.GetValueOrDefault(c) : Model.TotalCount;
+            <li class="nav-item">
+                <a class="nav-link @(active ? "active" : "")" asp-action="Index" asp-route-filter="@tab.Value" aria-current="@(active ? "page" : null)">
+                    @tab.Label <span class="alerts-tab-count">@count</span>
+                </a>
+            </li>
+        }
+    </ul>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state">
+            @Html.Icon("bell", "empty-icon")
+            <h2>You're all caught up</h2>
+            <p>New activity on your account, requests and donations will show up here.</p>
+            @if (Model.Filter is not null)
+            {
+                <a class="btn btn-outline-secondary" asp-action="Index">Show all alerts</a>
+            }
+        </div>
+    }
+    else
+    {
+        <ul class="alert-feed list-unstyled">
+            @foreach (var a in Model.Items)
+            {
+                <li>
+                    <article class="card card-flat alert-item @(a.NeedsAttention ? "needs-attention" : "")">
+                        <div class="card-body d-flex gap-3 align-items-start">
+                            <span class="icon-circle @BubbleClass(a.Tone)">@Html.Icon(a.Icon)</span>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <h2 class="h6 mb-0 fw-bold">@a.Title</h2>
+                                    <span class="chip @ChipClass(a.Tone)">@a.Category</span>
+                                    @if (a.NeedsAttention)
+                                    {
+                                        <span class="chip chip-ink">Action needed</span>
+                                    }
+                                </div>
+                                <p class="mb-1 mt-1">@a.Detail</p>
+                                <p class="alert-time mb-0">
+                                    <time datetime="@a.OccurredAtUtc.ToString("O")">@Relative(a.OccurredAtUtc)</time>
+                                    <span class="text-muted">· @a.OccurredAtUtc.PhDateTime()</span>
+                                </p>
+                            </div>
+                            <a class="btn btn-sm btn-outline-secondary align-self-center text-nowrap"
+                               asp-controller="@a.LinkController" asp-action="@a.LinkAction" asp-route-id="@a.LinkId">
+                                @a.LinkLabel @Html.Icon("arrow-right")
+                            </a>
+                        </div>
+                    </article>
+                </li>
+            }
+        </ul>
+    }
+</div>
