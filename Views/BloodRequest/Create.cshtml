@@ -1,19 +1,27 @@
 @model Dugtong.ViewModels.BloodRequestViewModel
 @{
-    ViewData["Title"] = "New blood request";
+    ViewData["Title"] = "Make a request";
+    ViewData["SubmitLabel"] = "Post request";
+    ViewData["LoadingText"] = "Posting…";
 }
-<h1>New blood request</h1>
-<p class="text-muted">Post a request for the patient's blood type. Use initials only, never the patient's full name.</p>
+@section Head {
+    <link rel="stylesheet" href="~/css/requester.css" asp-append-version="true" />
+}
 
-<form asp-action="Create" method="post" novalidate>
-    <partial name="_RequestForm" model="Model" />
-    <div class="mt-4">
-        <button type="submit" class="btn btn-danger">Post request</button>
-        <a asp-action="Dashboard" class="btn btn-link">Cancel</a>
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Hindi ka nag-iisa.</p>
+        <h1>Make a request</h1>
+        <p class="lead">Tell us the blood type, hospital, units and urgency. We show you compatible donors, nearest first.</p>
     </div>
-</form>
+    <a asp-action="Dashboard" class="btn btn-outline-secondary">@Html.Icon("arrow-left") My requests</a>
+</header>
 
+<form asp-action="Create" method="post" novalidate data-request-form>
+    <partial name="_RequestForm" model="Model" />
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/request-form.js" asp-append-version="true"></script>
 }
