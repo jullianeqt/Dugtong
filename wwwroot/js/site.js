@@ -45,3 +45,25 @@
         init();
     }
 })();
+
+// Loading state: a submit button with data-loading-text shows that text and is disabled once its
+// form passes client-side validation, so a slow request can't be submitted twice.
+(function () {
+    document.addEventListener("submit", function (e) {
+        var form = e.target;
+        if (!(form instanceof HTMLFormElement) || e.defaultPrevented) {
+            return;
+        }
+        if (window.jQuery && jQuery(form).valid && !jQuery(form).valid()) {
+            return;
+        }
+        var btn = e.submitter || form.querySelector("[type=submit][data-loading-text]");
+        if (!btn || !btn.hasAttribute("data-loading-text")) {
+            return;
+        }
+        btn.setAttribute("aria-busy", "true");
+        btn.textContent = btn.getAttribute("data-loading-text");
+        // Disable after the submit has captured the button's name/value.
+        setTimeout(function () { btn.disabled = true; }, 0);
+    });
+})();
