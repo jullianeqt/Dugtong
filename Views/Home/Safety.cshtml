@@ -1,0 +1,55 @@
+@using Dugtong.ViewModels
+@{
+    ViewData["Title"] = "Safety";
+    ViewData["LegalIcon"] = "shield-check";
+    var sections = new List<LegalSection>
+    {
+        new("not-for-sale", "Blood is never for sale",
+            "Under the National Blood Services Act of 1994 (RA 7719), blood donation in the Philippines is voluntary. Never pay or accept money for blood. If anyone asks, stop and report it."),
+        new("before", "Before anyone travels", "A quick call avoids a wasted trip:",
+        [
+            "Call the hospital or blood bank first. Ask if they still need donors and when to come.",
+            "Donors: bring a valid ID, eat a full meal, and drink water.",
+            "Only the blood bank decides if a donor can donate, after its own screening and crossmatching.",
+        ]),
+        new("meeting", "Meeting safely", "Keep every meeting simple and public:",
+        [
+            "Meet only at the hospital or blood bank, never at a home or private place.",
+            "Go with a companion if you can, especially at night.",
+            "Share only what the donation needs. Don't share your home address.",
+        ]),
+        new("scams", "Spot a scam", "Be careful if someone:",
+        [
+            "Asks for a \"processing fee\", load, or an e-wallet transfer before or after donating.",
+            "Asks you to meet somewhere other than the hospital or blood bank.",
+            "Asks for your password or a one-time code (OTP). DUG+ONG will never ask for these.",
+        ]),
+        new("privacy", "Your details stay private",
+            "A donor's contact details and exact location are shown only to the requester of a request the donor accepted, and only for that request. Location is shared only when you press the button to share it."),
+        new("report", "Report a problem",
+            "If something feels wrong, contact your DUG+ONG administrator through the Help Center. Admins can remove spam or invalid requests and lock accounts that break the rules. In an emergency, call 911 or the hospital directly."),
+    };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow" lang="fil">Ingat, kabayan</p>
+        <h1>Safety</h1>
+        <p class="lead">How to donate and request blood safely through DUG+ONG.</p>
+    </div>
+</header>
+
+<partial name="_LegalTabs" />
+
+<div class="card card-tone-crimson mb-4">
+    <div class="card-body d-flex flex-column flex-md-row gap-3 align-items-md-center">
+        <span class="icon-circle">@Html.Icon("triangle-alert")</span>
+        <p class="flex-grow-1 mb-0 fw-bold">Something feel wrong? Tell an administrator. Never send money for blood.</p>
+        <a class="btn btn-primary" href="@Url.Action("Help", "Home")#contact">@Html.Icon("help") Get help</a>
+    </div>
+</div>
+
+<partial name="_LegalDoc" model="sections" />
