@@ -1,0 +1,129 @@
+@{
+    ViewData["Title"] = "Can I donate?";
+    // Static guidance. An empty note means the answer raises no concern.
+    var questions = new (string Id, string Question, string Why, (string Answer, string Note)[] Options)[]
+    {
+        ("age", "How old are you?", "Donors in the Philippines are usually 18 to 65 years old.",
+        [
+            ("Under 18", "You usually need to be at least 18. Some blood banks accept 16 to 17 year olds with a parent's consent."),
+            ("18 to 65", ""),
+            ("Over 65", "Donors over 65 usually need a doctor's clearance."),
+        ]),
+        ("weight", "How much do you weigh?", "A healthy weight keeps you safe while donating one bag.",
+        [
+            ("Under 50 kg", "You usually need to weigh at least 50 kg (110 lbs)."),
+            ("50 kg or more", ""),
+        ]),
+        ("sick", "Were you sick in the last 2 weeks?", "Fever, cough or an infection can affect you and the patient.",
+        [
+            ("Yes", "Wait until you have been well for at least 2 weeks."),
+            ("No", ""),
+        ]),
+        ("last", "When did you last donate blood?", "Your body needs about 3 months to rebuild red cells.",
+        [
+            ("Less than 3 months ago", "Wait until 3 months have passed since your last donation."),
+            ("3 months ago or more", ""),
+            ("Never", ""),
+        ]),
+    };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow" lang="fil">Handa ka na ba?</p>
+        <h1>Can I donate?</h1>
+        <p class="lead">Four quick questions. This is only a guide: the hospital or blood bank decides after its own screening.</p>
+    </div>
+</header>
+
+<div class="row g-4 g-lg-5">
+    <div class="col-12 col-lg-7">
+        <div class="card">
+            <div class="card-body">
+                <form data-elig data-elig-result="#elig-result" aria-describedby="elig-private" novalidate>
+                    <p id="elig-private" class="lock-note mb-4">@Html.Icon("lock") <span>Your answers stay in your browser. Nothing is sent or saved.</span></p>
+
+                    @for (var q = 0; q < questions.Length; q++)
+                    {
+                        var item = questions[q];
+                        <fieldset class="elig-q" data-elig-q>
+                            <legend>@(q + 1). @item.Question</legend>
+                            <p class="elig-why" id="why-@item.Id">@item.Why</p>
+                            <div class="choice-grid is-stack is-ink">
+                                @for (var o = 0; o < item.Options.Length; o++)
+                                {
+                                    var (answer, note) = item.Options[o];
+                                    var id = $"elig-{item.Id}-{o}";
+                                    <div class="choice">
+                                        <input type="radio" id="@id" name="@item.Id" value="@o" data-reason="@note" aria-describedby="why-@item.Id" />
+                                        <label for="@id">
+                                            <span>
+                                                @answer
+                                                @if (note.Length > 0)
+                                                {
+                                                    <span class="elig-note">@note</span>
+                                                }
+                                            </span>
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                        </fieldset>
+                    }
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-primary" data-elig-check hidden>@Html.Icon("check") See my result</button>
+                        <button type="reset" class="btn btn-outline-secondary" data-elig-reset>Start over</button>
+                    </div>
+                </form>
+
+                <div id="elig-result" class="elig-result mt-4" tabindex="-1" role="status" hidden>
+                    <div data-elig-ready hidden>
+                        <h2>@Html.Icon("heart") You're likely ready</h2>
+                        <p>Based on your answers, you can probably donate. The blood bank will still do a quick health check and the final screening.</p>
+                        <div class="form-actions">
+                            <a class="btn btn-primary" href="~/Hospitals">@Html.Icon("hospital") Find a hospital</a>
+                            <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Compatibility">Who can I help?</a>
+                        </div>
+                    </div>
+                    <div data-elig-wait hidden>
+                        <h2>@Html.Icon("clock") Not yet, here's why</h2>
+                        <ul data-elig-reasons></ul>
+                        <p class="mb-0">You can still help: share a request with friends, or come back when you're ready. Ask the blood bank if you're unsure.</p>
+                    </div>
+                    <div data-elig-incomplete hidden>
+                        <p class="mb-0 fw-bold">Please answer all four questions to see your result.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <aside class="col-12 col-lg-5 account-aside">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h5">Before you donate</h2>
+                <ol class="guide-steps">
+                    <li><span><strong>Drink water.</strong> Have 2 to 3 extra glasses before and after.</span></li>
+                    <li><span><strong>Eat iron-rich food.</strong> Try malunggay, kangkong, monggo or lean meat the day before.</span></li>
+                    <li><span><strong>Rest well.</strong> Sleep at least 6 hours the night before.</span></li>
+                    <li><span><strong>Bring a valid ID</strong> and call the blood bank before you go.</span></li>
+                </ol>
+            </div>
+        </div>
+        <div class="tip">
+            @Html.Icon("info", "tip-icon")
+            <div>
+                <p class="tip-title">Only a guide</p>
+                <p>Medications, recent travel, tattoos, pregnancy and other conditions can also matter. The blood bank makes the final decision.</p>
+            </div>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <script src="~/js/public.js" asp-append-version="true"></script>
+}

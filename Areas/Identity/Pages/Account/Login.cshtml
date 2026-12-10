@@ -1,0 +1,82 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Log in";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
+
+<div class="auth-wrap">
+    <header class="page-head">
+        <div>
+            <p class="eyebrow" lang="fil">Maligayang pagbabalik, kabayan.</p>
+            <h1>Log in</h1>
+            <p class="lead">Use the Gmail address and password you registered with.</p>
+        </div>
+    </header>
+
+    <div class="row g-4 g-lg-5">
+        <div class="col-12 col-lg-7">
+            <div class="card">
+                <div class="card-body p-4">
+                    <form id="account" method="post" asp-route-returnUrl="@Model.ReturnUrl" novalidate>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Input.Email" class="form-label">Email</label>
+                            <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@gmail.com" />
+                            <span asp-validation-for="Input.Email" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="label-row">
+                                <label asp-for="Input.Password" class="form-label">Password</label>
+                                <a class="small fw-bold" id="forgot-password" asp-page="./ForgotPassword">Forgot password?</a>
+                            </div>
+                            <div class="pw-wrap">
+                                <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Your password" />
+                                <button type="button" class="pw-toggle" data-pw-toggle aria-controls="Input_Password" aria-pressed="false" hidden>Show</button>
+                            </div>
+                            <span asp-validation-for="Input.Password" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" asp-for="Input.RememberMe" />
+                            <label asp-for="Input.RememberMe" class="form-check-label">Keep me logged in on this device</label>
+                        </div>
+
+                        <div class="form-actions">
+                            <button id="login-submit" type="submit" class="btn btn-primary btn-lg" data-loading-text="Logging in…">@Html.Icon("log-in") Log in</button>
+                            <a class="btn btn-outline-secondary btn-lg" asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">@Html.Icon("user-plus") Create account</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <p class="form-hint mt-3">
+                After 5 wrong passwords in a row, your account is locked for a few minutes to keep it safe.
+            </p>
+        </div>
+
+        <aside class="col-12 col-lg-5 account-aside">
+            <div class="card card-tone-teal">
+                <div class="card-body">
+                    <h2 class="h5">One account, both ways</h2>
+                    <p class="mb-0">Once an admin verifies your account, you can switch between Donor mode and Requester mode with the same login.</p>
+                </div>
+            </div>
+            <div class="tip">
+                @Html.Icon("lock", "tip-icon")
+                <div>
+                    <p class="tip-title">Stay safe</p>
+                    <p>DUG+ONG will never ask for your password or a one-time code by text, chat or phone.</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="/Views/Shared/_ValidationScriptsPartial.cshtml" />
+    <script src="~/js/public.js" asp-append-version="true"></script>
+}

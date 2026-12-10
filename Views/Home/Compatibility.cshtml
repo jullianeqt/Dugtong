@@ -3,42 +3,98 @@
 @{
     ViewData["Title"] = "Blood Type Compatibility";
 }
-<h1>@ViewData["Title"]</h1>
-<p>Red blood cell donation. A check mark means the donor (row) can give to the recipient (column).</p>
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
 
-<div class="table-responsive">
-    <table class="table table-bordered text-center align-middle">
-        <thead class="table-light">
-            <tr>
-                <th scope="col">Donor &darr; / Recipient &rarr;</th>
-                @foreach (var recipient in Model.BloodTypes)
-                {
-                    <th scope="col">@recipient.GetDisplayName()</th>
-                }
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var donor in Model.BloodTypes)
-            {
+<header class="page-head">
+    <div>
+        <p class="eyebrow" lang="fil">Alamin ang iyong dugo</p>
+        <h1>Blood type compatibility</h1>
+        <p class="lead">Who can give red blood cells to whom. DUG+ONG uses this exact table to match donors and requests.</p>
+    </div>
+</header>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-7">
+        @if (Model.Explorer is not null)
+        {
+            <section class="card" aria-labelledby="explorer-title">
+                <div class="card-body">
+                    <h2 id="explorer-title" class="h4 mb-3">Pick a type to see the matches</h2>
+                    <partial name="_CompatExplorer" model="Model.Explorer" />
+                </div>
+            </section>
+        }
+    </div>
+    <aside class="col-12 col-lg-5 account-aside">
+        <div class="card card-tone-teal">
+            <div class="card-body">
+                <h2 class="h5">How DUG+ONG uses this</h2>
+                <p>When you request blood, we show only available, verified donors whose red cells are compatible with the patient, then sort them closest first.</p>
+                <p class="mb-0">Donors see only open requests they can safely give to, with the reason and the distance, for example: <em>"Your O− blood is compatible with this A+ request."</em></p>
+            </div>
+        </div>
+        <div class="tip">
+            @Html.Icon("info", "tip-icon")
+            <div>
+                <p class="tip-title">Good to know</p>
+                <p>This is for red blood cells. Plasma and platelets follow different rules. The hospital or blood bank always does a final crossmatch.</p>
+            </div>
+        </div>
+        <div class="card card-flat">
+            <div class="card-body">
+                <h2 class="h6">Not sure of your type?</h2>
+                <p class="mb-0">It is on your blood donor card or lab results. You can also ask for a blood typing test at a hospital or blood bank.</p>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<section class="mt-5" aria-labelledby="matrix-title">
+    <div class="section-title">
+        <h2 id="matrix-title">Full chart</h2>
+    </div>
+    <p class="text-muted">A check mark means the donor (row) can give to the recipient (column).</p>
+    <div class="table-responsive">
+        <table class="table compat-matrix">
+            <caption class="visually-hidden">Red blood cell compatibility. Rows are donor blood types, columns are recipient blood types.</caption>
+            <thead>
                 <tr>
-                    <th scope="row">@donor.GetDisplayName()</th>
+                    <th scope="col">Donor &darr; / Recipient &rarr;</th>
                     @foreach (var recipient in Model.BloodTypes)
                     {
-                        if (Model.Cells[(donor, recipient)])
-                        {
-                            <td class="table-success"><span aria-label="Compatible">&#10004;</span></td>
-                        }
-                        else
-                        {
-                            <td class="text-muted"><span aria-label="Not compatible">&mdash;</span></td>
-                        }
+                        <th scope="col">@recipient.GetDisplayName()</th>
                     }
                 </tr>
-            }
-        </tbody>
-    </table>
-</div>
+            </thead>
+            <tbody>
+                @foreach (var donor in Model.BloodTypes)
+                {
+                    <tr>
+                        <th scope="row"><span class="type-badge type-badge-sm">@donor.GetDisplayName()</span></th>
+                        @foreach (var recipient in Model.BloodTypes)
+                        {
+                            if (Model.Cells[(donor, recipient)])
+                            {
+                                <td class="is-yes"><span aria-label="Compatible">&#10004;</span></td>
+                            }
+                            else
+                            {
+                                <td class="is-no"><span aria-label="Not compatible">&mdash;</span></td>
+                            }
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
 
-<div class="alert alert-warning" role="note">
+<div class="alert alert-warning mt-4" role="note">
     Compatibility shown by DUG+ONG is not a substitute for hospital or blood bank screening and crossmatching.
 </div>
+
+@section Scripts {
+    <script src="~/js/public.js" asp-append-version="true"></script>
+}
