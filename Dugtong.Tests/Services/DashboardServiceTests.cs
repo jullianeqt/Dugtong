@@ -33,7 +33,7 @@ public sealed class DashboardServiceTests : IDisposable
         _sut = new DashboardService(
             _db, profiles, verification,
             new DonorRequestsService(matching, profiles, verification, cooldown),
-            new DonationHistoryService(_db, cooldown),
+            new DonationHistoryService(_db, cooldown, _clock),
             new BloodRequestService(_db, verification, distance, _clock),
             matching);
     }
