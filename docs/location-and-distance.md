@@ -11,7 +11,7 @@ Reference for **Milestone 05** (donor location) and **Milestone 07** (distance s
 | Who | Location | How it's captured | Fallback |
 |---|---|---|---|
 | **Donor** | Their current/home location | "📍 Share my location" button → browser **Geolocation API** (user must allow). P1: drag a pin on a map. | Centroid of their registered **city** |
-| **Requester** | The **hospital** in the request | Pin on a **Leaflet** map on the Create Request form, or "Use my current location" if they're at the hospital | Centroid of the request's **city** (required field) |
+| **Requester** | The **hospital** in the request | Pin on the map on the Create Request form (Google Maps with a key, Leaflet without), a Google hospital search (key only), or "Use my current location" if they're at the hospital | Centroid of the request's **city** (required field) |
 
 Rules:
 - Location is captured **only when the user presses the button**. No background tracking, no `watchPosition`.
@@ -40,10 +40,17 @@ document.getElementById('shareLocationBtn')?.addEventListener('click', () => {
 
 ### Map (P1, `wwwroot/js/map.js`)
 
-- Leaflet (via CDN or LibMan, in `wwwroot/lib/leaflet`) with **OpenStreetMap** tiles.
-- Create Request form: click the map to place a pin. This fills the hidden `Latitude`/`Longitude` fields.
+- Provider (D-25): **Google Maps** (advanced markers) when `Maps:GoogleApiKey` is set, otherwise **Leaflet** (CDN) with **OpenStreetMap** tiles. `DugMap` in `map.js` hides the difference. See [google-maps-setup.md](google-maps-setup.md).
+- Create Request form: click the map to place a pin (drag to adjust). This fills the hidden `Latitude`/`Longitude` fields. With a Google key, a "Find the hospital on Google Maps" search above the map fills the hospital name, pin, and city (nearest centroid inside Metro Manila).
 - Request details (after accept): show the hospital pin and the accepted donor's pin.
-- Respect the OSM tile usage policy: show the attribution and keep traffic light (fine for a class project).
+- Respect the OSM tile usage policy when on Leaflet: show the attribution and keep traffic light (fine for a class project).
+
+### Hospital finder (`/Hospitals`, Google only)
+
+- Public page. The origin is the user's location (Geolocation, on button press only, must be inside Metro Manila), a city centroid, or a name search.
+- Hospitals come from **Places API (New)** in the browser (nearby search within 2/5/10 km, or text search restricted to Metro Manila). Nothing is stored on the server.
+- Distances there are straight-line (Haversine) estimates from the chosen origin, computed in the browser. Directions open Google Maps.
+- Without a key the page explains that search isn't set up. It never shows sample hospitals.
 
 ---
 
