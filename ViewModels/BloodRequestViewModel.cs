@@ -6,6 +6,8 @@ namespace Dugtong.ViewModels;
 /// <summary>Create/Edit form for a blood request.</summary>
 public class BloodRequestViewModel
 {
+    public const int HospitalMaxLength = 150;
+
     public int? BloodRequestId { get; set; }
 
     [Required, StringLength(10)]
@@ -17,7 +19,7 @@ public class BloodRequestViewModel
     [Display(Name = "Blood type needed")]
     public BloodType? BloodType { get; set; }
 
-    [Required, StringLength(150)]
+    [Required, StringLength(HospitalMaxLength)]
     public string Hospital { get; set; } = "";
 
     [Required(ErrorMessage = "Choose a city.")]

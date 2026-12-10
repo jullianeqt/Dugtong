@@ -1,0 +1,79 @@
+@* One of the requester's own requests on the dashboard. Counts and the nearest distance only; donor
+   contact details live on the details page and only after a donor accepts. *@
+@model Dugtong.ViewModels.RequesterRequestItem
+@{
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var tone = !Model.IsActive ? "is-closed"
+        : Model.Urgency == Urgency.Critical ? "card-tone-crimson"
+        : Model.Urgency == Urgency.High ? "card-tone-mango" : "card-tone-teal";
+    var titleId = $"req-{Model.BloodRequestId}-title";
+}
+<article class="card req-card h-100 @tone" aria-labelledby="@titleId">
+    <div class="card-body d-flex flex-column gap-3">
+        <div class="d-flex gap-3 align-items-start">
+            <div class="badge-lg-wrap"><partial name="_BloodTypeBadge" model="Model.BloodType.GetDisplayName()" /></div>
+            <div class="min-w-0 flex-grow-1">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <partial name="_StatusBadge" model="Model.Status" />
+                    @if (Model.IsActive)
+                    {
+                        <partial name="_UrgencyBadge" model="Model.Urgency" />
+                    }
+                </div>
+                <h3 class="h5 mb-0 text-break" id="@titleId">
+                    <a class="req-card-link" href="/BloodRequest/Details/@Model.BloodRequestId">@Model.Hospital</a>
+                </h3>
+                <p class="text-muted mb-0 small">@Html.Icon("map-pin") @Model.City.GetDisplayName() &middot; Patient @Model.PatientInitials</p>
+            </div>
+        </div>
+
+        <partial name="_RequestTracker" model="Model.Status" />
+
+        <partial name="_UnitsProgress" model="(Model.CompletedUnits, Model.UnitsNeeded)" />
+
+        <dl class="kv small mb-0">
+            <dt>Deadline</dt>
+            <dd class="cell-date">@Model.Deadline.PhDateTime()</dd>
+            @if (Model.IsActive)
+            {
+                <dt>Accepted</dt>
+                <dd>@Model.AcceptedCount @(Model.AcceptedCount == 1 ? "donor" : "donors")</dd>
+                <dt>Nearest donor</dt>
+                <dd>
+                    @if (Model.NearestDonorKm is { } km)
+                    {
+                        <span>@km.ToString("0.#", inv) km@(Model.NearestDonorIsApproximate ? " (approx.)" : "")</span>
+                    }
+                    else
+                    {
+                        <span class="text-muted">None available yet</span>
+                    }
+                </dd>
+            }
+        </dl>
+
+        <div class="d-flex flex-wrap gap-2 mt-auto pt-1">
+            <a href="/BloodRequest/Details/@Model.BloodRequestId" class="btn btn-sm btn-outline-secondary">
+                @(Model.IsActive ? "View donors" : "Details") @Html.Icon("arrow-right")
+            </a>
+            @if (Model.CanEdit)
+            {
+                <a asp-action="Edit" asp-route-id="@Model.BloodRequestId" class="btn btn-sm btn-link">@Html.Icon("pencil") Edit</a>
+            }
+            @if (Model.CanFulfil)
+            {
+                <form asp-action="Fulfil" asp-route-id="@Model.BloodRequestId" method="post" class="d-inline"
+                      onsubmit="return confirm('Mark this request as fulfilled? Donors will no longer see it.');">
+                    <button type="submit" class="btn btn-sm btn-success" data-loading-text="Saving…">@Html.Icon("check") Mark fulfilled</button>
+                </form>
+            }
+            @if (Model.CanCancel)
+            {
+                <form asp-action="Cancel" asp-route-id="@Model.BloodRequestId" method="post" class="d-inline"
+                      onsubmit="return confirm('Cancel this request? Donors will no longer see it.');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" data-loading-text="Cancelling…">@Html.Icon("x") Cancel</button>
+                </form>
+            }
+        </div>
+    </div>
+</article>
