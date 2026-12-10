@@ -46,6 +46,56 @@ public sealed class PublicPagesHttpTests(DugtongWebFactory factory) : IClassFixt
         Assert.Contains("/Dashboard", response.Headers.Location!.OriginalString);
     }
 
+    [Theory]
+    [InlineData("/Home/Help")]
+    [InlineData("/Home/Privacy")]
+    [InlineData("/Home/Safety")]
+    [InlineData("/Home/Terms")]
+    public async Task InfoPages_AreOpenToAnonymousVisitors(string url)
+    {
+        var response = await factory.NewClient().GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("nationwide", html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("/Home/Privacy")]
+    [InlineData("/Home/Safety")]
+    [InlineData("/Home/Terms")]
+    public async Task LegalPages_ShareTheTabNav(string url)
+    {
+        var html = await factory.NewClient().GetStringAsync(url);
+
+        Assert.Contains("aria-label=\"Legal pages\"", html);
+        Assert.Contains("aria-current=\"page\"", html);
+        Assert.Contains("href=\"/Home/Terms\"", html);
+    }
+
+    [Fact]
+    public async Task Help_WithoutSupportEmail_PointsToTheAdministrator()
+    {
+        var html = await factory.NewClient().GetStringAsync("/Home/Help");
+
+        Assert.Contains("id=\"myths\"", html);
+        Assert.Contains("id=\"contact\"", html);
+        Assert.Contains("Contact your DUG+ONG administrator", html);
+        Assert.DoesNotContain("mailto:", html);
+    }
+
+    [Fact]
+    public async Task Help_WithSupportEmail_ShowsIt()
+    {
+        using var configured = factory.WithWebHostBuilder(b => b.UseSetting("Support:Email", "help-desk@example.test"));
+        var client = configured.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var html = await client.GetStringAsync("/Home/Help");
+
+        Assert.Contains("mailto:help-desk@example.test", html);
+        Assert.DoesNotContain("Contact your DUG+ONG administrator", html);
+    }
+
     [Fact]
     public async Task Compatibility_ShowsTheMatrixAndTheExplorer()
     {
