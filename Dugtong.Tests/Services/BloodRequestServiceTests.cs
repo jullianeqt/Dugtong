@@ -88,6 +88,72 @@ public sealed class BloodRequestServiceTests : IDisposable
         return results;
     }
 
+    // ---- New form prefill (hospital finder) ----
+
+    [Fact]
+    public void NewForm_Prefill_ValidValues_AreUsed()
+    {
+        var vm = _sut.NewForm("  Fake Medical Center  ", 14.5547m, 121.0244m, "Makati");
+
+        Assert.Equal("Fake Medical Center", vm.Hospital);
+        Assert.Equal(14.5547m, vm.Latitude);
+        Assert.Equal(121.0244m, vm.Longitude);
+        Assert.Equal(MetroManilaCity.Makati, vm.City);
+        Assert.Equal(_sut.NewForm().Deadline, vm.Deadline);
+    }
+
+    [Theory]
+    [InlineData("quezoncity", MetroManilaCity.QuezonCity)]
+    [InlineData("1", MetroManilaCity.LasPinas)]
+    public void NewForm_Prefill_CityByNameOrNumber(string city, MetroManilaCity expected) =>
+        Assert.Equal(expected, _sut.NewForm(null, null, null, city).City);
+
+    [Theory]
+    [InlineData("Cebu")]
+    [InlineData("99")]
+    [InlineData("-1")]
+    [InlineData("   ")]
+    public void NewForm_Prefill_InvalidCity_IsIgnored(string city) =>
+        Assert.Null(_sut.NewForm(null, null, null, city).City);
+
+    [Theory]
+    [InlineData(10.3157, 123.8854)]   // Cebu: outside Metro Manila
+    [InlineData(14.20, 121.00)]       // just south of the bounds
+    [InlineData(14.55, 121.50)]       // east of the bounds
+    public void NewForm_Prefill_PinOutsideMetroManila_IsIgnored(double lat, double lng)
+    {
+        var vm = _sut.NewForm("Fake Hospital", (decimal)lat, (decimal)lng, "Makati");
+
+        Assert.Null(vm.Latitude);
+        Assert.Null(vm.Longitude);
+        Assert.Equal(MetroManilaCity.Makati, vm.City);
+    }
+
+    [Fact]
+    public void NewForm_Prefill_HalfAPin_IsIgnored()
+    {
+        Assert.Null(_sut.NewForm(null, 14.55m, null, null).Latitude);
+        Assert.Null(_sut.NewForm(null, null, 121.02m, null).Longitude);
+    }
+
+    [Fact]
+    public void NewForm_Prefill_LongHospitalName_IsCutToMaxLength()
+    {
+        var vm = _sut.NewForm(new string('H', 400), null, null, null);
+
+        Assert.Equal(BloodRequestViewModel.HospitalMaxLength, vm.Hospital.Length);
+    }
+
+    [Fact]
+    public void NewForm_Prefill_NothingGiven_IsABlankForm()
+    {
+        var vm = _sut.NewForm(null, null, null, null);
+
+        Assert.Equal("", vm.Hospital);
+        Assert.Null(vm.City);
+        Assert.Null(vm.Latitude);
+    }
+
     // ---- #30 Create ----
 
     [Fact]
