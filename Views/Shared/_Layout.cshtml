@@ -23,6 +23,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#1b2a41" />
+    @* Runs before the stylesheets so a dark-theme page never flashes light. Saved choice wins, else the system setting. *@
+    <script>
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem("dug-theme"); } catch (e) { }
+            if (t !== "light" && t !== "dark") {
+                t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            }
+            document.documentElement.setAttribute("data-theme", t);
+            document.documentElement.setAttribute("data-bs-theme", t);
+        })();
+    </script>
     <title>@(ViewData["Title"] is string t && t.Length > 0 ? $"{t} · DUG+ONG" : "DUG+ONG · Dugtong ng buhay")</title>
     <link rel="icon" type="image/svg+xml" href="~/favicon.svg" asp-append-version="true" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -42,7 +54,13 @@
             <a href="tel:911">@Html.Icon("siren", "siren") <span class="d-none d-sm-inline">Emergency? Call</span> 911</a>
             <span aria-hidden="true">·</span>
             <a href="tel:143">Philippine Red Cross 143</a>
-            <span class="ms-auto d-none d-md-inline">Metro Manila blood donor coordination</span>
+            <div class="ms-auto d-flex align-items-center gap-3">
+                <span class="d-none d-md-inline">Metro Manila blood donor coordination</span>
+                <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" title="Switch between light and dark mode">
+                    <span class="when-light">@Html.Icon("moon") Dark<span class="visually-hidden"> mode</span></span>
+                    <span class="when-dark">@Html.Icon("sun") Light<span class="visually-hidden"> mode</span></span>
+                </button>
+            </div>
         </div>
     </div>
     @if (stripe is not null)

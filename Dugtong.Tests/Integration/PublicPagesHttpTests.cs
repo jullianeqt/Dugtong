@@ -104,6 +104,20 @@ public sealed class PublicPagesHttpTests(DugtongWebFactory factory) : IClassFixt
         Assert.Equal("image/svg+xml", svg.Content.Headers.ContentType?.MediaType);
     }
 
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/Home/Help")]
+    [InlineData("/Identity/Account/Login")]
+    public async Task EveryPage_HasTheThemeToggle_AndSetsTheThemeBeforeStyles(string url)
+    {
+        var html = await factory.NewClient().GetStringAsync(url);
+
+        Assert.Contains("data-theme-toggle", html);
+        var themeScript = html.IndexOf("localStorage.getItem(\"dug-theme\")", StringComparison.Ordinal);
+        var firstStylesheet = html.IndexOf("rel=\"stylesheet\"", StringComparison.Ordinal);
+        Assert.True(themeScript > 0 && themeScript < firstStylesheet, "The theme must be set before the stylesheets load.");
+    }
+
     [Fact]
     public async Task Help_WithoutSupportEmail_PointsToTheAdministrator()
     {
