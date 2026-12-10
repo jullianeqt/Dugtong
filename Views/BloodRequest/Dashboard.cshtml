@@ -1,0 +1,162 @@
+@using Dugtong.ViewModels
+@model RequesterDashboardViewModel
+@{
+    ViewData["Title"] = "My blood requests";
+    var tabs = new (RequesterTab Tab, string Label, string Caption)[]
+    {
+        (RequesterTab.All, "All", "Every request you made, active ones first."),
+        (RequesterTab.Active, "Active", "Open or matched requests that donors can still see."),
+        (RequesterTab.Fulfilled, "Fulfilled", "Requests you marked as fulfilled."),
+        (RequesterTab.Closed, "Expired & removed", "Requests that passed their deadline, or were cancelled or removed."),
+    };
+    var caption = tabs.First(t => t.Tab == Model.Tab).Caption;
+    var visible = Model.Visible;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/requester.css" asp-append-version="true" />
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Hindi ka nag-iisa.</p>
+        <h1>My blood requests</h1>
+        <p class="lead">Post a request, follow its progress, and see who accepted.</p>
+    </div>
+</header>
+
+<div class="row g-4">
+    <div class="col-lg-8 min-w-0">
+        <section class="card card-tone-teal req-cta mb-4" aria-labelledby="cta-title">
+            <div class="card-body d-flex flex-column flex-md-row gap-3 align-items-md-center">
+                <span class="icon-circle is-teal req-cta-icon">@Html.Icon("droplet")</span>
+                <div class="flex-grow-1">
+                    <h2 class="h4 mb-1" id="cta-title">Need blood for a patient?</h2>
+                    <p class="mb-0 text-muted">Your request reaches verified, compatible donors in Metro Manila, nearest to the hospital first. There is no limit on requests.</p>
+                </div>
+                @if (Model.IsVerified)
+                {
+                    <a asp-action="Create" class="btn btn-primary btn-lg text-nowrap">@Html.Icon("plus") Make a request</a>
+                }
+                else
+                {
+                    <div class="text-md-end">
+                        <a class="btn btn-primary btn-lg disabled text-nowrap" aria-disabled="true" tabindex="-1" role="link">@Html.Icon("lock") Make a request</a>
+                        <p class="small text-muted mt-2 mb-0">
+                            Available once your account is verified
+                            (status: @(Model.VerificationStatus?.ToString() ?? "Not submitted")).
+                            <a asp-controller="Verification" asp-action="Index">Check status</a>
+                        </p>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section aria-labelledby="requests-title">
+            <div class="section-title mt-0">
+                <h2 id="requests-title">Requests</h2>
+            </div>
+
+            <nav aria-label="Filter requests by status">
+                <ul class="nav nav-pills dug-tabs req-tabs mb-2">
+                    @foreach (var t in tabs)
+                    {
+                        var active = t.Tab == Model.Tab;
+                        <li class="nav-item">
+                            <a class="nav-link @(active ? "active" : "")" aria-current="@(active ? "page" : null)"
+                               asp-action="Dashboard" asp-route-tab="@(t.Tab == RequesterTab.All ? null : t.Tab.ToString().ToLowerInvariant())">
+                                @t.Label <span class="req-tab-count">@Model.CountFor(t.Tab)</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+            <p class="small text-muted mb-3">@caption</p>
+
+            @if (visible.Count == 0)
+            {
+                <div class="empty-state">
+                    @Html.Icon("clipboard-list", "empty-icon")
+                    @if (Model.Tab == RequesterTab.All)
+                    {
+                        <h3>No requests yet</h3>
+                        <p>When you make a request, it shows up here with its progress and the donors who match.</p>
+                        @if (Model.IsVerified)
+                        {
+                            <a asp-action="Create" class="btn btn-primary">@Html.Icon("plus") Make a request</a>
+                        }
+                    }
+                    else
+                    {
+                        <h3>Nothing here</h3>
+                        <p>You have no @tabs.First(t => t.Tab == Model.Tab).Label.ToLowerInvariant() requests.</p>
+                        <a asp-action="Dashboard" class="btn btn-outline-secondary">Show all requests</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="row row-cols-1 row-cols-md-2 g-3">
+                    @foreach (var r in visible)
+                    {
+                        <div class="col"><partial name="_RequestCard" model="r" /></div>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+
+    <aside class="col-lg-4" aria-label="More for requesters">
+        <div class="vstack gap-4 sticky-lg-top">
+            <section class="card" aria-labelledby="received-title">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h5 mb-0" id="received-title">Received donations</h2>
+                        <span class="icon-circle is-ok">@Html.Icon("heart")</span>
+                    </div>
+                    @if (Model.ReceivedDonations.Count == 0)
+                    {
+                        <p class="text-muted mb-0">No donations received yet. Completed donations for your requests appear here.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-unstyled req-received mb-3">
+                            @foreach (var d in Model.ReceivedDonations)
+                            {
+                                <li>
+                                    @if (!string.IsNullOrEmpty(d.DonorBloodType))
+                                    {
+                                        <span class="type-badge type-badge-sm">@d.DonorBloodType</span>
+                                    }
+                                    <div class="min-w-0">
+                                        <div class="fw-bold text-break">@d.Hospital</div>
+                                        <div class="small text-muted">
+                                            @d.DonationDate.ShortDate()
+                                            @if (!string.IsNullOrEmpty(d.DonorFullName)) { <span>&middot; @d.DonorFullName</span> }
+                                        </div>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                        <a href="/DonationHistory/Received" class="btn btn-sm btn-outline-secondary">See all received donations</a>
+                    }
+                </div>
+            </section>
+
+            <div class="tip">
+                @Html.Icon("phone", "tip-icon")
+                <div>
+                    <p class="tip-title">Tip</p>
+                    <p>Call the hospital blood bank first to ask how many units they need and when donors should come.</p>
+                </div>
+            </div>
+
+            <section class="card card-flat">
+                <div class="card-body">
+                    <h2 class="h6 mb-1">Who can donate to my patient?</h2>
+                    <p class="small text-muted mb-2">We match donors whose blood is compatible, not only the same type.</p>
+                    <a asp-controller="Home" asp-action="Compatibility" class="btn btn-link p-0">See the blood type chart @Html.Icon("arrow-right")</a>
+                </div>
+            </section>
+        </div>
+    </aside>
+</div>

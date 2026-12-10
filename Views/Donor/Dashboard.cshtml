@@ -1,0 +1,90 @@
+@using Dugtong.Models.Enums
+@model Dugtong.ViewModels.DonorDashboardViewModel
+@{
+    ViewData["Title"] = "Donor dashboard";
+}
+
+
+<h1 class="h3 mb-3">Donor dashboard</h1>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="h5 mb-0">@Model.FullName</span>
+            <partial name="_BloodTypeBadge" model="Model.BloodType.GetDisplayName()" />
+            <span class="text-muted">@Model.City.GetDisplayName()</span>
+        </div>
+        <p class="mb-1">
+            <strong>Verification:</strong>
+            @(Model.VerificationStatus?.ToString() ?? "Not submitted")
+        </p>
+        <p class="mb-0">
+            <strong>Cooldown:</strong>
+            @if (Model.InCooldown && Model.NextEligibleDate is { } next)
+            {
+                <span>Next eligible donation date: @next.LongDate()</span>
+            }
+            else
+            {
+                <span>You can donate now.</span>
+            }
+        </p>
+    </div>
+</div>
+
+<p>
+    <a asp-action="Requests" class="btn btn-sm btn-danger">Nearest requests</a>
+    <a asp-action="EditProfile" class="btn btn-sm btn-outline-secondary">Edit profile</a>
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5">Availability</h2>
+        <form asp-action="ToggleAvailability" method="post" class="d-flex align-items-center gap-3">
+            <span class="badge @(Model.IsAvailable ? "bg-success" : "bg-secondary")">
+                @(Model.IsAvailable ? "Available" : "Unavailable")
+            </span>
+            <button type="submit" class="btn btn-sm btn-outline-primary">
+                @(Model.IsAvailable ? "Mark me unavailable" : "Mark me available")
+            </button>
+        </form>
+        @if (!Model.IsVerified)
+        {
+            <p class="form-text mb-0">Availability only takes effect once your account is verified.</p>
+        }
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5">Location</h2>
+        @if (Model.LocationUpdatedAtUtc is { } shared)
+        {
+            <p>Location last shared: @shared.PhDateTime()</p>
+        }
+        else
+        {
+            <p>Using your city (approx.)</p>
+        }
+        <p class="form-text">Your location is only read when you press the button, and is never tracked in the background.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <form asp-action="Location" method="post" id="shareLocationForm">
+                <input type="hidden" id="Latitude" name="Latitude" />
+                <input type="hidden" id="Longitude" name="Longitude" />
+                <button type="button" id="shareLocationBtn" class="btn btn-sm btn-primary">&#128205; Share my location</button>
+            </form>
+            @if (Model.HasSharedLocation)
+            {
+                <form asp-action="ClearLocation" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Clear location</button>
+                </form>
+            }
+        </div>
+        <div id="locationStatus" class="form-text d-none mt-2" role="status"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/location.js" asp-append-version="true"></script>
+}
+

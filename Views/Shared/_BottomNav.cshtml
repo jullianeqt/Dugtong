@@ -1,0 +1,38 @@
+@using Dugtong.Constants
+@* Mobile-only bottom navigation for signed-in users (hidden on large screens). *@
+@{
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var mode = ViewData["NavMode"] as AccountMode?;
+    var controller = ViewContext.RouteData.Values["controller"] as string ?? "";
+    var action = ViewContext.RouteData.Values["action"] as string ?? "";
+    string? Current(params string[] routes) => routes.Any(r =>
+    {
+        var p = r.Split('/');
+        return string.Equals(p[0], controller, StringComparison.OrdinalIgnoreCase)
+            && (p[1] == "*" || string.Equals(p[1], action, StringComparison.OrdinalIgnoreCase));
+    }) ? "page" : null;
+}
+<nav class="bottom-nav d-lg-none" aria-label="Quick navigation" style="--cols: @(isAdmin ? 4 : 5)">
+    @if (isAdmin)
+    {
+        <a asp-controller="Admin" asp-action="Index" aria-current="@Current("Admin/Index")">@Html.Icon("layout-dashboard") Dashboard</a>
+        <a asp-controller="Admin" asp-action="Verifications" aria-current="@Current("Admin/Verifications", "Admin/Review")">@Html.Icon("list-checks") Queue</a>
+        <a asp-controller="Admin" asp-action="Users" aria-current="@Current("Admin/Users")">@Html.Icon("users") Users</a>
+        <a asp-controller="Admin" asp-action="Donations" aria-current="@Current("Admin/Donations")">@Html.Icon("clipboard-list") Donations</a>
+    }
+    else
+    {
+        <a asp-controller="Dashboard" asp-action="Index" aria-current="@Current("Dashboard/Index", "Donor/Dashboard", "BloodRequest/Dashboard")">@Html.Icon("home") Home</a>
+        @if (mode == AccountMode.Requester)
+        {
+            <a asp-controller="BloodRequest" asp-action="Create" aria-current="@Current("BloodRequest/Create")">@Html.Icon("plus") Request</a>
+        }
+        else
+        {
+            <a asp-controller="Donor" asp-action="Requests" aria-current="@Current("Donor/Requests")">@Html.Icon("droplet") Nearby</a>
+        }
+        <a asp-controller="Hospitals" asp-action="Index" aria-current="@Current("Hospitals/*")">@Html.Icon("hospital") Hospitals</a>
+        <a asp-controller="Alerts" asp-action="Index" aria-current="@Current("Alerts/*")">@Html.Icon("bell") Alerts</a>
+        <a asp-controller="Donor" asp-action="EditProfile" aria-current="@Current("Donor/EditProfile", "Verification/*")">@Html.Icon("user") Me</a>
+    }
+</nav>
