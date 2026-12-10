@@ -1,0 +1,56 @@
+@using Dugtong.Data
+@using Microsoft.Extensions.Options
+@inject IOptions<Dugtong.Services.MapsOptions> MapsOptionsAccessor
+@*
+    Map bootstrap, rendered once per page (D-25). Sets window.dugtongMaps, loads the Google Maps JavaScript API
+    with Google's dynamic library import bootstrap when a key is configured, then loads js/map.js (DugMap).
+    Any partial or view that shows a map includes this; repeat includes render nothing.
+*@
+@{
+    const string itemKey = "Dugtong.GoogleMapsLoader.Rendered";
+    var alreadyRendered = Context.Items.ContainsKey(itemKey);
+    Context.Items[itemKey] = true;
+    var maps = MapsOptionsAccessor.Value;
+    var config = new
+    {
+        provider = maps.Provider,
+        mapId = maps.UseGoogle ? maps.EffectiveMapId : null,
+        tileUrl = maps.EffectiveTileUrl,
+        bounds = new
+        {
+            minLat = MetroManilaCities.MinLatitude, maxLat = MetroManilaCities.MaxLatitude,
+            minLng = MetroManilaCities.MinLongitude, maxLng = MetroManilaCities.MaxLongitude,
+        },
+        // Ids (MetroManilaCity values) and centroids only. Names are left out on purpose: pages that need them
+        // render them (the city select), and the config must not put every city name on every map page.
+        cities = MetroManilaCities.Centroids
+            .OrderBy(c => (int)c.Key)
+            .Select(c => new { id = (int)c.Key, lat = c.Value.Latitude, lng = c.Value.Longitude }),
+    };
+    // System.Text.Json escapes <, >, &, ' and " by default, so these values are safe inside a <script> block.
+    var configJson = System.Text.Json.JsonSerializer.Serialize(config);
+    var keyJson = System.Text.Json.JsonSerializer.Serialize(maps.GoogleApiKey?.Trim() ?? "");
+}
+@if (!alreadyRendered)
+{
+    <script>
+        window.dugtongMaps = @Html.Raw(configJson);
+        // Google calls this when the key is invalid or not allowed for this site. Pages show a friendly message.
+        window.gm_authFailure = function () {
+            window.dugtongMaps.authFailed = true;
+            document.dispatchEvent(new CustomEvent('dugtong:maps-auth-failure'));
+        };
+    </script>
+    @if (maps.UseGoogle)
+    {
+        <script>
+            (g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
+                key: @Html.Raw(keyJson),
+                v: "weekly",
+                language: "en",
+                region: "PH"
+            });
+        </script>
+    }
+    <script src="~/js/map.js" asp-append-version="true"></script>
+}

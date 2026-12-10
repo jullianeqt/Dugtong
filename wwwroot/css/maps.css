@@ -1,0 +1,29 @@
+/* Hospital finder (/Hospitals). Shared map and pin styles (.map-frame, .map-status, .dug-pin) live in site.css. */
+
+.hf-layout {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 1fr;
+}
+/* Map first on small screens, list first on wide ones (like the prototype). */
+.hf-map-col { order: -1; }
+
+@media (min-width: 992px) {
+  .hf-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .hf-map-col { order: 0; position: sticky; top: 5.5rem; }
+}
+
+.hf-map { width: 100%; height: 320px; }
+@media (min-width: 992px) { .hf-map { height: 460px; } }
+
+.hf-card { transition: box-shadow .15s ease, outline-color .15s ease; }
+.hf-card.is-selected { outline: 3px solid var(--mango); outline-offset: 2px; }
+.hf-card .dug-pin { font-size: 12px; }
+.hf-address { color: var(--ink-70); display: flex; gap: .35rem; align-items: flex-start; }
+.hf-address svg { width: 1rem; height: 1rem; margin-top: .15rem; flex-shrink: 0; }
+.hf-name { font-weight: 900; font-size: 1.05rem; overflow-wrap: anywhere; }
+.hf-details .kv dd { overflow-wrap: anywhere; }
+.hf-hours { margin: 0; padding-left: 1rem; }
+
+/* Leaflet wraps marker content in this class; keep it transparent (Google ignores it). */
+.dug-pin-wrap { background: none; border: 0; }
