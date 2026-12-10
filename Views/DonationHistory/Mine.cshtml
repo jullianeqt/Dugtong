@@ -1,53 +1,167 @@
+@using Dugtong.Services
 @model Dugtong.ViewModels.MyDonationsViewModel
 @{
     ViewData["Title"] = "My donations";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var reached = Model.Milestones.Count(m => m.Reached);
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/donor.css" asp-append-version="true" />
 }
 
-<h1 class="h3 mb-3">My donations</h1>
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Salamat, bayani</p>
+        <h1>My donations</h1>
+        <p class="lead">Every completed donation, your rest period, and the milestones you've reached.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Donor" asp-action="Requests" class="btn btn-primary">@Html.Icon("droplet") Requests near me</a>
+    </div>
+</header>
 
-<div class="card mb-3">
-    <div class="card-body">
-        <p class="mb-1">
-            <strong>Last donation:</strong>
-            @(Model.LastDonationDate is { } last ? last.LongDate() : "None yet")
-        </p>
-        <p class="mb-0">
-            <strong>Cooldown:</strong>
-            @if (Model.InCooldown && Model.NextEligibleDate is { } next)
+<div class="row g-4">
+    <div class="col-lg-8 d-grid gap-4 align-content-start">
+
+        @* ----- Totals ----- *@
+        <div class="row g-3">
+            <div class="col-6 col-md-4">
+                <div class="card stat-card h-100"><div class="card-body">
+                    <div class="stat-value">@Model.TotalDonations</div>
+                    <div class="stat-label">Completed @(Model.TotalDonations == 1 ? "donation" : "donations")</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="card stat-card h-100"><div class="card-body">
+                    <div class="stat-value">@reached<span class="fs-5 text-muted">/@Model.Milestones.Count</span></div>
+                    <div class="stat-label">Milestones reached</div>
+                </div></div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="card stat-card h-100"><div class="card-body">
+                    <div class="stat-value fs-4">@(Model.LastDonationDate is { } l ? l.ShortDate() : "None yet")</div>
+                    <div class="stat-label">Last donation</div>
+                </div></div>
+            </div>
+        </div>
+
+        @* ----- Timeline ----- *@
+        <section class="card" aria-labelledby="timeline-heading">
+            <div class="card-body">
+                <h2 id="timeline-heading" class="h5 mb-3">Donation timeline</h2>
+                @if (Model.Items.Count == 0)
+                {
+                    <div class="empty-state py-3">
+                        @Html.Icon("heart", "empty-icon")
+                        <h3>No completed donations yet</h3>
+                        <p>When you accept a request and the requester marks your donation completed, it will appear here.</p>
+                        <a asp-controller="Donor" asp-action="Requests" class="btn btn-primary">@Html.Icon("droplet") See requests near me</a>
+                    </div>
+                }
+                else
+                {
+                    <ol class="timeline">
+                        @for (var i = 0; i < Model.Items.Count; i++)
+                        {
+                            // Items are newest first, so this is donation number (total - i).
+                            var item = Model.Items[i];
+                            var number = Model.TotalDonations - i;
+                            var isMilestone = DonorProgress.MilestoneCounts.Contains(number);
+                            <li class="@(isMilestone ? "is-milestone" : null)">
+                                <p class="tl-date">@item.DonationDate.LongDate() · @(DonorProgress.Ordinal(number) + " donation" + (isMilestone ? " · milestone" : ""))</p>
+                                <p class="tl-title text-break">@item.Hospital</p>
+                                <p class="tl-meta d-flex flex-wrap align-items-center gap-2">
+                                    <span>@(string.IsNullOrWhiteSpace(item.DonationType) ? "Whole blood" : item.DonationType)</span>
+                                    @if (item.RequestBloodType is { } rbt)
+                                    {
+                                        <span>· for a <partial name="_BloodTypeBadge" model="rbt" /> request</span>
+                                    }
+                                    <span class="chip chip-ok">@Html.Icon("check") Completed</span>
+                                    @if (item.RequestStatus is { } rs)
+                                    {
+                                        <span class="small">Request: @rs.GetDisplayName()</span>
+                                    }
+                                </p>
+                            </li>
+                        }
+                    </ol>
+                }
+            </div>
+        </section>
+
+        @* ----- Milestones ----- *@
+        <section aria-labelledby="milestones-heading">
+            <div class="section-title mt-0">
+                <h2 id="milestones-heading">Milestones</h2>
+            </div>
+            <ul class="milestones">
+                @foreach (var m in Model.Milestones)
+                {
+                    <li class="milestone @(m.Reached ? "is-reached" : null)">
+                        <span class="milestone-count">@DonorProgress.Ordinal(m.Count)</span>
+                        <span class="milestone-label">@m.Label</span>
+                        <span class="milestone-date">@(m.ReachedOn is { } d ? $"Reached {d.ShortDate()}" : "Not yet")</span>
+                    </li>
+                }
+            </ul>
+            @if (Model.NextMilestone is { } nextMs)
             {
-                <span>Next eligible donation date: @next.LongDate()</span>
+                var toGo = nextMs - Model.TotalDonations;
+                <p class="text-muted mt-2 mb-0">@toGo more completed @(toGo == 1 ? "donation" : "donations") to reach your @DonorProgress.Ordinal(nextMs) donation milestone.</p>
             }
             else
             {
-                <span>You can donate now.</span>
+                <p class="text-muted mt-2 mb-0">You've reached every milestone. Maraming salamat!</p>
             }
-        </p>
+        </section>
     </div>
-</div>
 
-@if (Model.Items.Count == 0)
-{
-    <div class="alert alert-info">You have no completed donations yet.</div>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr><th>Date</th><th>Hospital</th><th>Blood type requested</th><th>Request status</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model.Items)
+    <aside class="col-lg-4 d-grid gap-4 align-content-start">
+        <section class="card @(Model.InCooldown ? "card-tone-mango" : "card-tone-ok")" aria-labelledby="eligible-heading">
+            <div class="card-body">
+                @if (Model.InCooldown && Model.NextEligibleDate is { } next)
                 {
-                    <tr>
-                        <td>@item.DonationDate.ShortDate()</td>
-                        <td>@item.Hospital</td>
-                        <td>@if (item.RequestBloodType is { } rbt) { <partial name="_BloodTypeBadge" model="rbt" /> } else { <text>-</text> }</td>
-                        <td>@(item.RequestStatus?.ToString() ?? "-")</td>
-                    </tr>
+                    <h2 id="eligible-heading" class="h5">Next eligible date</h2>
+                    <div class="d-flex gap-3 align-items-center mb-3">
+                        <div class="cal-tile" aria-hidden="true">
+                            <span class="cal-month">@next.ToString("MMM", inv)</span>
+                            <span class="cal-day">@next.Day</span>
+                            <span class="cal-year">@next.Year</span>
+                        </div>
+                        <div>
+                            <p class="fw-bold mb-0">@next.ToString("dddd, MMMM d, yyyy", inv)</p>
+                            <p class="small text-muted mb-0">@Model.DaysUntilEligible @(Model.DaysUntilEligible == 1 ? "day" : "days") to go</p>
+                        </div>
+                    </div>
+                    <div class="progress cooldown-progress" role="progressbar" aria-label="Rest period progress"
+                         aria-valuenow="@Model.CooldownPercent" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: @(Model.CooldownPercent)%"></div>
+                    </div>
+                    <p class="small text-muted mt-2">Donors rest for 3 months after a completed donation. Requests are hidden until then.</p>
+                    @if (Model.EligibilityCalendar is { } ics)
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" download="dugtong-next-donation.ics"
+                           href="data:text/calendar;charset=utf-8,@Uri.EscapeDataString(ics)">@Html.Icon("calendar") Add to my calendar</a>
+                    }
                 }
-            </tbody>
-        </table>
-    </div>
-}
+                else
+                {
+                    <h2 id="eligible-heading" class="h5">Ready to donate</h2>
+                    <div class="d-flex gap-3 align-items-center mb-3">
+                        <span class="icon-circle is-ok">@Html.Icon("check")</span>
+                        <p class="mb-0">You can donate now.</p>
+                    </div>
+                    <a asp-controller="Donor" asp-action="Requests" class="btn btn-outline-secondary btn-sm">See requests near me</a>
+                }
+            </div>
+        </section>
 
+        <div class="tip">
+            @Html.Icon("info", "tip-icon")
+            <div>
+                <p class="tip-title">How donations are recorded</p>
+                <p>A donation is added here only after the requester confirms it was completed at the hospital or blood bank. Accepting a request alone does not count.</p>
+            </div>
+        </div>
+    </aside>
+</div>
