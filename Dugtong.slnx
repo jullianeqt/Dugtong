@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Dugtong.csproj" />
+  <Project Path="Dugtong.Tests/Dugtong.Tests.csproj" />
+</Solution>

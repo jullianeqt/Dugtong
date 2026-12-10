@@ -1,0 +1,96 @@
+@using Dugtong.Models.Enums
+@using Dugtong.ViewModels.Admin
+@model VerificationReviewViewModel
+@{
+    ViewData["Title"] = "Review verification";
+}
+<a asp-action="Verifications" class="btn btn-link ps-0">&larr; Back to queue</a>
+<h1>Review: @Model.FullName</h1>
+
+<div class="row">
+    <div class="col-lg-4 mb-3">
+        <dl>
+            <dt>Status</dt><dd>@Model.Status (attempt #@Model.AttemptNumber)</dd>
+            <dt>Full name</dt><dd>@Model.FullName</dd>
+            <dt>Email</dt><dd>@Model.Email</dd>
+            <dt>Mobile</dt><dd>@Model.PhoneNumber</dd>
+            <dt>Address</dt><dd>@Model.Address, @Model.City.GetDisplayName()</dd>
+            <dt>Declared blood type</dt><dd>@Model.DeclaredBloodType.GetDisplayName()</dd>
+            <dt>Submitted</dt><dd>@PhilippineTime.Format(Model.SubmittedAtUtc)</dd>
+            @if (!string.IsNullOrEmpty(Model.Remarks))
+            {
+                <dt>Remarks</dt><dd>@Model.Remarks</dd>
+            }
+        </dl>
+
+        <div class="alert alert-secondary">
+            <strong>Checklist</strong>
+            <ul class="mb-0">
+                <li>Name matches the government ID</li>
+                <li>Blood type matches the proof</li>
+                <li>Documents are readable</li>
+            </ul>
+        </div>
+
+        @if (Model.CanDecide)
+        {
+            <form asp-action="Approve" asp-route-id="@Model.VerificationId" method="post" class="mb-3">
+                <button type="submit" class="btn btn-success">Approve</button>
+            </form>
+            <form asp-action="Reject" asp-route-id="@Model.VerificationId" method="post">
+                <div class="mb-2">
+                    <label asp-for="Decision.Remarks" class="form-label">Rejection remarks</label>
+                    <textarea asp-for="Decision.Remarks" class="form-control" rows="3" maxlength="500"></textarea>
+                    <span asp-validation-for="Decision.Remarks" class="text-danger"></span>
+                </div>
+                <button type="submit" class="btn btn-danger">Reject</button>
+            </form>
+        }
+        else
+        {
+            <div class="alert alert-info">This submission has already been decided.</div>
+        }
+
+        @if (Model.PreviousAttempts.Count > 0)
+        {
+            <h2 class="h5 mt-4">Previous attempts</h2>
+            <ul class="list-group">
+                @foreach (var p in Model.PreviousAttempts)
+                {
+                    <li class="list-group-item">
+                        <strong>@p.Status</strong> &middot; submitted @PhilippineTime.Format(p.SubmittedAtUtc)
+                        @if (!string.IsNullOrEmpty(p.Remarks)) { <div class="text-muted">@p.Remarks</div> }
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="col-lg-8">
+        <h2 class="h5">Documents</h2>
+        @foreach (var doc in Model.Documents)
+        {
+            <div class="card mb-3">
+                <div class="card-header">@doc.DocumentType.GetDisplayName() <small class="text-muted">(@doc.OriginalFileName)</small></div>
+                <div class="card-body">
+                    @if (doc.IsImage)
+                    {
+                        <img src="@Url.Action("Document", "Admin", new { documentId = doc.DocumentId })" alt="@doc.DocumentType.GetDisplayName()" class="img-fluid" />
+                    }
+                    else if (doc.IsPdf)
+                    {
+                        <iframe sandbox src="@Url.Action("Document", "Admin", new { documentId = doc.DocumentId })" title="@doc.DocumentType.GetDisplayName()" style="width:100%;height:600px;border:0"></iframe>
+                    }
+                </div>
+            </div>
+        }
+        @if (Model.Documents.Count == 0)
+        {
+            <p class="text-muted">No documents were attached.</p>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

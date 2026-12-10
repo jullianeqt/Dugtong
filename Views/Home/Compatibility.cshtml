@@ -1,0 +1,44 @@
+@using Dugtong.Models.Enums
+@model Dugtong.ViewModels.CompatibilityMatrixViewModel
+@{
+    ViewData["Title"] = "Blood Type Compatibility";
+}
+<h1>@ViewData["Title"]</h1>
+<p>Red blood cell donation. A check mark means the donor (row) can give to the recipient (column).</p>
+
+<div class="table-responsive">
+    <table class="table table-bordered text-center align-middle">
+        <thead class="table-light">
+            <tr>
+                <th scope="col">Donor &darr; / Recipient &rarr;</th>
+                @foreach (var recipient in Model.BloodTypes)
+                {
+                    <th scope="col">@recipient.GetDisplayName()</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var donor in Model.BloodTypes)
+            {
+                <tr>
+                    <th scope="row">@donor.GetDisplayName()</th>
+                    @foreach (var recipient in Model.BloodTypes)
+                    {
+                        if (Model.Cells[(donor, recipient)])
+                        {
+                            <td class="table-success"><span aria-label="Compatible">&#10004;</span></td>
+                        }
+                        else
+                        {
+                            <td class="text-muted"><span aria-label="Not compatible">&mdash;</span></td>
+                        }
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="alert alert-warning" role="note">
+    Compatibility shown by DUG+ONG is not a substitute for hospital or blood bank screening and crossmatching.
+</div>
