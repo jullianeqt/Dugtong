@@ -194,7 +194,7 @@ Views/
 │   ├── _ModeSwitch.cshtml
 │   ├── _VerificationBanner.cshtml
 │   ├── _DisclaimerFooter.cshtml
-│   ├── _AdminNav.cshtml, _Alerts.cshtml, _LoginPartial.cshtml
+│   ├── _SiteNav.cshtml, _BottomNav.cshtml, _SiteFooter.cshtml, _AlertsBell.cshtml, _Alerts.cshtml, _HospitalSearch.cshtml, _GoogleMapsLoader.cshtml
 │   ├── _BloodTypeBadge.cshtml, _UrgencyBadge.cshtml, _DistanceBadge.cshtml, _StatusBadge.cshtml
 │   ├── _MatchCard.cshtml
 │   └── _Map.cshtml               (Leaflet container + data attributes)
@@ -208,3 +208,25 @@ Views/
 Areas/Identity/Pages/Account/Register.cshtml(.cs)   (scaffolded + extended)
 wwwroot/js/location.js, wwwroot/js/map.js
 ```
+
+---
+
+## 9. Pages added with the Make frontend integration (2026-12-11)
+
+| Method | Route | Access | Purpose |
+|---|---|---|---|
+| GET | `/Home/Help` | Anon | Help Center: searchable FAQ, `#myths` Myth or Fact cards, `#contact` (optional `Support:Email`) |
+| GET | `/Home/Safety`, `/Home/Terms` | Anon | Legal pages, sharing tabs with `/Home/Privacy` |
+| GET | `/Home/Eligibility` | Anon | "Can I donate?" guide, answered in the browser, nothing stored |
+| GET | `/Home/Index?type=`, `/Home/Compatibility?type=` | Anon | Compatibility explorer works without JS via `?type=` |
+| GET | `/Hospitals` | Anon | Nearby hospital finder (Google Places API (New)). Shows a "not set up" state without `Maps:GoogleApiKey` |
+| GET | `/BloodRequest/Create?hospital=&lat=&lng=&city=` | Verified | Prefill from the hospital finder; invalid or out-of-bounds values are ignored |
+| GET | `/BloodRequest/Dashboard?tab=` | User | Tabs: all, active, fulfilled, closed |
+| GET | `/Alerts?filter=` | User | Activity feed derived on read (no table): account, donor, requester |
+| GET | `/Admin/Donations?from=&to=` | Admin | Completed donations by Manila date range |
+| GET | `/Admin/Donations/Export?from=&to=` | Admin | CSV export (formula-injection safe) |
+| GET | `/Admin/Verifications?status=&q=` | Admin | Queue now has a name/email search |
+| GET | `/Identity/Account/Login` | Anon | Scaffolded, styled login (same behaviour as Identity UI) |
+| GET | `/Identity/Account/ForgotPassword` | Anon | Explains that reset by e-mail is off (no e-mail sender is configured) |
+
+No schema changes or migrations were needed. UI conventions: [ui-style-guide.md](ui-style-guide.md). Maps setup: [google-maps-setup.md](google-maps-setup.md).

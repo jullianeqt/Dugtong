@@ -56,7 +56,7 @@ In the Development environment the app seeds the roles, an admin and demo accoun
 | `donor.apos@dugtong.test` | Donor cooldown (donated 1 month ago) and an open request |
 | `donor.pending@dugtong.test` / `donor.rejected@dugtong.test` | Pending and Rejected verification |
 
-The full list of demo accounts, configuration keys (`Storage:UploadRoot`, `Maps:TileUrl`, ...) and troubleshooting are in [docs/setup-guide.md](docs/setup-guide.md).
+The full list of demo accounts, configuration keys (`Storage:UploadRoot`, `Maps:GoogleApiKey`, `Maps:TileUrl`, ...) and troubleshooting are in [docs/setup-guide.md](docs/setup-guide.md).
 
 ## Documentation
 
@@ -70,6 +70,8 @@ The full list of demo accounts, configuration keys (`Storage:UploadRoot`, `Maps:
 | [docs/blood-compatibility.md](docs/blood-compatibility.md) | Matching logic |
 | [docs/location-and-distance.md](docs/location-and-distance.md) | Location and distance |
 | [docs/decisions.md](docs/decisions.md) | Product decisions |
+| [docs/google-maps-setup.md](docs/google-maps-setup.md) | Google Maps / hospital search setup |
+| [docs/ui-style-guide.md](docs/ui-style-guide.md) | UI design system |
 | [docs/](docs/README.md) | Everything else |
 
 ## Roles
