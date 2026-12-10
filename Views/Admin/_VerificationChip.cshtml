@@ -1,0 +1,12 @@
+@* Model: the latest verification status, or null when the account has none. *@
+@model Dugtong.Models.Enums.VerificationStatus?
+@{
+    var (css, label) = Model switch
+    {
+        Dugtong.Models.Enums.VerificationStatus.Approved => ("chip-ok", "Verified"),
+        Dugtong.Models.Enums.VerificationStatus.Pending => ("chip-amber", "Pending"),
+        Dugtong.Models.Enums.VerificationStatus.Rejected => ("chip-crimson", "Rejected"),
+        _ => ("", "No submission"),
+    };
+}
+<span class="chip @css">@label</span>
