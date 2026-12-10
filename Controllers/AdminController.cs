@@ -14,10 +14,47 @@ public class AdminController(
     IAccountVerificationService verification,
     IFileStorageService files,
     IAdminDashboardService dashboard,
-    IBloodRequestService bloodRequests) : Controller
+    IBloodRequestService bloodRequests,
+    IAdminDonationsService donations) : Controller
 {
     public async Task<IActionResult> Index() =>
-        View(new AdminDashboardViewModel { Stats = await dashboard.GetStatsAsync() });
+        View(new AdminDashboardViewModel
+        {
+            Stats = await dashboard.GetStatsAsync(),
+            PendingPreview = (await queries.ListLatestAsync(VerificationStatus.Pending)).Take(5).ToList(),
+        });
+
+    [HttpGet("Admin/Donations")]
+    public async Task<IActionResult> Donations(DateOnly? from, DateOnly? to)
+    {
+        string? error = null;
+        if (!ModelState.IsValid)
+        {
+            error = "Enter valid dates.";
+            from = to = null;
+        }
+        else if (donations.ValidateRange(from, to) == DonationRangeError.FromAfterTo)
+            error = "The start date must be on or before the end date.";
+
+        return View(new DonationsOverviewViewModel
+        {
+            From = from, To = to, RangeError = error,
+            Report = error is null ? await donations.GetReportAsync(from, to) : new AdminDonationsReport([], 0, 0, false),
+        });
+    }
+
+    [HttpGet("Admin/Donations/Export")]
+    public async Task<IActionResult> ExportDonations(DateOnly? from, DateOnly? to)
+    {
+        if (!ModelState.IsValid || donations.ValidateRange(from, to) != DonationRangeError.None)
+            return BadRequest("Invalid date range.");
+
+        var csv = await donations.ExportCsvAsync(from, to);
+        Response.Headers.CacheControl = "private, no-store";
+        var name = $"dugtong-donations-{from?.ToString("yyyyMMdd") ?? "start"}-{to?.ToString("yyyyMMdd") ?? "latest"}.csv";
+        return File(new System.Text.UTF8Encoding(true).GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray(),
+            "text/csv; charset=utf-8", name);
+    }
 
     [HttpGet("Admin/Users")]
     public async Task<IActionResult> Users(string? q, MetroManilaCity? city, BloodType? bloodType)
@@ -79,13 +116,14 @@ public class AdminController(
     }
 
     [HttpGet("Admin/Verifications")]
-    public async Task<IActionResult> Verifications(VerificationStatus status = VerificationStatus.Pending)
+    public async Task<IActionResult> Verifications(VerificationStatus status = VerificationStatus.Pending, string? q = null)
     {
         if (!Enum.IsDefined(status)) status = VerificationStatus.Pending;
         return View(new VerificationListViewModel
         {
             Status = status,
-            Items = await queries.ListLatestAsync(status),
+            Q = q,
+            Items = await queries.ListLatestAsync(status, q),
             PendingCount = await queries.CountPendingAsync(),
         });
     }

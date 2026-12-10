@@ -3,47 +3,80 @@
 @model UserListViewModel
 @{
     ViewData["Title"] = "Users";
+    var filtered = !string.IsNullOrWhiteSpace(Model.Q) || Model.City is not null || Model.BloodType is not null;
 }
-<h1>Users</h1>
+@section Head { <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /> }
 
-<form method="get" class="row g-2 mb-3">
-    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control" placeholder="Name or email" aria-label="Search by name or email" /></div>
-    <div class="col-md-3">
-        <select name="city" class="form-select" aria-label="City" asp-for="City" asp-items="Html.GetEnumSelectList<MetroManilaCity>()"><option value="">All cities</option></select>
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>Users</h1>
+        <p class="lead">Find an account and lock or unlock it. Accounts are never deleted.</p>
     </div>
-    <div class="col-md-3">
-        <select name="bloodType" class="form-select" aria-label="Blood type" asp-for="BloodType" asp-items="Html.GetEnumSelectList<BloodType>()"><option value="">All blood types</option></select>
+</header>
+
+<form method="get" class="filter-bar" role="search">
+    <div class="field field-grow">
+        <label for="uq">Search</label>
+        <input id="uq" name="q" value="@Model.Q" class="form-control" placeholder="Name or email" maxlength="100" />
     </div>
-    <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Filter</button></div>
+    <div class="field">
+        <label for="ucity">City</label>
+        <select id="ucity" name="city" class="form-select" asp-for="City" asp-items="Html.GetEnumSelectList<MetroManilaCity>()"><option value="">All cities</option></select>
+    </div>
+    <div class="field">
+        <label for="ublood">Blood type</label>
+        <select id="ublood" name="bloodType" class="form-select" asp-for="BloodType" asp-items="Html.GetEnumSelectList<BloodType>()"><option value="">All blood types</option></select>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit">@Html.Icon("filter") Filter</button>
+        @if (filtered)
+        {
+            <a class="btn btn-outline-secondary" asp-action="Users">Clear</a>
+        }
+    </div>
 </form>
 
 @if (Model.Users.Count == 0)
 {
-    <p class="text-muted">No users match.</p>
+    <div class="empty-state">
+        @Html.Icon("users", "empty-icon")
+        <h2>No users match</h2>
+        <p>Try a different name, city or blood type.</p>
+    </div>
 }
 else
 {
     <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead><tr><th>Name</th><th>Email</th><th>City</th><th>Blood type</th><th>Verification</th><th>Status</th><th></th></tr></thead>
+        <table class="table table-hover align-middle table-cards">
+            <caption class="visually-hidden">Registered users</caption>
+            <thead><tr><th>Name</th><th>Email</th><th>City</th><th>Blood type</th><th>Verification</th><th>Account</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
                 @foreach (var u in Model.Users)
                 {
                     <tr>
-                        <td>@u.FullName</td>
-                        <td>@u.Email</td>
-                        <td>@u.City.GetDisplayName()</td>
-                        <td>@(u.BloodType?.GetDisplayName() ?? "-")</td>
-                        <td>@(u.Verification?.ToString() ?? "None")</td>
-                        <td>@if (u.IsLocked) { <span class="badge bg-danger">Locked</span> } else { <span class="badge bg-success">Active</span> }</td>
+                        <td data-label="Name"><strong>@u.FullName</strong></td>
+                        <td data-label="Email">@u.Email</td>
+                        <td data-label="City">@u.City.GetDisplayName()</td>
+                        <td data-label="Blood type">@if (u.BloodType is { } bt) { <partial name="_BloodTypeBadge" model="bt.GetDisplayName()" /> } else { <span class="text-muted">-</span> }</td>
+                        <td data-label="Verification"><partial name="_VerificationChip" model="u.Verification" /></td>
+                        <td data-label="Account">
+                            @if (u.IsLocked) { <span class="badge bg-danger">Locked</span> } else { <span class="badge bg-success">Active</span> }
+                        </td>
                         <td>
                             @if (u.IsLocked)
                             {
-                                <form method="post" asp-action="Unlock" asp-route-id="@u.Id"><button class="btn btn-sm btn-outline-secondary" type="submit">Unlock</button></form>
+                                <form method="post" asp-action="Unlock" asp-route-id="@u.Id"
+                                      onsubmit="return confirm('Unlock this account? They will be able to log in again.');">
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit">Unlock<span class="visually-hidden"> @u.FullName</span></button>
+                                </form>
                             }
                             else
                             {
-                                <form method="post" asp-action="Lock" asp-route-id="@u.Id"><button class="btn btn-sm btn-outline-danger" type="submit">Lock</button></form>
+                                <form method="post" asp-action="Lock" asp-route-id="@u.Id"
+                                      onsubmit="return confirm('Lock this account? They will not be able to log in until you unlock it.');">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Lock<span class="visually-hidden"> @u.FullName</span></button>
+                                </form>
                             }
                         </td>
                     </tr>

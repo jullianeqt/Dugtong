@@ -3,50 +3,82 @@
 @model VerificationListViewModel
 @{
     ViewData["Title"] = "Verifications";
+    var statusWord = Model.Status.ToString().ToLowerInvariant();
 }
-<h1>Account verifications</h1>
+@section Head { <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /> }
 
-<ul class="nav nav-tabs mb-3">
-    @foreach (var s in new[] { VerificationStatus.Pending, VerificationStatus.Approved, VerificationStatus.Rejected })
-    {
-        <li class="nav-item">
-            <a class="nav-link @(Model.Status == s ? "active" : "")" asp-action="Verifications" asp-route-status="@s">
-                @s
-                @if (s == VerificationStatus.Pending)
-                {
-                    <span class="badge bg-danger">@Model.PendingCount</span>
-                }
-            </a>
-        </li>
-    }
-</ul>
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>Account verifications</h1>
+        <p class="lead">Check each person's ID and blood type proof before they can donate or request.</p>
+    </div>
+</header>
+
+<nav aria-label="Verification status">
+    <ul class="nav nav-pills dug-tabs mb-3">
+        @foreach (var s in new[] { VerificationStatus.Pending, VerificationStatus.Approved, VerificationStatus.Rejected })
+        {
+            <li class="nav-item">
+                <a class="nav-link @(Model.Status == s ? "active" : "")" asp-action="Verifications" asp-route-status="@s" asp-route-q="@Model.Q"
+                   aria-current="@(Model.Status == s ? "page" : null)">
+                    @s
+                    @if (s == VerificationStatus.Pending)
+                    {
+                        <span class="badge bg-danger ms-1">@Model.PendingCount<span class="visually-hidden"> waiting</span></span>
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+</nav>
+
+<form method="get" class="filter-bar" role="search">
+    <input type="hidden" name="status" value="@Model.Status" />
+    <div class="field field-grow">
+        <label for="vq">Search</label>
+        <input id="vq" name="q" value="@Model.Q" class="form-control" placeholder="Name or email" maxlength="100" />
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit">@Html.Icon("search") Search</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Q))
+        {
+            <a class="btn btn-outline-secondary" asp-action="Verifications" asp-route-status="@Model.Status">Clear</a>
+        }
+    </div>
+</form>
 
 @if (Model.Items.Count == 0)
 {
-    <p class="text-muted">No @Model.Status.ToString().ToLowerInvariant() accounts.</p>
+    <div class="empty-state">
+        @Html.Icon("badge-check", "empty-icon")
+        <h2>No @statusWord accounts</h2>
+        <p>@(string.IsNullOrWhiteSpace(Model.Q) ? "Nothing to show here right now." : "No account matches that search.")</p>
+    </div>
 }
 else
 {
     <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table class="table table-hover align-middle table-cards">
+            <caption class="visually-hidden">@Model.Status accounts, @(Model.Status == VerificationStatus.Pending ? "oldest first" : "newest first")</caption>
             <thead>
                 <tr>
                     <th>Name</th><th>Email</th><th>Mobile</th><th>City</th><th>Blood type</th>
-                    <th>Submitted</th><th>Attempt</th><th></th>
+                    <th>Submitted</th><th>Attempt</th><th><span class="visually-hidden">Actions</span></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var item in Model.Items)
                 {
                     <tr>
-                        <td>@item.FullName</td>
-                        <td>@item.Email</td>
-                        <td>@item.PhoneNumber</td>
-                        <td>@item.City.GetDisplayName()</td>
-                        <td>@item.DeclaredBloodType.GetDisplayName()</td>
-                        <td>@PhilippineTime.Format(item.SubmittedAtUtc)</td>
-                        <td>#@item.AttemptNumber</td>
-                        <td><a class="btn btn-sm btn-primary" asp-action="Review" asp-route-id="@item.VerificationId">Review</a></td>
+                        <td data-label="Name"><strong>@item.FullName</strong></td>
+                        <td data-label="Email">@item.Email</td>
+                        <td data-label="Mobile">@item.PhoneNumber</td>
+                        <td data-label="City">@item.City.GetDisplayName()</td>
+                        <td data-label="Blood type"><partial name="_BloodTypeBadge" model="item.DeclaredBloodType.GetDisplayName()" /></td>
+                        <td data-label="Submitted" class="cell-date">@PhilippineTime.Format(item.SubmittedAtUtc)</td>
+                        <td data-label="Attempt">#@item.AttemptNumber</td>
+                        <td><a class="btn btn-sm btn-primary" asp-action="Review" asp-route-id="@item.VerificationId">Review<span class="visually-hidden"> @item.FullName</span></a></td>
                     </tr>
                 }
             </tbody>
