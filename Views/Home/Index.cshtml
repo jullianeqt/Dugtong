@@ -8,7 +8,9 @@
     <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
 }
 
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero has-art" aria-labelledby="hero-title">
+    @* Animated scene from the design prototype: sun, Mayon, parol and a DUG+ONG jeepney on the road. It stops moving for reduced-motion users. *@
+    <img class="hero-art" src="~/img/illustrations/landing-bayanihan.svg" alt="" aria-hidden="true" fetchpriority="high" />
     <div class="container hero-inner">
         <p class="hero-hand" lang="fil">Gawa ng bayanihan, para sa bayan.</p>
         <h1 id="hero-title" class="mt-1" lang="fil">Ang dugong magdurugtong sa bawat pusong tumutugon</h1>
@@ -60,7 +62,8 @@
         </div>
         <ol class="row g-4 list-unstyled mb-0 steps">
             <li class="col-12 col-md-4">
-                <div class="card h-100">
+                <div class="card h-100 step-card">
+                    <div class="step-art"><partial name="Art/_HospitalGate" /></div>
                     <div class="card-body">
                         <span class="step-num" aria-hidden="true">1</span>
                         <h3 class="step-title"><span lang="fil">Humiling</span> <span class="step-en">Request</span></h3>
@@ -70,7 +73,8 @@
                 </div>
             </li>
             <li class="col-12 col-md-4">
-                <div class="card h-100">
+                <div class="card h-100 step-card">
+                    <div class="step-art"><partial name="Art/_Bench" /></div>
                     <div class="card-body">
                         <span class="step-num" aria-hidden="true">2</span>
                         <h3 class="step-title"><span lang="fil">Itugma</span> <span class="step-en">Match</span></h3>
@@ -80,7 +84,8 @@
                 </div>
             </li>
             <li class="col-12 col-md-4">
-                <div class="card h-100">
+                <div class="card h-100 step-card">
+                    <div class="step-art"><partial name="Art/_HandsBag" /></div>
                     <div class="card-body">
                         <span class="step-num" aria-hidden="true">3</span>
                         <h3 class="step-title"><span lang="fil">Kumpirmahin</span> <span class="step-en">Confirm</span></h3>
@@ -154,13 +159,14 @@
     <div class="banig" aria-hidden="true"></div>
     <div class="container py-5">
         <div class="row g-4 align-items-center">
-            <div class="col-12 col-lg-7">
+            <div class="col-12 col-lg-6">
                 <p class="eyebrow" lang="fil">Ang diwa ng bayanihan</p>
                 <h2 id="bayanihan-title" class="display-title" lang="fil">Noon, buong baryo ang nagbubuhat ng bahay. Ngayon, sama-sama nating dudugtungan ang buhay ng bawat isa.</h2>
                 <p class="lead-sm mt-3 mb-0">No one carries the load alone. Neighbors helping neighbors, one donation at a time.</p>
             </div>
-            <div class="col-12 col-lg-5">
-                <div class="card card-tone-mango">
+            <div class="col-12 col-lg-6 bayanihan-media">
+                <partial name="_Photo" model='new PhotoFigure(Photos.Bayanihan, "A whole community lifting a nipa hut together", "Sama-sama, kaya natin.")' />
+                <div class="card card-tone-mango bayanihan-fact">
                     <div class="card-body">
                         <p class="fact-big mb-1">Up to 3</p>
                         <p class="mb-3">patients can be helped by one whole blood donation, once it is separated into red cells, plasma and platelets.</p>
@@ -211,7 +217,8 @@
     </section>
 </div>
 
-<section class="cta-band" aria-labelledby="cta-title">
+<section class="cta-band has-photo" aria-labelledby="cta-title">
+    <img class="cta-photo" src="~/img/photos/@Photos.Beds.File" alt="" aria-hidden="true" loading="lazy" decoding="async" />
     <div class="container py-5 d-flex flex-column flex-lg-row gap-4 align-items-lg-center justify-content-between">
         <div>
             <p class="cta-hand mb-1" lang="fil">Maging bayani ng komunidad.</p>

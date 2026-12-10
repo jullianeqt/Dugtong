@@ -52,6 +52,7 @@ public sealed class PublicPagesHttpTests(DugtongWebFactory factory) : IClassFixt
     [InlineData("/Home/Privacy")]
     [InlineData("/Home/Safety")]
     [InlineData("/Home/Terms")]
+    [InlineData("/Home/Credits")]
     public async Task InfoPages_AreOpenToAnonymousVisitors(string url)
     {
         var response = await factory.NewClient().GetAsync(url);
@@ -65,6 +66,7 @@ public sealed class PublicPagesHttpTests(DugtongWebFactory factory) : IClassFixt
     [InlineData("/Home/Privacy")]
     [InlineData("/Home/Safety")]
     [InlineData("/Home/Terms")]
+    [InlineData("/Home/Credits")]
     public async Task LegalPages_ShareTheTabNav(string url)
     {
         var html = await factory.NewClient().GetStringAsync(url);
@@ -72,6 +74,34 @@ public sealed class PublicPagesHttpTests(DugtongWebFactory factory) : IClassFixt
         Assert.Contains("aria-label=\"Legal pages\"", html);
         Assert.Contains("aria-current=\"page\"", html);
         Assert.Contains("href=\"/Home/Terms\"", html);
+    }
+
+    [Fact]
+    public async Task Credits_ListsEveryPhoto_AndEachPhotoIsServed()
+    {
+        var client = factory.NewClient();
+        var html = await client.GetStringAsync("/Home/Credits");
+
+        foreach (var photo in Dugtong.Helpers.Photos.All)
+        {
+            Assert.Contains($"id=\"photo-{photo.Key}\"", html);
+            Assert.Contains(System.Net.WebUtility.HtmlEncode(photo.Artist), html);
+            Assert.Contains(photo.License, html);
+            var image = await client.GetAsync($"/img/photos/{photo.File}");
+            Assert.Equal(HttpStatusCode.OK, image.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Landing_ShowsTheAnimatedHeroIllustration()
+    {
+        var client = factory.NewClient();
+        var html = await client.GetStringAsync("/");
+
+        Assert.Contains("/img/illustrations/landing-bayanihan.svg", html);
+        var svg = await client.GetAsync("/img/illustrations/landing-bayanihan.svg");
+        Assert.Equal(HttpStatusCode.OK, svg.StatusCode);
+        Assert.Equal("image/svg+xml", svg.Content.Headers.ContentType?.MediaType);
     }
 
     [Fact]
