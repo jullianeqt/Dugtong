@@ -1,7 +1,12 @@
 @model Dugtong.ViewModels.ResubmitDocumentsViewModel
+@{
+    var selectedBlood = Model.DeclaredBloodType?.ToString();
+    var selectedProof = Model.ProofType?.ToString();
+    var step = 1;
+}
 
 <form method="post" enctype="multipart/form-data">
-    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
     @if (Model.IsAttach)
     {
@@ -9,34 +14,83 @@
     }
     else
     {
-        <div class="form-floating mb-3">
-            <select asp-for="DeclaredBloodType" asp-items="Model.BloodTypes" class="form-select">
-                <option value="">Select your blood type...</option>
-            </select>
-            <label asp-for="DeclaredBloodType"></label>
+        <fieldset class="form-section">
+            <legend><span class="legend-num" aria-hidden="true">@(step++)</span> Blood type</legend>
+            <div class="choice-grid" role="radiogroup" aria-label="Blood type">
+                @for (var i = 0; i < Model.BloodTypes.Count; i++)
+                {
+                    var item = Model.BloodTypes[i];
+                    var id = $"blood-{item.Value}";
+                    <div class="choice">
+                        @if (i == 0)
+                        {
+                            <input type="radio" asp-for="DeclaredBloodType" value="@item.Value" id="@id" />
+                        }
+                        else
+                        {
+                            <input type="radio" name="DeclaredBloodType" value="@item.Value" id="@id" checked="@(item.Value == selectedBlood)" />
+                        }
+                        <label for="@id">@item.Text</label>
+                    </div>
+                }
+            </div>
+            <p class="why">@Html.Icon("info") Choose the blood type shown on your proof.</p>
             <span asp-validation-for="DeclaredBloodType" class="text-danger"></span>
-        </div>
+        </fieldset>
     }
 
-    <p class="text-muted small">JPG, PNG or PDF, up to 5 MB each. Only you and admins can view them.</p>
-    <div class="mb-3">
-        <label asp-for="GovernmentId" class="form-label"></label>
-        <input asp-for="GovernmentId" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
-        <span asp-validation-for="GovernmentId" class="text-danger"></span>
-    </div>
-    <div class="form-floating mb-3">
-        <select asp-for="ProofType" asp-items="Model.ProofTypes" class="form-select">
-            <option value="">Select a document type...</option>
-        </select>
-        <label asp-for="ProofType"></label>
-        <span asp-validation-for="ProofType" class="text-danger"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="BloodTypeProof" class="form-label"></label>
-        <input asp-for="BloodTypeProof" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
-        <span asp-validation-for="BloodTypeProof" class="text-danger"></span>
-    </div>
+    <fieldset class="form-section">
+        <legend><span class="legend-num" aria-hidden="true">@(step++)</span> Government ID</legend>
+        <div class="upload-box">
+            <label asp-for="GovernmentId" class="form-label"></label>
+            <input asp-for="GovernmentId" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" aria-describedby="why-id" />
+            <p class="why" id="why-id">@Html.Icon("info") One clear photo or scan with your name and photo, all four corners showing. For example:</p>
+            <ul class="id-list" aria-label="Examples of government IDs">
+                <li class="chip chip-mango">PhilSys National ID</li>
+                <li class="chip chip-mango">Driver's license</li>
+                <li class="chip chip-mango">Passport</li>
+                <li class="chip chip-mango">UMID</li>
+                <li class="chip chip-mango">Voter's ID</li>
+            </ul>
+            <span asp-validation-for="GovernmentId" class="text-danger"></span>
+        </div>
+    </fieldset>
 
-    <button type="submit" class="btn btn-primary">Submit documents</button>
-    <a asp-action="Index" class="btn btn-link">Cancel</a>
+    <fieldset class="form-section">
+        <legend><span class="legend-num" aria-hidden="true">@(step++)</span> Blood type proof</legend>
+        <div class="upload-box">
+            <p class="form-label mb-2" id="proof-type-label">Type of document</p>
+            <div class="choice-grid is-3 is-ink mb-2" role="radiogroup" aria-labelledby="proof-type-label">
+                @for (var i = 0; i < Model.ProofTypes.Count; i++)
+                {
+                    var item = Model.ProofTypes[i];
+                    var id = $"proof-{item.Value}";
+                    <div class="choice">
+                        @if (i == 0)
+                        {
+                            <input type="radio" asp-for="ProofType" value="@item.Value" id="@id" />
+                        }
+                        else
+                        {
+                            <input type="radio" name="ProofType" value="@item.Value" id="@id" checked="@(item.Value == selectedProof)" />
+                        }
+                        <label for="@id">@item.Text</label>
+                    </div>
+                }
+            </div>
+            <span asp-validation-for="ProofType" class="text-danger d-block mb-2"></span>
+
+            <label asp-for="BloodTypeProof" class="form-label"></label>
+            <input asp-for="BloodTypeProof" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" aria-describedby="why-proof" />
+            <p class="why" id="why-proof">@Html.Icon("info") It must show your name and your blood type.</p>
+            <span asp-validation-for="BloodTypeProof" class="text-danger"></span>
+        </div>
+    </fieldset>
+
+    <p class="lock-note">@Html.Icon("lock")<span>JPG, PNG or PDF, up to 5 MB each. Only you and admins can view them.</span></p>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg" data-loading-text="Uploading…">@Html.Icon("upload") Submit documents</button>
+        <a asp-action="Index" class="btn btn-link">Cancel</a>
+    </div>
 </form>
