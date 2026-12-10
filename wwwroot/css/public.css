@@ -190,7 +190,7 @@
 .pw-toggle:hover { color: var(--crimson); }
 .upload-box { border: 2px dashed rgba(27, 42, 65, .35); border-radius: var(--radius); background: rgba(255, 255, 255, .6); padding: 1rem; }
 .upload-box .form-control { background: #fff; }
-.id-list { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; margin: .5rem 0 0; }
+.id-list { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; margin: .5rem 0 .35rem; }
 .account-aside > * + * { margin-top: 1.25rem; }
 .auth-wrap { max-width: 68rem; margin-inline: auto; }
 .form-actions { display: flex; flex-direction: column; gap: .75rem; }
