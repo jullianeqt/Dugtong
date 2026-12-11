@@ -93,26 +93,41 @@ public sealed class PublicPagesHttpTests(DugtongWebFactory factory) : IClassFixt
     }
 
     [Fact]
-    public async Task Landing_ShowsTheAnimatedHeroIllustration()
+    public async Task Landing_RendersTheAmbulanceSceneAndServesItsModules()
     {
         var client = factory.NewClient();
         var html = await client.GetStringAsync("/");
 
-        Assert.Contains("/img/illustrations/landing-bayanihan.svg", html);
-        var svg = await client.GetAsync("/img/illustrations/landing-bayanihan.svg");
-        Assert.Equal(HttpStatusCode.OK, svg.StatusCode);
-        Assert.Equal("image/svg+xml", svg.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("data-ambulance-showcase", html);
+        Assert.Contains("src=\"/js/ambulance-hero.js", html);
+
+        foreach (var module in new[]
+        {
+            "/js/ambulance-hero.js",
+            "/js/ambulance/viewer.js",
+            "/js/ambulance/model.js",
+            "/js/ambulance/scenery.js",
+            "/lib/three/0.187.0/three.module.min.js",
+            "/lib/three/0.187.0/three.core.js"
+        })
+        {
+            using var response = await client.GetAsync(module);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("text/javascript", response.Content.Headers.ContentType?.MediaType);
+        }
     }
 
     [Theory]
     [InlineData("/")]
     [InlineData("/Home/Help")]
     [InlineData("/Identity/Account/Login")]
-    public async Task EveryPage_HasTheThemeToggle_AndSetsTheThemeBeforeStyles(string url)
+    public async Task EveryPage_HasHotlinesAndThemeToggle_AndSetsTheThemeBeforeStyles(string url)
     {
         var html = await factory.NewClient().GetStringAsync(url);
 
         Assert.Contains("data-theme-toggle", html);
+        Assert.Contains("href=\"tel:911\"", html);
+        Assert.Contains("href=\"tel:143\"", html);
         var themeScript = html.IndexOf("localStorage.getItem(\"dug-theme\")", StringComparison.Ordinal);
         var firstStylesheet = html.IndexOf("rel=\"stylesheet\"", StringComparison.Ordinal);
         Assert.True(themeScript > 0 && themeScript < firstStylesheet, "The theme must be set before the stylesheets load.");
