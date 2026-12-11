@@ -5,63 +5,52 @@
    ===================================================================== */
 
 /* ----- Landing ----- */
-.hero-inner { padding-top: 3.5rem; padding-bottom: 3.5rem; }
-@media (min-width: 992px) { .hero-inner { padding-top: 5.5rem; padding-bottom: 5.5rem; } }
-.hero .hero-pill { display: inline-block; }
+.landing-hero .hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 2rem;
+    padding-block: 2.75rem;
+}
+@media (min-width: 992px) {
+    .landing-hero .hero-inner { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); padding-block: 4.5rem; }
+    .landing-hero .hero-inner:has(> .ambulance-showcase[hidden]) { grid-template-columns: minmax(0, 1fr); }
+}
+.landing-hero .hero-copy > * { animation: slideup .7s var(--ease-out) both; }
+.landing-hero .hero-copy > :nth-child(2) { animation-delay: .08s; }
+.landing-hero .hero-copy > :nth-child(3) { animation-delay: .16s; }
+.landing-hero .hero-copy > :nth-child(n+4) { animation-delay: .24s; }
 .hero-actions .btn { width: 100%; }
 @media (min-width: 576px) { .hero-actions .btn { width: auto; } }
 
-.stats-band { background: var(--crimson); color: #fff; border-bottom: 1.5px solid var(--ink); }
-.stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; text-align: center; }
-@media (min-width: 768px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
-.stats-item { display: flex; flex-direction: column-reverse; gap: .15rem; }
-.stats-item dd { margin: 0; font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.6rem); font-weight: 900; line-height: 1; }
-.stats-item dt { font-weight: 800; font-size: .95rem; opacity: .92; }
-.stats-empty { text-align: center; font-weight: 700; }
+.ambulance-showcase { margin: 0; text-align: center; }
+.ambulance-stage {
+    position: relative;
+    isolation: isolate;
+    aspect-ratio: 3 / 2;
+    border: var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-ink);
+    background: #cfe6ef;
+}
+.ambulance-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.ambulance-canvas:not([hidden]) { touch-action: pan-y pinch-zoom; cursor: grab; animation: ambulance-reveal .4s forwards; }
+@keyframes ambulance-reveal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ambulance-canvas:not([hidden]) { animation: none; opacity: 1; }
+}
+
 
 .landing-section { margin-bottom: 4rem; }
 .display-title { font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.15rem); line-height: 1.15; }
-.lead-sm { font-size: 1.1rem; color: var(--ink-80); }
-
-.steps .card-body { display: flex; flex-direction: column; }
-.step-card { overflow: hidden; }
-.step-art { background: var(--paper-2); border-bottom: 1.5px solid var(--ink); padding: .75rem 1.5rem .25rem; }
-.step-art .art { max-height: 170px; margin-inline: auto; }
-.step-card:hover .step-art .art { animation: wobble 1.2s ease-in-out; }
-.step-num {
-  display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px;
-  background: var(--crimson); color: #fff; font-weight: 900; border: 1.5px solid var(--ink); box-shadow: var(--shadow-ink-sm);
-  margin-bottom: .75rem;
-}
-.step-title { font-size: 1.45rem; margin-bottom: .5rem; }
-.step-en { font-size: 1rem; font-weight: 700; color: var(--ink-70); }
-.step-next { margin-top: auto; display: flex; gap: .5rem; align-items: flex-start; font-weight: 700; color: var(--ink-80); font-size: .95rem; }
-.step-next .icon { margin-top: .2rem; color: var(--crimson); }
-
-.icon-list li { display: flex; gap: .85rem; align-items: flex-start; font-size: 1.05rem; margin-bottom: .85rem; }
-.icon-list li > span:last-child { padding-top: .45rem; }
-
-.privacy-table { border: 0; box-shadow: none; border-radius: 0; }
-.privacy-table td .icon { color: var(--ok); }
-.privacy-table td .icon[aria-label="Hidden"] { color: var(--ink-70); }
-
-.bayanihan-band { background: var(--paper-2); border-bottom: 1.5px solid var(--ink); }
-.bayanihan-band .banig { border-top: 0; }
-.bayanihan-media { position: relative; }
-.bayanihan-media .bayanihan-fact { margin-top: 1rem; }
-@media (min-width: 992px) {
-  .bayanihan-media { padding-bottom: 5.5rem; }
-  .bayanihan-media .photo-caption { text-align: right; }
-  .bayanihan-media .bayanihan-fact { position: absolute; left: -1.5rem; bottom: 0; max-width: 20rem; margin: 0; transform: rotate(-1.5deg); }
-}
-.fact-big { font-size: 2.4rem; font-weight: 900; color: var(--crimson); line-height: 1; }
-
-.partner-card h3 { font-size: 1.15rem; margin: .75rem 0 .35rem; }
-.partner-card p { color: var(--ink-80); }
 
 .cta-band { background: var(--crimson); color: #fff; border-top: 1.5px solid var(--ink); }
-.cta-band.has-photo { position: relative; isolation: isolate; overflow: hidden; background: #b51d31; }
-.cta-band.has-photo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(215, 38, 61, .86); }
+.cta-band.has-photo { position: relative; isolation: isolate; overflow: hidden; background: var(--crimson-dark); }
+.cta-band.has-photo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--crimson) 86%, transparent); }
 .cta-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
 .cta-band h2 { color: #fff; font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem); max-width: 26ch; }
 .cta-hand { font-family: var(--font-hand); color: var(--mango); font-size: 1.8rem; line-height: 1; }
@@ -88,6 +77,15 @@
 }
 .compat-explorer-note { margin-top: 1rem; font-size: .92rem; color: var(--ink-70); font-weight: 600; }
 .compat-explorer [aria-live] .compat-chips li { animation: fadeup .25s var(--ease-out) both; }
+
+@media (min-width: 768px) {
+    .landing-compat .type-picker { grid-template-columns: repeat(8, 1fr); }
+}
+@media (min-width: 992px) {
+    .landing-compat .card-body { padding: 1.75rem; }
+}
+.landing-faq .accordion-button { padding: 1.15rem 1.25rem; line-height: 1.5; }
+.landing-faq .accordion-body { padding: 1rem 1.25rem 1.25rem; line-height: 1.7; }
 
 .compat-matrix th, .compat-matrix td { text-align: center; }
 .compat-matrix .is-yes { background: var(--ok-soft); color: var(--ok-dark); }

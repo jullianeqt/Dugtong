@@ -1,0 +1,79 @@
+.lp-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+    color: var(--ink);
+}
+.lp-copy, .lp-card-stage { min-width: 0; }
+.lp-eyebrow { margin: 0 0 .65rem; color: var(--crimson-ink); }
+.lp-title { margin: 0; max-width: 20ch; }
+.lp-list { list-style: none; padding: 0; margin: 1.75rem 0 1.25rem; display: grid; gap: 1.15rem; }
+.lp-list li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .85rem; align-items: start; line-height: 1.65; }
+.lp-list li > span:last-child { padding-top: .175rem; }
+.lp-icon { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--ink-20); border-radius: .65rem; background: var(--teal-soft); color: var(--teal-dark); }
+.lp-icon .icon { width: 1.1rem; height: 1.1rem; }
+.lp-link { display: inline-flex; align-items: center; gap: .65rem; min-height: 44px; margin-left: 2.85rem; color: var(--crimson-ink); font-weight: 800; text-underline-offset: .25em; }
+.lp-link:hover { color: var(--bs-link-hover-color); }
+.lp-card-stage { perspective: 1100px; padding: .75rem .4rem .75rem 0; }
+.lp-donor-card { position: relative; border: 1.5px solid var(--ink); border-radius: 1.25rem; background: var(--card); box-shadow: 6px 7px 0 var(--ink-20); transform: rotate(1deg); transition: transform 280ms ease, box-shadow 280ms ease; }
+.lp-card-header { display: flex; align-items: center; gap: 1rem; justify-content: space-between; padding: 1.5rem; border-radius: 1.1rem 1.1rem 0 0; color: white; background: var(--crimson); border-bottom: 1.5px solid var(--ink); box-shadow: inset 0 2px 0 #ffffff30, inset 0 -4px 0 #00000012; }
+.lp-card-heading { min-width: 0; }
+.lp-card-kicker { font-size: .65rem; font-weight: 900; letter-spacing: .14em; margin: 0 0 .65rem; }
+.lp-card-title { font-size: clamp(1.2rem, 1rem + .4vw, 1.45rem); line-height: 1.3; font-weight: 800; margin: 0; max-width: 23ch; color: inherit; text-shadow: 0 1px 1px #00000030; }
+.lp-type-stamp { flex: 0 0 4.2rem; height: 5rem; display: grid; place-items: center; position: relative; border: 1.5px solid #ffffff80; border-radius: .7rem; background: #00000012; box-shadow: inset 2px 2px 0 #00000012, 1px 1px 0 #ffffff30; transform: rotate(6deg); }
+.lp-drop { width: 2.8rem; height: 3.6rem; color: #ffffff26; position: absolute; }
+.lp-type-stamp > span { font-size: 2.7rem; line-height: 1; font-weight: 900; z-index: 1; }
+.lp-card-body { padding: .75rem 1.5rem 1rem; }
+.lp-matrix { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .9rem; line-height: 1.45; }
+.lp-matrix th, .lp-matrix td { padding: .9rem .6rem; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--ink-10); overflow-wrap: normal; }
+.lp-matrix thead th { font-size: .7rem; line-height: 1.4; letter-spacing: .035em; color: var(--muted); font-weight: 800; }
+.lp-matrix th:first-child { width: 34%; padding-left: 0; }
+.lp-matrix tbody th { font-weight: 800; }
+.lp-matrix th:last-child, .lp-matrix td:last-child { background: var(--teal-soft); color: var(--teal-dark); transition: background 280ms ease, color 280ms ease; }
+.lp-matrix thead th:last-child { border-radius: .6rem .6rem 0 0; }
+.lp-matrix tbody tr:last-child td:last-child { border-radius: 0 0 .6rem .6rem; }
+.lp-matrix tbody tr:last-child > * { border-bottom: 0; }
+.lp-shown { display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: 50%; background: var(--ok-soft); color: var(--ok-dark); }
+.lp-shown .icon { width: 1rem; height: 1rem; }
+.lp-private { color: var(--muted); }
+.lp-private .icon { width: .85rem; height: .85rem; margin-right: .15rem; vertical-align: -.1em; }
+.lp-consent { display: flex; align-items: center; gap: .65rem; margin-top: 1.15rem; font-size: .55rem; font-weight: 900; letter-spacing: .07em; color: var(--muted); }
+.lp-consent-track { flex: 1; height: .5rem; background: var(--paper-3); border: 1px solid var(--ink-20); border-radius: 1rem; overflow: hidden; }
+.lp-consent-track > span { display: block; width: 23%; height: 100%; border-radius: inherit; background: var(--crimson); transition: width 450ms ease, background 450ms ease; }
+.lp-card-stub { display: flex; align-items: center; gap: .8rem; padding: 1.15rem 1.5rem; border-top: 2px dashed var(--ink-35); border-radius: 0 0 1.1rem 1.1rem; background: var(--paper-2); }
+.lp-stub-icon { color: var(--teal-dark); flex: 0 0 1.5rem; }
+.lp-stub-icon .icon { width: 1.5rem; height: 1.5rem; }
+.lp-hint { font-size: .8rem; line-height: 1.6; margin: 0; color: var(--muted); }
+.lp-card-stub { position: relative; }
+.lp-card-stub::before, .lp-card-stub::after { content: ""; position: absolute; top: -.45rem; width: .8rem; height: .8rem; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 50%; }
+.lp-card-stub::before { left: -.45rem; }
+.lp-card-stub::after { right: -.45rem; }
+[data-theme="dark"] .lp-matrix th:last-child, [data-theme="dark"] .lp-matrix td:last-child { color: var(--ink); }
+[data-theme="dark"] .lp-shown, [data-theme="dark"] .lp-icon, [data-theme="dark"] .lp-stub-icon { color: var(--ink); }
+.lp-donor-card:hover { transform: translateY(-7px) rotateX(3deg) rotateY(-4deg); box-shadow: 9px 13px 0 var(--ink-20); }
+.lp-donor-card:hover .lp-consent-track > span { width: 100%; background: var(--teal); }
+.lp-donor-card:hover .lp-matrix th:last-child,
+.lp-donor-card:hover .lp-matrix td:last-child { background: var(--teal); color: white; }
+@media (max-width: 991.98px) {
+    .lp-section { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+    .lp-title { max-width: 25ch; }
+    .lp-donor-card { max-width: 38rem; margin-inline: auto; }
+}
+@media (max-width: 575.98px) {
+    .lp-list { gap: 1rem; }
+    .lp-card-header { padding: 1.15rem; gap: .7rem; }
+    .lp-card-kicker { font-size: .6rem; letter-spacing: .1em; }
+    .lp-type-stamp { flex-basis: 3.3rem; height: 4.2rem; }
+    .lp-card-body { padding: .65rem .85rem 1rem; }
+    .lp-matrix { font-size: .78rem; }
+    .lp-matrix th, .lp-matrix td { padding: .85rem .4rem; }
+    .lp-matrix thead th { font-size: .64rem; letter-spacing: 0; }
+    .lp-matrix th:first-child { width: 33%; }
+    .lp-card-stub { padding: 1rem; gap: .65rem; }
+    .lp-consent { gap: .45rem; font-size: .5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lp-donor-card, .lp-donor-card:hover { transform: none; transition: none; }
+    .lp-consent-track > span, .lp-matrix th:last-child, .lp-matrix td:last-child { transition: none; }
+}

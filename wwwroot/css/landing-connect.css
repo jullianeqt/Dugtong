@@ -1,0 +1,51 @@
+/* A little neighbourhood, with the barangay hall at its heart. */
+.lc-section { color: var(--ink); }
+.lc-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1.5rem; margin-bottom: 2rem; }
+.lc-heading h2 { margin: 0; font-size: 1.35rem; }
+.lc-contact { display: inline-flex; align-items: center; justify-content: center; gap: 1rem; min-height: 44px; }
+.lc-contact svg { width: 1.3rem; height: 1.3rem; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lc-neighbourhood { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.lc-home { min-width: 0; }
+.lc-headline { max-width: 15ch; margin: 0 0 1rem; font-size: clamp(1.9rem, 2.6vw, 2.6rem); font-weight: 900; line-height: 1.12; letter-spacing: -.025em; }
+.lc-lead { margin: 0; color: var(--ink-80); font-size: 1.05rem; line-height: 1.7; }
+.lc-hall { position: relative; margin-top: 2rem; padding: 1.75rem .75rem .25rem; border: var(--border); border-radius: 1.25rem; background: var(--mango-soft); box-shadow: var(--shadow-ink); }
+.lc-hall-note { position: absolute; top: -.85rem; left: 1rem; padding: .1rem .6rem; border: 1.5px solid var(--ink); border-radius: .25rem; background: var(--card); color: var(--mango-ink); font: 700 1.65rem/1.1 var(--font-hand); transform: rotate(-3deg); }
+.lc-hall .art { max-width: 21rem; margin-inline: auto; }
+.lc-paths { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lc-paths path { stroke: var(--ink-35); stroke-width: 2; stroke-dasharray: 5 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.lc-partners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; list-style: none; padding: 0; margin: 0; }
+.lc-partner { --lc-tint: var(--crimson-soft); --lc-tone: var(--crimson-ink); position: relative; min-width: 0; padding: 1.4rem; background: var(--lc-tint); border: var(--border); border-radius: 1.25rem; box-shadow: var(--shadow-ink); }
+.lc-banks { --lc-tint: var(--teal-soft); --lc-tone: var(--teal-dark); }
+.lc-barangays { --lc-tint: var(--mango-soft); --lc-tone: var(--mango-ink); }
+.lc-schools { --lc-tint: var(--ok-soft); --lc-tone: var(--ok-dark); }
+.lc-icon { display: block; width: 3.25rem; height: 3.25rem; margin-bottom: 1.25rem; color: var(--lc-tone); transform: rotate(-5deg); }
+.lc-banks .lc-icon, .lc-schools .lc-icon { transform: rotate(4deg); }
+.lc-icon svg { display: block; width: 100%; height: 100%; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lc-icon .lc-emblem { fill: var(--crimson); stroke: var(--crimson); }
+.lc-icon .lc-plus { stroke: var(--on-navy); }
+.lc-partner h3 { margin: 0 0 .65rem; font-size: 1.15rem; font-weight: 900; line-height: 1.3; color: var(--lc-tone); }
+.lc-partner p { margin: 0; color: var(--ink-80); line-height: 1.65; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .lc-partner { transition: transform .2s ease; }
+    .lc-partner:hover { transform: translateY(-4px) rotate(-.5deg); }
+}
+@media (max-width: 991.98px) {
+    .lc-neighbourhood { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+    .lc-home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2rem; align-items: center; }
+    .lc-headline { align-self: end; }
+    .lc-lead { align-self: start; }
+    .lc-hall { grid-column: 2; grid-row: 1 / 3; margin-top: .75rem; }
+    .lc-paths { display: none; }
+}
+@media (max-width: 575.98px) {
+    .lc-heading { margin-bottom: 1.5rem; }
+    .lc-home { display: block; }
+    .lc-headline { max-width: 18ch; font-size: 2rem; }
+    .lc-hall { margin-top: 2rem; }
+    .lc-partners { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .lc-partner { padding: 1.25rem; }
+    .lc-icon { width: 2.7rem; height: 2.7rem; margin-bottom: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lc-section *, .lc-section *::before, .lc-section *::after { animation: none !important; transition: none !important; }
+}

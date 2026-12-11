@@ -1,0 +1,32 @@
+/* A community tally, framed like a little handwritten keepsake. */
+.ls-band { position: relative; z-index: 1; margin-top: -1.25rem; padding-bottom: .5rem; }
+.ls-ticket { padding: 1.5rem; border: var(--border); border-radius: 1.25rem; background: var(--card); color: var(--ink); box-shadow: var(--shadow-ink); }
+.ls-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.ls-hand { margin: 0; font-family: var(--font-hand); font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.ls-location { margin: 0; color: var(--muted); font-size: .8rem; font-weight: 800; }
+.ls-location span { padding-inline: .3rem; }
+.ls-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 0; }
+.ls-item { --ls-tone: var(--crimson-ink); --ls-tint: var(--crimson-soft); position: relative; min-width: 0; display: flex; flex-direction: column-reverse; align-items: flex-start; justify-content: flex-end; padding: 1rem; border: 1.5px solid var(--ink-20); border-radius: .8rem; background: var(--ls-tint); }
+.ls-requests { --ls-tone: var(--mango-ink); --ls-tint: var(--mango-soft); }
+.ls-fulfilled { --ls-tone: var(--teal-dark); --ls-tint: var(--teal-soft); }
+.ls-donations { --ls-tone: var(--ok-dark); --ls-tint: var(--ok-soft); }
+.ls-item dt { min-height: 2.7em; margin-top: .8rem; font-size: .9rem; font-weight: 800; line-height: 1.35; }
+.ls-item dd { position: relative; max-width: 100%; margin: 2.5rem 0 0; color: var(--ink); font-size: clamp(2.4rem, 2rem + 1vw, 3.25rem); font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
+.ls-item dd::after { content: ""; display: block; width: 1.8rem; height: .2rem; margin-top: .3rem; border-radius: 50%; background: var(--crimson); transform: rotate(-4deg); }
+.ls-icon { position: absolute; top: .8rem; right: .85rem; width: 2.8rem; height: 2.8rem; color: var(--ls-tone); transform: rotate(-5deg); }
+.ls-icon svg { display: block; width: 100%; height: 100%; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ls-empty { margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1.5px dashed var(--ink-35); color: var(--muted); font-size: .9rem; font-weight: 700; text-align: center; }
+@media (min-width: 768px) {
+    .ls-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    .ls-item { padding: 1.25rem; }
+}
+@media (max-width: 575.98px) {
+    .ls-ticket { padding: 1rem; }
+    .ls-heading { gap: .4rem; }
+    .ls-hand { font-size: 1.55rem; }
+    .ls-location { font-size: .72rem; }
+    .ls-item { padding: .85rem; }
+    .ls-item dt { min-height: 2.7em; font-size: .82rem; }
+    .ls-item dd { margin-top: 1.9rem; }
+    .ls-icon { width: 2rem; height: 2rem; top: .65rem; right: .65rem; }
+}
