@@ -69,21 +69,17 @@
 })();
 
 // Light / dark theme toggle. The inline script in _Layout sets the theme before paint;
-// this wires the button, saves the choice, and follows the system setting until one is saved.
+// this wires the button and saves the choice. Light is the default until dark is saved.
 (function () {
     var root = document.documentElement;
     var KEY = "dug-theme";
     var meta = document.querySelector('meta[name="theme-color"]');
 
-    function saved() {
-        try { return localStorage.getItem(KEY); } catch (e) { return null; }
-    }
-
     function apply(theme) {
         root.setAttribute("data-theme", theme);
         root.setAttribute("data-bs-theme", theme);
         if (meta) {
-            meta.setAttribute("content", theme === "dark" ? "#0d1420" : "#1b2a41");
+            meta.setAttribute("content", theme === "dark" ? "#0a1a2a" : "#122b40");
         }
         document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
             btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
@@ -101,17 +97,6 @@
                 apply(next);
             });
         });
-
-        if (window.matchMedia) {
-            var mq = window.matchMedia("(prefers-color-scheme: dark)");
-            var onChange = function (e) {
-                var s = saved();
-                if (s !== "light" && s !== "dark") {
-                    apply(e.matches ? "dark" : "light");
-                }
-            };
-            if (mq.addEventListener) { mq.addEventListener("change", onChange); } else if (mq.addListener) { mq.addListener(onChange); }
-        }
     }
 
     if (document.readyState === "loading") {
@@ -119,4 +104,73 @@
     } else {
         init();
     }
+})();
+
+// Keep the floating navigation compact after leaving the top of the page.
+(function () {
+    var header = document.querySelector(".site-header");
+    if (!header) {
+        return;
+    }
+    var pending = false;
+    function update() {
+        if (window.scrollY > 32) {
+            header.classList.add("is-condensed");
+        } else if (window.scrollY < 8) {
+            header.classList.remove("is-condensed");
+        }
+        pending = false;
+    }
+    window.addEventListener("scroll", function () {
+        if (!pending) {
+            pending = true;
+            window.requestAnimationFrame(update);
+        }
+    }, { passive: true });
+    update();
+})();
+
+// Native details keeps emergency numbers available even without JavaScript.
+(function () {
+    var drop = document.querySelector("details.emergency-drop");
+    if (!drop) {
+        return;
+    }
+    var summary = drop.querySelector("summary");
+    var firstLink = drop.querySelector(".emergency-drop-panel a");
+    var pointerDownInside = false;
+    drop.addEventListener("toggle", function () {
+        if (drop.open && drop.contains(document.activeElement)) {
+            requestAnimationFrame(function () {
+                if (drop.open && drop.contains(document.activeElement)) {
+                    firstLink.focus({ preventScroll: true });
+                }
+            });
+        }
+    });
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Shift" || event.key === "Control" || event.key === "Alt" || event.key === "Meta") return;
+        var fromPointerDown = pointerDownInside;
+        pointerDownInside = false;
+        if (event.key === "Escape" && drop.open && (drop.contains(document.activeElement) || (fromPointerDown && document.activeElement === document.body)) && !event.defaultPrevented) {
+            drop.open = false;
+            summary.focus({ preventScroll: true });
+        }
+    });
+    document.addEventListener("pointerdown", function (event) {
+        pointerDownInside = drop.contains(event.target);
+    }, true);
+    drop.addEventListener("focusout", function () {
+        var fromPointerDown = pointerDownInside;
+        requestAnimationFrame(function () {
+            if (!fromPointerDown && drop.open && !drop.contains(document.activeElement)) {
+                drop.open = false;
+            }
+        });
+    });
+    document.addEventListener("click", function (event) {
+        if (drop.open && !drop.contains(event.target)) {
+            drop.open = false;
+        }
+    });
 })();
