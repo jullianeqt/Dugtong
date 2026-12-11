@@ -49,3 +49,5 @@
 @media (prefers-reduced-motion: reduce) {
     .lc-section *, .lc-section *::before, .lc-section *::after { animation: none !important; transition: none !important; }
 }
+
+:root[data-theme="dark"] .lc-hall { background: #efe3d2; }
