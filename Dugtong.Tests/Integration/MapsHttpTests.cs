@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Dugtong.Data;
 using Dugtong.Tests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -57,7 +58,7 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
         Assert.Contains("\"provider\":\"leaflet\"", html);
         Assert.Contains("hospitals.js", html);
         Assert.Contains("maps.css", html);
-        Assert.Contains("data-data-url=\"/data/hospitals-ph.json\"", html);
+        Assert.Contains("data-data-url=\"/data/hospitals-metro-manila.json\"", html);
         Assert.DoesNotContain(BootstrapMarker, html);
         Assert.DoesNotContain("Maps:GoogleApiKey", html);
         Assert.DoesNotContain("data-request-url=\"/BloodRequest/Create\"", html);   // anonymous: no request link
@@ -78,30 +79,26 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
     }
 
     [Fact]
-    public async Task HospitalData_IsServed_AndCoversOnlyThePhilippines()
+    public async Task HospitalData_IsServed_AndCoversOnlyMetroManila()
     {
-        var response = await factory.NewClient().GetAsync("/data/hospitals-ph.json");
+        var response = await factory.NewClient().GetAsync("/data/hospitals-metro-manila.json");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var places = doc.RootElement.GetProperty("places");
-        Assert.True(places.GetArrayLength() >= 1000, $"only {places.GetArrayLength()} places");
-        int bloodBanks = 0, metroManila = 0;
+        Assert.True(places.GetArrayLength() >= 100, $"only {places.GetArrayLength()} places");
+        var bloodBanks = 0;
         foreach (var row in places.EnumerateArray())
         {
             Assert.False(string.IsNullOrWhiteSpace(row[0].GetString()));
-            var lat = row[1].GetDouble();
-            var lng = row[2].GetDouble();
-            Assert.InRange(lat, 4.0, 21.5);
-            Assert.InRange(lng, 116.0, 127.0);
+            Assert.InRange(row[1].GetDouble(), MetroManilaCities.MinLatitude, MetroManilaCities.MaxLatitude);
+            Assert.InRange(row[2].GetDouble(), MetroManilaCities.MinLongitude, MetroManilaCities.MaxLongitude);
             var kind = row[3].GetString();
             Assert.True(kind is "h" or "b", $"unexpected kind '{kind}'");
             if (kind == "b") bloodBanks++;
-            if (lat is >= 14.34 and <= 14.79 && lng is >= 120.90 and <= 121.14) metroManila++;
         }
         Assert.True(bloodBanks >= 1, "no blood banks");
-        Assert.True(metroManila >= 100, $"only {metroManila} places in Metro Manila");
     }
 
     [Fact]

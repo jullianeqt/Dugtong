@@ -63,7 +63,7 @@ Restart the app after changing secrets. The key is only written into the page's 
 
 - `Views/Shared/_GoogleMapsLoader.cshtml` renders `window.dugtongMaps` and Google's **dynamic library import** bootstrap (`v: "weekly"`, `language: "en"`, `region: "PH"`) once per page, then `wwwroot/js/map.js`.
 - `wwwroot/js/map.js` (`DugMap`) wraps Google (`importLibrary("maps" | "marker" | "core")`, `AdvancedMarkerElement`) and Leaflet behind one small API, plus Haversine, Metro Manila bounds and nearest-city helpers.
-- `/Hospitals` (`HospitalsController`, `wwwroot/js/hospitals.js`) sets `ViewData["ForceLeaflet"]`, so it stays on Leaflet even with a key. It searches the bundled `wwwroot/data/hospitals-ph.json` in the browser (D-26).
+- `/Hospitals` (`HospitalsController`, `wwwroot/js/hospitals.js`) sets `ViewData["ForceLeaflet"]`, so it stays on Leaflet even with a key. It searches the bundled `wwwroot/data/hospitals-metro-manila.json` in the browser (D-26).
 - The request form's hospital box (`_HospitalSearch.cshtml`, `wwwroot/js/hospital-search.js`) uses **Text Search** on demand (Search button or Enter), not the Place Autocomplete widget. This sends one request per search instead of one per keystroke, and keeps the form's own inputs.
 - Results outside the Metro Manila box and permanently closed places are dropped. Distances are straight-line estimates computed in the browser.
 

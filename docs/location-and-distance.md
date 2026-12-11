@@ -47,11 +47,11 @@ document.getElementById('shareLocationBtn')?.addEventListener('click', () => {
 
 ### Hospital finder (`/Hospitals`, Leaflet only)
 
-- Public page (D-26). Always Leaflet + OpenStreetMap, even with a Google key. The map can't pan outside the Philippines, and zooming out stops where the whole country fits.
-- Places come from `wwwroot/data/hospitals-ph.json`, a bundled OpenStreetMap extract of hospitals and blood banks in the Philippines (about 2,000 places). Refresh it with `tools/Update-HospitalData.ps1`. Search and filters run in the browser. Nothing is stored on the server.
-- With an empty search, the list shows the places in the current map view, nearest to the map centre first (up to 50). "Search this area" refreshes it after the user moves the map. A name or city search covers the whole country.
-- "Near me" uses Geolocation on button press only (inside the Philippines). Distances are then straight-line (Haversine) estimates from the user, computed in the browser. Directions open Google Maps in a new tab.
-- "Request blood" (signed-in members) appears only for places inside Metro Manila and prefills the request form.
+- Public page (D-26). Always Leaflet + OpenStreetMap, even with a Google key. The map can't pan outside the Metro Manila box, and zooming out stops where the whole box fits, so tiles load only for Metro Manila and a margin around it.
+- Places come from `wwwroot/data/hospitals-metro-manila.json`, a bundled OpenStreetMap extract of hospitals and blood banks inside the Metro Manila box (about 300 places, 26 KB). Refresh it with `tools/Update-HospitalData.ps1`. Search and filters run in the browser. Nothing is stored on the server.
+- With an empty search, the list shows the places in the current map view, nearest to the map centre first (up to 50). "Search this area" refreshes it after the user moves the map. A name or city search covers all of Metro Manila.
+- "Near me" uses Geolocation on button press only (inside Metro Manila). Distances are then straight-line (Haversine) estimates from the user, computed in the browser. Directions open Google Maps in a new tab.
+- "Request blood" (signed-in members) prefills the request form with the place's name, pin and nearest city.
 
 ---
 

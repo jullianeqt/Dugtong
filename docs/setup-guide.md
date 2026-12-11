@@ -95,7 +95,7 @@ Environment variables work too (`Seed__AdminPassword`, `Seed__DemoPassword`), wh
 | `Maps:GoogleApiKey` | empty | Google Maps browser key. **Set it with User Secrets** (`dotnet user-secrets set "Maps:GoogleApiKey" "..."`) or the `Maps__GoogleApiKey` environment variable, never in `appsettings.json`. Empty = Leaflet maps and no hospital search |
 | `Maps:GoogleMapId` | empty (→ `DEMO_MAP_ID`) | Google map ID for advanced markers |
 
-The hospital search box on the request form **only works with a Google key**. See [google-maps-setup.md](google-maps-setup.md) for the APIs to enable and how to restrict the key. The hospital finder (`/Hospitals`) needs no key: it uses Leaflet and the bundled `wwwroot/data/hospitals-ph.json` (D-26).
+The hospital search box on the request form **only works with a Google key**. See [google-maps-setup.md](google-maps-setup.md) for the APIs to enable and how to restrict the key. The hospital finder (`/Hospitals`) needs no key: it uses Leaflet and the bundled `wwwroot/data/hospitals-metro-manila.json` (D-26).
 
 Uploads are saved as `{yyyy}/{MM}/{guid}.{ext}` under the upload root. Seed documents are written to `App_Data/uploads/seed/` as "SAMPLE ID — NOT REAL" images. Make sure `.gitignore` contains `App_Data/uploads/`. Never commit real IDs.
 
@@ -158,7 +158,7 @@ The suite (518 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQL
 | Upload fails with 400 / "request body too large" | The form limit is 11 MB total (`FormOptions.MultipartBodyLengthLimit`); each file is limited to `Storage:MaxFileBytes`. The form needs `enctype="multipart/form-data"` |
 | "Share my location" does nothing | Use `localhost`/HTTPS, allow location in the browser site settings, check the console |
 | Map is grey / has no tiles | No internet, or `Maps:TileUrl` is wrong |
-| `/Hospitals` says "The hospital list couldn't load" | `wwwroot/data/hospitals-ph.json` is missing or blocked. Rebuild it with `tools/Update-HospitalData.ps1` |
+| `/Hospitals` says "The hospital list couldn't load" | `wwwroot/data/hospitals-metro-manila.json` is missing or blocked. Rebuild it with `tools/Update-HospitalData.ps1` |
 | Google map shows an error or "For development purposes only" | Key restrictions, disabled APIs or billing. See the troubleshooting table in [google-maps-setup.md](google-maps-setup.md) |
 | Unverified user is redirected to `/Verification` | Expected: posting and accepting need an Approved verification. Approve the account as admin |
 | Migration fails: "multiple cascade paths" | Use `DeleteBehavior.Restrict` (see `database-design.md` §5) |
