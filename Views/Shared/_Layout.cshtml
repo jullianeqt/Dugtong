@@ -18,18 +18,18 @@
     var fullWidth = ViewData["FullWidth"] as bool? == true;
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-palette="a">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1b2a41" />
-    @* Runs before the stylesheets so a dark-theme page never flashes light. Saved choice wins, else the system setting. *@
+    <meta name="theme-color" content="#122b40" />
+    @* Runs before the stylesheets so a dark-theme page never flashes light. Saved choice wins, else light (the default). *@
     <script>
         (function () {
             var t = null;
             try { t = localStorage.getItem("dug-theme"); } catch (e) { }
-            if (t !== "light" && t !== "dark") {
-                t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            if (t !== "dark") {
+                t = "light";
             }
             document.documentElement.setAttribute("data-theme", t);
             document.documentElement.setAttribute("data-bs-theme", t);
@@ -42,6 +42,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;600;700;800;900&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/palettes/palette-a.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Dugtong.styles.css" asp-append-version="true" />
     @await RenderSectionAsync("Head", required: false)
 </head>
@@ -49,20 +50,6 @@
     <a class="skip-link" href="#main-content">Skip to content</a>
     <partial name="Art/_ArtDefs" />
 
-    <div class="utility-bar">
-        <div class="container">
-            <a href="tel:911">@Html.Icon("siren", "siren") <span class="d-none d-sm-inline">Emergency? Call</span> 911</a>
-            <span aria-hidden="true">·</span>
-            <a href="tel:143">Philippine Red Cross 143</a>
-            <div class="ms-auto d-flex align-items-center gap-3">
-                <span class="d-none d-md-inline">Metro Manila blood donor coordination</span>
-                <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" title="Switch between light and dark mode">
-                    <span class="when-light">@Html.Icon("moon") Dark<span class="visually-hidden"> mode</span></span>
-                    <span class="when-dark">@Html.Icon("sun") Light<span class="visually-hidden"> mode</span></span>
-                </button>
-            </div>
-        </div>
-    </div>
     @if (stripe is not null)
     {
         <div class="mode-stripe @stripe" aria-hidden="true"></div>
@@ -102,6 +89,7 @@
     {
         <partial name="_BottomNav" />
     }
+    <partial name="_EmergencyDrop" />
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
