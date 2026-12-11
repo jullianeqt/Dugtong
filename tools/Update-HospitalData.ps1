@@ -17,7 +17,9 @@
 param(
     [string]$Endpoint = 'https://overpass-api.de/api/interpreter',
     # Defaults to ..\wwwroot\data\hospitals-metro-manila.json (set below: $PSScriptRoot is empty in param defaults on 5.1).
-    [string]$OutFile = ''
+    [string]$OutFile = '',
+    # Allow writing fewer than half as many places as the existing file has (e.g. after shrinking the box).
+    [switch]$Force
 )
 
 $ErrorActionPreference = 'Stop'
@@ -116,9 +118,16 @@ $payload = [ordered]@{
     places    = $places.ToArray()
 }
 if ($places.Count -eq 0) { throw "No places in the Overpass response from $Endpoint; $OutFile was not changed." }
-$json = ConvertTo-Json -InputObject $payload -Compress -Depth 5
 
 $OutFile = [IO.Path]::GetFullPath($OutFile)
+# A mirror with a stale or incomplete database can answer without a remark. Refuse a sudden drop in size.
+if (-not $Force -and (Test-Path $OutFile)) {
+    $existing = @(([IO.File]::ReadAllText($OutFile, [Text.Encoding]::UTF8) | ConvertFrom-Json).places).Count
+    if ($places.Count * 2 -lt $existing) {
+        throw "Only $($places.Count) places from $Endpoint, but $OutFile has $existing. Try another endpoint, or pass -Force if the drop is expected; the file was not changed."
+    }
+}
+$json = ConvertTo-Json -InputObject $payload -Compress -Depth 5
 $dir = Split-Path -Parent $OutFile
 if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
 [IO.File]::WriteAllText($OutFile, $json, (New-Object Text.UTF8Encoding($false)))

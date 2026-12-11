@@ -53,7 +53,7 @@ Maps__GoogleMapId=<your-map-id>          (optional)
 
 | Key | Default | Purpose |
 |---|---|---|
-| `Maps:GoogleApiKey` | empty | Turns Google Maps on. Empty = Leaflet fallback, no hospital search |
+| `Maps:GoogleApiKey` | empty | Turns Google Maps on. Empty = Leaflet fallback, no hospital search box on the request form (`/Hospitals` needs no key) |
 | `Maps:GoogleMapId` | empty → `DEMO_MAP_ID` | Map ID, required for advanced markers. `DEMO_MAP_ID` is fine for testing. For production create one under **Google Maps Platform → Map management** (JavaScript, Vector) |
 | `Maps:TileUrl` | OpenStreetMap | Leaflet tiles, used only when there is no key |
 
