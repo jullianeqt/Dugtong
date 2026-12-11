@@ -4,41 +4,51 @@ The look and feel comes from the Figma Make prototype ("Blood Donation Coordinat
 Razor + Bootstrap 5. The prototype is the reference for page structure and tone, but the app's rules
 (AGENTS.md) win: **Metro Manila only**, an **ID plus a blood-type proof** at sign-up, no hardcoded data.
 
-All styles live in [`wwwroot/css/site.css`](../wwwroot/css/site.css). Don't add inline colours. Use the tokens and classes below.
+Shared styles live in [`wwwroot/css/site.css`](../wwwroot/css/site.css), with the active palette in
+[`wwwroot/css/palettes/palette-a.css`](../wwwroot/css/palettes/palette-a.css) and page-specific stylesheets loaded by each view. Don't add inline colours. Use the tokens and classes below.
 
 ## Tokens
 
-| Token | Value | Use |
-|---|---|---|
-| `--paper` / `--paper-2` | `#fff8f0` / `#f7ebdc` | Page background / soft panels |
-| `--ink` | `#1b2a41` | Text, borders, offset shadows |
-| `--crimson` | `#d7263d` | Primary action, blood type, Donor mode |
-| `--teal` | `#1fa39a` | Requester mode, info |
-| `--mango` | `#ffb627` | Focus ring, highlights, tips |
-| `--ok` | `#2e9e6b` | Success, verified, completed |
-| `--maroon` | `#7a0a1c` | Destructive actions |
+Palette A (**Clinical Trust**) is active: `<html data-palette="a">` selects its overrides for every colour
+token. The `:root` and `[data-theme="dark"]` blocks in `site.css` are the base or fallback layer.
+
+| Token | Light value | Dark value | Use |
+|---|---|---|---|
+| `--paper` / `--paper-2` | `#f5f8fc` / `#eaf0f6` | `#0e1620` / `#162330` | Page background / soft panels |
+| `--ink` | `#182b3c` | `#edf4fc` | Text, borders, offset shadows |
+| `--crimson` | `#c61f35` | `#cf4554` | Primary action, blood type, Donor mode |
+| `--teal` | `#146b78` | `#29818b` | Requester mode, info |
+| `--mango` | `#eeb948` | `#eeb948` | Highlights, tips |
+| `--ok` | `#247249` | `#2b8473` | Success, verified, completed |
+| `--maroon` | `#780f26` | `#cf4554` | Destructive actions |
+| `--focus-ring` | `0 0 0 3px #146b78` | `0 0 0 3px #eeb948` | Keyboard focus |
 
 Other tokens: `--card`, `--paper-3`, the `-soft` tints, and text tints `--crimson-ink`, `--mango-ink`, `--grey-ink`.
-`--navy` / `--on-navy` are for chrome that stays navy in both themes (utility bar, footer, hero).
+`--navy` / `--on-navy` are for chrome that stays navy in both themes (emergency drop panel, footer, hero).
 
 ### Light and dark mode
 
 - The theme is the `data-theme` (and Bootstrap `data-bs-theme`) attribute on `<html>`: `light` or `dark`.
 - An inline script at the top of `_Layout` sets it before the stylesheets load (no flash): the saved choice
-  (`localStorage["dug-theme"]`) wins, otherwise it follows the system `prefers-color-scheme`.
-- The toggle is the **Dark / Light** button in the utility bar (`[data-theme-toggle]`, handled by `site.js`).
+  (`localStorage["dug-theme"]`) wins, otherwise the site uses light mode (the default).
+- Emergency hotlines and the **Dark / Light** toggle live in the bottom-right floating blood-drop widget (`_EmergencyDrop`; `[data-theme-toggle]`, handled by `site.js`).
   It fires a `dug:theme` event on `document` if a script needs to react.
-- Dark values are the `:root[data-theme="dark"]` block in `site.css`. **Use tokens, never `#fff` or a fixed
-  navy**, so new styles work in both themes. Only colours that sit on a photo or a fixed navy/crimson band may be literal.
+- Dark palette values live in `:root[data-palette="a"][data-theme="dark"]` in `palette-a.css`, alongside
+  the light `:root[data-palette="a"]` values. **Use tokens, never `#fff` or a fixed navy**, so new styles work in both themes. Only colours that sit on a photo or a fixed navy/crimson band may be literal.
 - OpenStreetMap tiles are dimmed in dark mode; Google Maps keeps its default style.
 
 Fonts: **Nunito** (body, 400–900) and **Caveat** (`.font-hand`, `.eyebrow`, `.hand`) for short handwritten accents only.
 
 ## Layout
 
-- `_Layout.cshtml` renders: emergency utility bar, mode stripe, sticky header (`_SiteNav`), page, footer (`_SiteFooter`), and a mobile bottom nav (`_BottomNav`) for signed-in users.
+- `_Layout.cshtml` renders: mode stripe, flush full-width header (`_SiteNav`) that morphs into a floating pill on scroll, page, footer (`_SiteFooter`), mobile bottom nav (`_BottomNav`) for signed-in users, and the bottom-right emergency blood-drop widget (`_EmergencyDrop`).
 - Set `ViewData["FullWidth"] = true` for edge-to-edge pages (landing). Wrap content in `<div class="container">` yourself.
 - TempData alerts and the verification banner are rendered by the layout. Views must not render them.
+- The landing page uses `_StatsBand`, `_HowItWorks`, `_LocalPrivacy`, `_Bayanihan` and `_ConnectWithUs`, styled by
+  `landing-stats.css`, `landing-steps.css`, `landing-privacy.css`, `landing-bayanihan.css` and `landing-connect.css`
+  respectively; `public.css` styles the hero and other public sections.
+- Landing colours use **flat fills only**, never smooth colour gradients. Hard-stop stripe patterns and
+  an alpha `mask-image` fade on decorative lines are allowed.
 
 ## Page header
 
@@ -78,12 +88,12 @@ Icons: `@Html.Icon("name", "optional-class", "optional accessible label")`. Name
 
 ## Illustrations, mascot and photos
 
-All carried over from the Figma Make prototype.
+Hand-drawn art, the mascot and photos carry over from the Figma Make prototype; the landing hero uses a Three.js scene.
 
 | What | How |
 |---|---|
-| Animated landing scene | `wwwroot/img/illustrations/landing-bayanihan.svg` (self-animating SVG, still for reduced motion) behind `.hero.has-art` |
-| Hand-drawn art | `<partial name="Art/_HospitalGate" />`, `_Bench`, `_HandsBag`, `_Jeepney`, `_BloodDriveCanopy`, `_BarangayHall` (inline SVG, filters from `Art/_ArtDefs` in the layout). Frame with `.step-art` or `.art-card`. |
+| Interactive landing scene | Flat navy `.landing-hero` with a Three.js ambulance scene. `wwwroot/js/ambulance-hero.js` lazy-loads `wwwroot/js/ambulance/viewer.js`, `model.js` and `scenery.js` from the same directory. The scene is hidden when JavaScript or WebGL is unavailable. |
+| Hand-drawn art | `<partial name="Art/_HospitalGate" />`, `_Bench`, `_HandsBag`, `_Jeepney`, `_BloodDriveCanopy`, `_BarangayHall` (inline SVG, filters from `Art/_ArtDefs` in the layout). Frame with `.art-card`; the landing steps use their own inline SVGs in `.hiw-art`. |
 | Drop-y mascot | `<partial name="_DropY" model='"happy"' />` (moods: `happy`, `calm`, `sad`, `wow`, `sleepy`). Decorative only. |
 | Photos | `<partial name="_Photo" model='new PhotoFigure(Photos.Nurse, "alt text", "optional caption")' />`. Every photo must be in [`Helpers/Photos.cs`](../Helpers/Photos.cs) with its author, licence and source, so it shows on **Photo credits** (`/Home/Credits`). Only add photos with a free licence (CC0, public domain, CC BY / BY-SA with credit). |
 
