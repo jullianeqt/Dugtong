@@ -33,6 +33,8 @@ $query = "[out:json][timeout:60];(nwr[""amenity""=""hospital""]($bbox);nwr[""hea
 $raw = Invoke-WebRequest -Uri $Endpoint -Method Post -Body @{ data = $query } -TimeoutSec 180 -UseBasicParsing
 $response = [Text.Encoding]::UTF8.GetString($raw.RawContentStream.ToArray()) | ConvertFrom-Json
 if ($null -eq $response.elements) { throw "The Overpass response from $Endpoint has no 'elements'." }
+# Overpass reports timeouts and out-of-memory as HTTP 200 with a 'remark' and partial results: never save those.
+if ($response.remark) { throw "Overpass ($Endpoint) did not finish: $($response.remark)" }
 
 function Get-Tag($tags, [string]$name) {
     $value = $tags.$name
@@ -113,6 +115,7 @@ $payload = [ordered]@{
     fields    = @('name', 'lat', 'lng', 'kind', 'address', 'phone', 'emergency')
     places    = $places.ToArray()
 }
+if ($places.Count -eq 0) { throw "No places in the Overpass response from $Endpoint; $OutFile was not changed." }
 $json = ConvertTo-Json -InputObject $payload -Compress -Depth 5
 
 $OutFile = [IO.Path]::GetFullPath($OutFile)
