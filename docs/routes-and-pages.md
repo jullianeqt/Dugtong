@@ -219,7 +219,7 @@ wwwroot/js/location.js, wwwroot/js/map.js
 | GET | `/Home/Safety`, `/Home/Terms` | Anon | Legal pages, sharing tabs with `/Home/Privacy` |
 | GET | `/Home/Eligibility` | Anon | "Can I donate?" guide, answered in the browser, nothing stored |
 | GET | `/Home/Index?type=`, `/Home/Compatibility?type=` | Anon | Compatibility explorer works without JS via `?type=` |
-| GET | `/Hospitals` | Anon | Nearby hospital finder (Google Places API (New)). Shows a "not set up" state without `Maps:GoogleApiKey` |
+| GET | `/Hospitals` | Anon | Hospital and blood bank finder for the Philippines: Leaflet + bundled OpenStreetMap data (`/data/hospitals-ph.json`), no Google, no key needed |
 | GET | `/BloodRequest/Create?hospital=&lat=&lng=&city=` | Verified | Prefill from the hospital finder; invalid or out-of-bounds values are ignored |
 | GET | `/BloodRequest/Dashboard?tab=` | User | Tabs: all, active, fulfilled, closed |
 | GET | `/Alerts?filter=` | User | Activity feed derived on read (no table): account, donor, requester |

@@ -64,3 +64,9 @@ New entries. The ones above are unchanged.
 | # | Topic | Decision | Why |
 |---|---|---|---|
 | D-25 | Maps and hospital search | **Google Maps Platform** (Maps JavaScript API + Places API (New)) when `Maps:GoogleApiKey` is set; **Leaflet + OpenStreetMap stays as the fallback** when it is empty, so pin picking and maps keep working in dev and tests. Hospital discovery (`/Hospitals`, and the hospital search on the request form) needs Google and shows a "not set up" state without a key, never sample data. All Google calls run in the browser with a key restricted by website and API; the server never calls Google. List searches request Pro fields only; phone/hours load on demand. Server-side matching and distance (D-11, D-12) are unchanged. Amends D-8 ("no paid geocoding API"). Setup: [google-maps-setup.md](google-maps-setup.md) | Requested by the user: real nearby hospitals instead of hardcoded lists, with a free fallback |
+
+## 2026-12-12 — Hospital finder data
+
+| # | Topic | Decision | Why |
+|---|---|---|---|
+| D-26 | Hospital finder (`/Hospitals`) | Always **Leaflet + OpenStreetMap**, even when a Google key is set (`ViewData["ForceLeaflet"]`). Places come from a committed OpenStreetMap extract of hospitals and blood banks in the Philippines (`wwwroot/data/hospitals-ph.json`, about 2,000 rows, rebuilt with `tools/Update-HospitalData.ps1` from an Overpass endpoint) and are searched in the browser. The map can't pan outside the Philippines, and zooming out stops where the country fits. "Request blood" shows only for places inside Metro Manila (rule 3). Amends D-25 for `/Hospitals` only; the request form keeps Google with a key. Rejected: live Overpass queries (a new runtime API with unreliable public servers) and a Metro-Manila-only list. | Requested by the user: the page should work without a key, cover the Philippines, load less, and drop the "not set up" text. Data © OpenStreetMap contributors, ODbL 1.0 |
