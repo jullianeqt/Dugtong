@@ -9,7 +9,7 @@
 }
 
 <div class="hf-app" id="hospital-finder"
-     data-data-url="@Url.Content("~/data/hospitals-ph.json")"
+     data-data-url="@Url.Content("~/data/hospitals-metro-manila.json")"
      data-request-url="@(Model.CanRequestBlood ? Url.Action("Create", "BloodRequest") : "")"
      data-city-names="@System.Text.Json.JsonSerializer.Serialize(Model.CityNames)">
     <aside class="hf-panel" aria-label="Hospital search">

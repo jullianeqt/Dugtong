@@ -1,7 +1,8 @@
-// Hospital finder (/Hospitals). Leaflet + OpenStreetMap over wwwroot/data/hospitals-ph.json, a bundled
-// OpenStreetMap extract of hospitals and blood banks in the Philippines (tools/Update-HospitalData.ps1).
-// The map is limited to the Philippines (no panning or tile requests outside it). Search and filters run in
-// the browser. Every value from the data file is written with textContent or DOM properties, never innerHTML.
+// Hospital finder (/Hospitals). Leaflet + OpenStreetMap over wwwroot/data/hospitals-metro-manila.json, a bundled
+// OpenStreetMap extract of hospitals and blood banks in Metro Manila (tools/Update-HospitalData.ps1).
+// The map is limited to the Metro Manila box (D.bounds), so it never pans or loads tiles far outside it.
+// Search and filters run in the browser. Every value from the data file is written with textContent or DOM
+// properties, never innerHTML.
 (function () {
     'use strict';
 
@@ -10,10 +11,8 @@
 
     const D = window.DugMap;
     const $ = (id) => document.getElementById(id);
-    const PH = { minLat: 4.0, maxLat: 21.5, minLng: 116.0, maxLng: 127.0 };
     const MANILA = { lat: 14.5995, lng: 120.9842 };
     const START_ZOOM = 12;
-    const MIN_ZOOM = 5;
     const MAX_RESULTS = 50;
 
     const els = {
@@ -39,7 +38,7 @@
 
     // ----- map -----
 
-    const mapReady = D.create(els.map, { center: MANILA, zoom: START_ZOOM, bounds: PH, minZoom: MIN_ZOOM })
+    const mapReady = D.create(els.map, { center: MANILA, zoom: START_ZOOM, bounds: D.bounds })
         .then(function (m) {
             map = m;
             map.raw.on('moveend', function () {
@@ -227,7 +226,7 @@
         }
 
         const req = field(item, 'request');
-        if (req && requestUrl && D.inside(p.lat, p.lng)) {
+        if (req && requestUrl) {
             req.href = requestLink(p);
             req.setAttribute('aria-label', 'Request blood at ' + p.name);
             req.hidden = false;
@@ -275,8 +274,8 @@
         navigator.geolocation.getCurrentPosition(function (pos) {
             els.locate.disabled = false;
             const lat = pos.coords.latitude, lng = pos.coords.longitude;
-            if (lat < PH.minLat || lat > PH.maxLat || lng < PH.minLng || lng > PH.maxLng) {
-                setStatus('Your location is outside the Philippines. Search by name instead.');
+            if (!D.inside(lat, lng)) {
+                setStatus('Your location is outside Metro Manila. Search by name instead.');
                 els.query.focus();
                 return;
             }
