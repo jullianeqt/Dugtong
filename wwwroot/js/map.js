@@ -66,7 +66,7 @@
     }
 
     function defaultPinText(kind) {
-        return kind === 'hospital' ? 'H' : kind === 'me' ? 'Me' : kind === 'donor' ? 'D' : '';
+        return kind === 'hospital' ? 'H' : kind === 'bloodbank' ? 'B' : kind === 'me' ? 'Me' : kind === 'donor' ? 'D' : '';
     }
 
     // ----- Google provider -----
@@ -154,13 +154,28 @@
 
     // ----- Leaflet provider -----
 
-    function createLeaflet(el, center, zoom) {
+    function createLeaflet(el, center, zoom, opts) {
         if (typeof L === 'undefined') return Promise.reject(new Error('Leaflet did not load.'));
-        const map = L.map(el).setView([center.lat, center.lng], zoom);
-        L.tileLayer(cfg.tileUrl || el.dataset.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        const b = opts && opts.bounds;
+        const limit = b ? L.latLngBounds([b.minLat, b.minLng], [b.maxLat, b.maxLng]) : null;
+        const map = (limit ? L.map(el, { maxBounds: limit, maxBoundsViscosity: 1.0, minZoom: opts.minZoom || 0 }) : L.map(el))
+            .setView([center.lat, center.lng], zoom);
+        const tileOptions = {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        }).addTo(map);
+        };
+        if (limit) {
+            // Farthest zoom-out = the box fits the map, so the view never drifts far past it. Tiles are drawn for
+            // the box plus a margin, so the edges at that zoom show map instead of an empty grey area.
+            const fitMinZoom = function () {
+                const size = map.getSize();
+                if (size.x && size.y) map.setMinZoom(Math.max(opts.minZoom || 0, map.getBoundsZoom(limit, false)));
+            };
+            fitMinZoom();
+            map.on('resize', fitMinZoom);
+            tileOptions.bounds = limit.pad(2);   // wide enough for a 1920px-wide map at the farthest zoom-out
+        }
+        L.tileLayer(cfg.tileUrl || el.dataset.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tileOptions).addTo(map);
 
         return Promise.resolve({
             provider: 'leaflet',
@@ -169,7 +184,7 @@
             onClick: function (cb) { map.on('click', function (e) { cb(e.latlng.lat, e.latlng.lng); }); },
             addMarker: function (o) {
                 const content = pinElement(o.kind, o.text !== undefined ? o.text : defaultPinText(o.kind));
-                const size = o.kind === 'hospital' ? 34 : 30;
+                const size = (o.kind === 'hospital' || o.kind === 'bloodbank') ? 34 : 30;
                 const icon = L.divIcon({ className: 'dug-pin-wrap', html: content, iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2] });
                 const m = L.marker([o.lat, o.lng], { icon: icon, draggable: !!o.draggable, title: o.title || '', keyboard: true }).addTo(map);
                 if (o.draggable && o.onDragEnd) {
@@ -224,12 +239,15 @@
         return adapter;
     }
 
-    // create(el, { center: {lat,lng}, zoom }) -> Promise<adapter>
+    // create(el, { center: {lat,lng}, zoom, bounds?, minZoom? }) -> Promise<adapter>
+    //   bounds: { minLat, maxLat, minLng, maxLng } keeps the view inside the box (zoom-out stops where the box fits,
+    //     tiles load only for the box and a margin around it); minZoom: a lower floor for the zoom-out.
+    //   Both are Leaflet only; Google ignores them.
     function create(el, opts) {
         opts = opts || {};
         const center = opts.center || MANILA;
         const zoom = opts.zoom || 11;
-        return (provider === 'google' ? createGoogle(el, center, zoom) : createLeaflet(el, center, zoom))
+        return (provider === 'google' ? createGoogle(el, center, zoom) : createLeaflet(el, center, zoom, opts))
             .then(function (adapter) {
                 watchResize(el, adapter);
                 // Remember the initial view so a map created while hidden is centred when it appears.

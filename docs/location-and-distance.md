@@ -45,12 +45,13 @@ document.getElementById('shareLocationBtn')?.addEventListener('click', () => {
 - Request details (after accept): show the hospital pin and the accepted donor's pin.
 - Respect the OSM tile usage policy when on Leaflet: show the attribution and keep traffic light (fine for a class project).
 
-### Hospital finder (`/Hospitals`, Google only)
+### Hospital finder (`/Hospitals`, Leaflet only)
 
-- Public page. The origin is the user's location (Geolocation, on button press only, must be inside Metro Manila), a city centroid, or a name search.
-- Hospitals come from **Places API (New)** in the browser (nearby search within 2/5/10 km, or text search restricted to Metro Manila). Nothing is stored on the server.
-- Distances there are straight-line (Haversine) estimates from the chosen origin, computed in the browser. Directions open Google Maps.
-- Without a key the page explains that search isn't set up. It never shows sample hospitals.
+- Public page (D-26). Always Leaflet + OpenStreetMap, even with a Google key. The map can't pan outside the Philippines, and zooming out stops where the whole country fits.
+- Places come from `wwwroot/data/hospitals-ph.json`, a bundled OpenStreetMap extract of hospitals and blood banks in the Philippines (about 2,000 places). Refresh it with `tools/Update-HospitalData.ps1`. Search and filters run in the browser. Nothing is stored on the server.
+- With an empty search, the list shows the places in the current map view, nearest to the map centre first (up to 50). "Search this area" refreshes it after the user moves the map. A name or city search covers the whole country.
+- "Near me" uses Geolocation on button press only (inside the Philippines). Distances are then straight-line (Haversine) estimates from the user, computed in the browser. Directions open Google Maps in a new tab.
+- "Request blood" (signed-in members) appears only for places inside Metro Manila and prefills the request form.
 
 ---
 

@@ -1,9 +1,7 @@
-// Hospital finder (/Hospitals, decision D-25). Uses Places API (New) through the Maps JavaScript API:
-//   Place.searchNearby  - hospitals within 2/5/10 km of the user's location or a city centroid
-//   Place.searchByText  - a name search (or "blood bank") restricted to the Metro Manila rectangle
-// Only "Pro" fields are requested for the list. Phone, hours and website ("Enterprise" fields) are fetched
-// with place.fetchFields only when the user opens Details on one result.
-// Every value from Google is written with textContent or DOM properties, never innerHTML.
+// Hospital finder (/Hospitals). Leaflet + OpenStreetMap over wwwroot/data/hospitals-ph.json, a bundled
+// OpenStreetMap extract of hospitals and blood banks in the Philippines (tools/Update-HospitalData.ps1).
+// The map is limited to the Philippines (no panning or tile requests outside it). Search and filters run in
+// the browser. Every value from the data file is written with textContent or DOM properties, never innerHTML.
 (function () {
     'use strict';
 
@@ -12,360 +10,233 @@
 
     const D = window.DugMap;
     const $ = (id) => document.getElementById(id);
-    const LIST_FIELDS = ['id', 'displayName', 'formattedAddress', 'location', 'googleMapsURI', 'businessStatus'];
-    const DETAIL_FIELDS = ['nationalPhoneNumber', 'regularOpeningHours', 'websiteURI'];
+    const PH = { minLat: 4.0, maxLat: 21.5, minLng: 116.0, maxLng: 127.0 };
     const MANILA = { lat: 14.5995, lng: 120.9842 };
+    const START_ZOOM = 12;
+    const MIN_ZOOM = 5;
+    const MAX_RESULTS = 50;
 
     const els = {
-        form: $('hf-form'), locate: $('hf-locate'), city: $('hf-city'), radius: $('hf-radius'),
-        query: $('hf-query'), bloodBank: $('hf-bloodbank'), status: $('hf-status'),
+        form: $('hf-form'), query: $('hf-query'), locate: $('hf-locate'), status: $('hf-status'),
         loading: $('hf-loading'), empty: $('hf-empty'), emptyTitle: $('hf-empty-title'), emptyText: $('hf-empty-text'),
-        widen: $('hf-widen'), error: $('hf-error'), errorText: $('hf-error-text'), retry: $('hf-retry'),
-        start: $('hf-start'), results: $('hf-results'), map: $('hf-map'), mapAnchor: $('hf-map-anchor'),
-        template: $('hf-card-template')
+        error: $('hf-error'), errorText: $('hf-error-text'), retry: $('hf-retry'), results: $('hf-results'),
+        map: $('hf-map'), area: $('hf-area'), template: $('hf-card-template')
     };
+    const cityNames = JSON.parse(root.dataset.cityNames || '{}');   // MetroManilaCity value -> enum name
     const requestUrl = root.dataset.requestUrl || '';
 
-    // MetroManilaCity value -> enum name, from the server-rendered city select.
-    const cityNames = {};
-    Array.from(els.city.options).forEach(function (o) { if (o.dataset.id) cityNames[o.dataset.id] = o.value; });
-
     let map = null;
-    let originMarker = null;
-    let origin = null;        // { lat, lng, label, kind: 'me' | 'city' }
-    let results = [];         // { place, name, lat, lng, km, marker, card }
+    let places = null;        // { name, lat, lng, kind, address, phone, er, key }, once the data file loaded
+    let userLoc = null;       // { lat, lng } after "Near me"
+    let meMarker = null;
+    let results = [];         // { p, km, marker, card }
     let selected = -1;
-    let seq = 0;              // ignores responses to searches that were replaced by a newer one
-    let lastSearch = null;    // re-run by "Try again"
+    let quiet = false;        // the next moveend comes from our own setView/fitTo
+    let quietTimer = 0;
 
-    const mapReady = D.create(els.map, { center: MANILA, zoom: 11 })
-        .then(function (m) { map = m; return m; })
+    const normalize = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const setStatus = (text) => { els.status.textContent = text; };
+
+    // ----- map -----
+
+    const mapReady = D.create(els.map, { center: MANILA, zoom: START_ZOOM, bounds: PH, minZoom: MIN_ZOOM })
+        .then(function (m) {
+            map = m;
+            map.raw.on('moveend', function () {
+                if (quiet) { quiet = false; return; }
+                if (!els.query.value.trim()) els.area.hidden = false;
+            });
+            return m;
+        })
         .catch(function (e) {
             console.warn('Map failed to load', e);
             D.mapUnavailable(els.map, 'The map could not load. You can still use the list.');
             return null;
         });
 
-    document.addEventListener('dugtong:maps-auth-failure', function () {
-        showError(new Error('API key rejected'), true);
-    });
+    function quietly(fn) {
+        quiet = true;
+        clearTimeout(quietTimer);
+        quietTimer = setTimeout(function () { quiet = false; }, 1500);
+        fn();
+    }
 
     // ----- UI states -----
-
-    function setStatus(text) { els.status.textContent = text; }
 
     function show(state) {
         els.loading.hidden = state !== 'loading';
         els.empty.hidden = state !== 'empty';
         els.error.hidden = state !== 'error';
-        els.start.hidden = state !== 'start';
         els.results.hidden = state !== 'results';
         root.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
     }
 
-    function errorMessage(e, authFailed) {
-        const msg = String((e && (e.message || e.code)) || e || '');
-        if (authFailed || (window.dugtongMaps && window.dugtongMaps.authFailed) ||
-            /RefererNotAllowed|ApiNotActivated|InvalidKey|ApiTargetBlocked|API[_ ]?key|PERMISSION_DENIED|not authori[sz]ed|REQUEST_DENIED/i.test(msg)) {
-            return 'Google Maps refused this request. An administrator needs to check the site\'s API key ' +
-                '(allowed websites, and that the Maps JavaScript API and Places API (New) are enabled).';
-        }
-        if (/RESOURCE_EXHAUSTED|quota|OVER_QUERY_LIMIT|rate limit/i.test(msg)) {
-            return 'Hospital search has reached its usage limit for now. Please try again later.';
-        }
-        if (!navigator.onLine || /network|fetch|could not load|timed? ?out|loader is missing/i.test(msg)) {
-            return 'We couldn\'t reach Google Maps. Check your internet connection and try again.';
-        }
-        if (/places-unsupported/.test(msg)) {
-            return 'This browser couldn\'t run hospital search. Please update it or try another browser.';
-        }
-        return 'Something went wrong while searching. Please try again.';
-    }
+    // ----- data -----
 
-    function showError(e, authFailed) {
-        console.warn('Hospital search failed', e);
-        clearResults();
-        els.errorText.textContent = errorMessage(e, authFailed);
-        els.retry.hidden = !!authFailed;
-        show('error');
-        setStatus('Hospital search is unavailable right now.');
-    }
-
-    // ----- origin -----
-
-    function setOrigin(o) {
-        origin = o;
-        if (originMarker) { originMarker.remove(); originMarker = null; }
-        if (map && o.kind === 'me') {
-            originMarker = map.addMarker({ lat: o.lat, lng: o.lng, kind: 'me', title: 'You are here (approx.)' });
-        }
-    }
-
-    els.locate.addEventListener('click', function () {
-        if (!navigator.geolocation) {
-            setStatus('Location is not supported by this browser. Choose a city instead.');
-            els.city.focus();
-            return;
-        }
-        els.locate.disabled = true;
-        setStatus('Waiting for your permission...');
-        navigator.geolocation.getCurrentPosition(function (pos) {
-            els.locate.disabled = false;
-            const lat = pos.coords.latitude, lng = pos.coords.longitude;
-            if (!D.inside(lat, lng)) {
-                setStatus('You seem to be outside Metro Manila. DUG+ONG covers Metro Manila only, so choose a city instead.');
-                els.city.focus();
-                return;
-            }
-            els.city.value = '';
-            setOrigin({ lat: lat, lng: lng, label: 'your location', kind: 'me' });
-            searchNearby();
-        }, function (err) {
-            els.locate.disabled = false;
-            const code = err && err.code;
-            setStatus(code === 1
-                ? 'Location permission was denied. Choose a city instead.'
-                : code === 3
-                    ? 'Getting your location took too long. Try again, or choose a city instead.'
-                    : 'Your location is unavailable right now. Choose a city instead.');
-            els.city.focus();
-        }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
-    });
-
-    els.city.addEventListener('change', function () {
-        const opt = els.city.selectedOptions[0];
-        if (!opt || !opt.value) return;
-        setOrigin({
-            lat: parseFloat(opt.dataset.lat), lng: parseFloat(opt.dataset.lng),
-            label: opt.textContent + ' (city center)', kind: 'city'
-        });
-        searchNearby();
-    });
-
-    els.radius.addEventListener('change', function () {
-        if (origin && lastSearch && lastSearch.kind === 'nearby') searchNearby();
-    });
-
-    els.widen.addEventListener('click', function () {
-        els.radius.value = '10';
-        searchNearby();
-    });
-
-    els.retry.addEventListener('click', function () { if (lastSearch) lastSearch.run(); });
-
-    els.form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        const q = els.query.value.trim();
-        if (els.bloodBank.checked) { searchText(q ? 'blood bank ' + q : 'blood bank', true); return; }
-        if (q) { searchText(q, false); return; }
-        if (origin) { searchNearby(); return; }
-        setStatus('Type a hospital name, use your location, or choose a city.');
-        els.query.focus();
-    });
-
-    els.bloodBank.addEventListener('change', function () {
-        const q = els.query.value.trim();
-        if (els.bloodBank.checked) searchText(q ? 'blood bank ' + q : 'blood bank', true);
-        else if (q) searchText(q, false);
-        else if (origin) searchNearby();
-    });
-
-    // ----- Places searches -----
-
-    // Some optional request properties could be rejected by an older API build; retry once without them.
-    function callPlaces(fn, request) {
-        return fn(request).catch(function (e) {
-            const msg = String((e && e.message) || e);
-            if (/InvalidValueError|unknown property|not a known/i.test(msg) && ('language' in request || 'region' in request)) {
-                const copy = Object.assign({}, request);
-                delete copy.language;
-                delete copy.region;
-                return fn(copy);
-            }
-            throw e;
+    function loadData() {
+        return fetch(root.dataset.dataUrl).then(function (resp) {
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            return resp.json();
+        }).then(function (json) {
+            if (!json || !Array.isArray(json.places)) throw new Error('Unexpected data file');
+            return json.places.map(function (row) {
+                return {
+                    name: String(row[0]), lat: Number(row[1]), lng: Number(row[2]),
+                    kind: row[3] === 'b' ? 'bloodbank' : 'hospital',
+                    address: row[4] ? String(row[4]) : '', phone: row[5] ? String(row[5]) : '', er: row[6] === 1,
+                    key: normalize(row[0] + ' ' + (row[4] || ''))
+                };
+            });
         });
     }
 
-    function radiusKm() { return parseInt(els.radius.value, 10) || 5; }
-
-    function searchNearby() {
-        if (!origin) return;
-        const id = ++seq;
-        const km = radiusKm();
-        const where = 'within ' + km + ' km of ' + origin.label;
-        lastSearch = { kind: 'nearby', run: searchNearby };
-        clearResults();
+    function start() {
         show('loading');
-        setStatus('Looking for hospitals ' + where + '...');
-
-        Promise.all([D.loadPlaces(), mapReady]).then(function (libs) {
-            const places = libs[0];
-            if (!places || !places.Place || typeof places.Place.searchNearby !== 'function') throw new Error('places-unsupported');
-            const rank = (places.SearchNearbyRankPreference && places.SearchNearbyRankPreference.DISTANCE) || 'DISTANCE';
-            if (map && origin.kind === 'me' && !originMarker) setOrigin(origin);
-            return callPlaces(places.Place.searchNearby.bind(places.Place), {
-                fields: LIST_FIELDS,
-                locationRestriction: { center: { lat: origin.lat, lng: origin.lng }, radius: km * 1000 },
-                includedPrimaryTypes: ['hospital'],
-                maxResultCount: 20,
-                rankPreference: rank,
-                language: 'en',
-                region: 'ph'
-            });
-        }).then(function (resp) {
-            if (id !== seq) return;
-            render(resp && resp.places, {
-                found: where,
-                emptyTitle: 'No hospitals found within ' + km + ' km',
-                emptyText: km < 10 ? 'Try a bigger radius.' : 'Try another city, or search by name.',
-                canWiden: km < 10
-            });
-        }).catch(function (e) { if (id === seq) showError(e); });
+        setStatus('Loading hospitals...');
+        Promise.all([loadData(), mapReady]).then(function (r) {
+            places = r[0];
+            refresh();
+        }).catch(function (e) {
+            console.warn('Hospital data failed to load', e);
+            els.errorText.textContent = 'The hospital list couldn\'t load. Check your connection and try again.';
+            show('error');
+            setStatus('');
+        });
     }
 
-    function searchText(query, bloodBank) {
-        const id = ++seq;
-        const label = bloodBank ? 'blood banks' : 'hospitals matching "' + query + '"';
-        lastSearch = { kind: 'text', run: function () { searchText(query, bloodBank); } };
-        clearResults();
-        show('loading');
-        setStatus('Looking for ' + label + ' in Metro Manila...');
+    // ----- search -----
 
-        Promise.all([D.loadPlaces(), mapReady]).then(function (libs) {
-            const places = libs[0];
-            if (!places || !places.Place || typeof places.Place.searchByText !== 'function') throw new Error('places-unsupported');
-            const b = D.bounds;
-            const request = {
-                textQuery: query,
-                fields: LIST_FIELDS,
-                // Text Search only accepts a rectangle as a restriction: the Metro Manila box.
-                locationRestriction: { north: b.maxLat, south: b.minLat, east: b.maxLng, west: b.minLng },
-                language: 'en',
-                region: 'ph'
-            };
-            if (!bloodBank) request.includedType = 'hospital';
-            return callPlaces(places.Place.searchByText.bind(places.Place), request);
-        }).then(function (resp) {
-            if (id !== seq) return;
-            render(resp && resp.places, {
-                found: 'in Metro Manila' + (origin ? ', nearest to ' + origin.label + ' first' : ''),
-                emptyTitle: bloodBank ? 'No blood banks found' : 'No hospitals match "' + query + '"',
-                emptyText: 'Try another name, or use your location to see hospitals nearby.',
-                canWiden: false
-            });
-        }).catch(function (e) { if (id === seq) showError(e); });
+    function selectedType() {
+        const checked = root.querySelector('input[name="hf-type"]:checked');
+        return checked ? checked.value : 'all';
+    }
+
+    function refresh() {
+        if (!places) return;   // still loading; start() refreshes when the data arrives
+        const raw = els.query.value.trim();
+        const q = normalize(raw);
+        const type = selectedType();
+        let pool = type === 'all' ? places : places.filter((p) => p.kind === type);
+        const c = map ? map.raw.getCenter() : null;
+        const ref = userLoc || (c ? { lat: c.lat, lng: c.lng } : MANILA);
+
+        if (q) pool = pool.filter((p) => p.key.includes(q));
+        else if (map) {
+            const view = map.raw.getBounds();
+            pool = pool.filter((p) => view.contains([p.lat, p.lng]));
+        }
+
+        const total = pool.length;
+        const list = pool.map((p) => ({ p: p, km: D.haversineKm(ref, p), marker: null, card: null }))
+            .sort((a, b) => a.km - b.km)
+            .slice(0, MAX_RESULTS);
+        const more = total > MAX_RESULTS ? ' · showing the ' + MAX_RESULTS + ' nearest' : '';
+
+        render(list);
+        els.area.hidden = true;
+
+        if (q) {
+            setStatus(total + (total === 1 ? ' result' : ' results') + ' for "' + raw + '"' + more);
+            if (!total) showEmpty('No results for "' + raw + '"', 'Check the spelling or try a city name.');
+            if (map && list.length) {
+                const points = list.map((r) => ({ lat: r.p.lat, lng: r.p.lng }));
+                if (userLoc) points.push(userLoc);
+                quietly(function () { map.fitTo(points, 15); });
+            }
+        } else {
+            setStatus(total + (map ? ' in this area' : (total === 1 ? ' place' : ' places')) + more);
+            if (!total) {
+                showEmpty(type === 'bloodbank' ? 'No blood banks in this area' : 'No hospitals in this area', 'Zoom out or move the map.');
+            }
+        }
+    }
+
+    function showEmpty(title, text) {
+        els.emptyTitle.textContent = title;
+        els.emptyText.textContent = text;
+        show('empty');
     }
 
     // ----- results -----
 
-    const coord = (v) => (typeof v === 'function' ? v() : v);
+    function field(node, name) { return node.querySelector('[data-f="' + name + '"]'); }
 
-    function clearResults() {
-        results.forEach(function (r) { if (r.marker) r.marker.remove(); });
-        results = [];
-        selected = -1;
-        els.results.replaceChildren();
-        if (map) map.closeInfo();
+    function directionsUrl(p) {
+        return 'https://www.google.com/maps/dir/?' +
+            new URLSearchParams({ api: '1', destination: p.lat.toFixed(6) + ',' + p.lng.toFixed(6) }).toString();
     }
 
-    function render(places, text) {
-        clearResults();
-        const list = (Array.isArray(places) ? places : []).map(function (p) {
-            const loc = p && p.location;
-            const lat = loc ? coord(loc.lat) : NaN, lng = loc ? coord(loc.lng) : NaN;
-            return { place: p, name: String(p.displayName || 'Unnamed place'), lat: Number(lat), lng: Number(lng), km: null };
-        }).filter(function (r) {
-            return isFinite(r.lat) && isFinite(r.lng) && D.inside(r.lat, r.lng) &&
-                r.place.businessStatus !== 'CLOSED_PERMANENTLY';
-        });
+    function requestLink(p) {
+        const params = new URLSearchParams({ hospital: p.name.slice(0, 150), lat: p.lat.toFixed(5), lng: p.lng.toFixed(5) });
+        const city = D.nearestCity(p.lat, p.lng);
+        if (city && cityNames[city.id]) params.set('city', cityNames[city.id]);
+        return requestUrl + '?' + params.toString();
+    }
 
-        if (origin) {
-            list.forEach(function (r) { r.km = D.haversineKm(origin, r); });
-            list.sort(function (a, b) { return a.km - b.km; });
-        }
-
-        if (list.length === 0) {
-            els.emptyTitle.textContent = text.emptyTitle;
-            els.emptyText.textContent = text.emptyText;
-            els.widen.hidden = !text.canWiden;
-            show('empty');
-            setStatus(text.emptyTitle + '.');
-            if (map && origin) map.setView(origin.lat, origin.lng, 13);
-            return;
-        }
-
+    function render(list) {
+        results.forEach(function (r) { if (r.marker) r.marker.remove(); });
+        els.results.replaceChildren();
+        selected = -1;
         results = list;
+
         const frag = document.createDocumentFragment();
         results.forEach(function (r, i) {
             r.card = buildCard(r, i);
             frag.appendChild(r.card.item);
             if (map) {
                 r.marker = map.addMarker({
-                    lat: r.lat, lng: r.lng, kind: 'hospital', text: String(i + 1), title: r.name,
+                    lat: r.p.lat, lng: r.p.lng, kind: r.p.kind, text: String(i + 1), title: r.p.name,
                     onClick: function () { select(i, { scrollCard: true }); }
                 });
             }
         });
         els.results.appendChild(frag);
-        show('results');
-        setStatus(results.length + (results.length === 1 ? ' place found ' : ' places found ') + text.found + '.');
-
-        if (map) {
-            const points = results.map(function (r) { return { lat: r.lat, lng: r.lng }; });
-            if (origin) points.push({ lat: origin.lat, lng: origin.lng });
-            map.fitTo(points, 16);
-        }
-    }
-
-    function field(node, name) { return node.querySelector('[data-f="' + name + '"]'); }
-
-    function directionsUrl(r) {
-        const params = new URLSearchParams({ api: '1', destination: r.lat.toFixed(6) + ',' + r.lng.toFixed(6) });
-        if (r.place.id) params.set('destination_place_id', r.place.id);
-        return 'https://www.google.com/maps/dir/?' + params.toString();
-    }
-
-    function requestLink(r) {
-        const params = new URLSearchParams({ hospital: r.name.slice(0, 150), lat: r.lat.toFixed(5), lng: r.lng.toFixed(5) });
-        const city = D.nearestCity(r.lat, r.lng);
-        if (city && cityNames[city.id]) params.set('city', cityNames[city.id]);
-        return requestUrl + '?' + params.toString();
+        if (results.length) show('results');
     }
 
     function buildCard(r, i) {
+        const p = r.p;
         const item = els.template.content.firstElementChild.cloneNode(true);
         const article = item.querySelector('article');
-        article.id = 'hf-place-' + i;
-        field(item, 'num').textContent = String(i + 1);
-        field(item, 'name').textContent = r.name;
-        field(item, 'address').textContent = String(r.place.formattedAddress || 'Address not listed');
+
+        const pin = field(item, 'num');
+        pin.textContent = String(i + 1);
+        if (p.kind === 'bloodbank') pin.classList.replace('is-hospital', 'is-bloodbank');
+        field(item, 'name').textContent = p.name;
+
+        const address = field(item, 'address');
+        if (p.address) address.textContent = p.address;
+        else address.hidden = true;
 
         const dist = field(item, 'distance');
-        if (r.km !== null) dist.textContent = D.formatKm(r.km) + ' away';
-        else dist.hidden = true;
+        if (userLoc) { dist.textContent = D.formatKm(r.km) + ' away'; dist.hidden = false; }
+        field(item, 'bloodbank').hidden = p.kind !== 'bloodbank';
+        field(item, 'er').hidden = !p.er;
+        field(item, 'tags').hidden = !userLoc && p.kind !== 'bloodbank' && !p.er;
 
-        const status = field(item, 'status');
-        if (r.place.businessStatus === 'CLOSED_TEMPORARILY') {
-            status.textContent = 'Temporarily closed';
-            status.classList.add('chip-amber');
-            status.hidden = false;
-        } else if (r.place.businessStatus === 'OPERATIONAL') {
-            status.textContent = 'Operating';
-            status.classList.add('chip-ok');
-            status.hidden = false;
+        const dir = field(item, 'directions');
+        dir.href = directionsUrl(p);
+        dir.setAttribute('aria-label', 'Directions to ' + p.name + ' (opens Google Maps)');
+
+        const dial = p.phone.replace(/[^\d+]/g, '');
+        if ((dial.match(/\d/g) || []).length >= 7) {
+            const call = field(item, 'call');
+            call.href = 'tel:' + dial;
+            call.setAttribute('aria-label', 'Call ' + p.name);
+            call.hidden = false;
         }
 
-        field(item, 'directions').href = directionsUrl(r);
-        field(item, 'directions').setAttribute('aria-label', 'Directions to ' + r.name + ' (opens Google Maps)');
         const req = field(item, 'request');
-        if (req) {
-            if (requestUrl) { req.href = requestLink(r); req.setAttribute('aria-label', 'Request blood at ' + r.name); }
-            else req.remove();
+        if (req && requestUrl && D.inside(p.lat, p.lng)) {
+            req.href = requestLink(p);
+            req.setAttribute('aria-label', 'Request blood at ' + p.name);
+            req.hidden = false;
         }
 
-        item.querySelector('[data-act="map"]').addEventListener('click', function () { select(i, { pan: true }); });
-        const detailsBtn = item.querySelector('[data-act="details"]');
-        detailsBtn.addEventListener('click', function () { toggleDetails(r, item, detailsBtn); });
+        article.addEventListener('click', function (e) {
+            if (e.target.closest('a')) return;
+            select(i, { pan: true });
+        });
         return { item: item, article: article };
     }
 
@@ -381,94 +252,67 @@
         r.card.article.classList.add('is-selected');
         if (r.marker) r.marker.setSelected(true);
         if (opts.pan && map) {
-            map.setView(r.lat, r.lng, 16);
+            quietly(function () { map.setView(r.p.lat, r.p.lng, 16); });
             // On narrow screens the map sits above the list; bring it into view.
             if (window.matchMedia && !window.matchMedia('(min-width: 992px)').matches) {
-                els.mapAnchor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                els.map.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
         }
-        if (opts.scrollCard) {
-            r.card.article.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            r.card.article.focus({ preventScroll: true });
+        if (opts.scrollCard) r.card.article.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        setStatus('Selected: ' + r.p.name + (userLoc ? ', ' + D.formatKm(r.km) + ' away' : ''));
+    }
+
+    // ----- inputs -----
+
+    els.locate.addEventListener('click', function () {
+        if (!navigator.geolocation) {
+            setStatus('Location is not supported by this browser. Search by name instead.');
+            els.query.focus();
+            return;
         }
-        setStatus('Selected: ' + r.name + (r.km !== null ? ', ' + D.formatKm(r.km) + ' away' : '') + '.');
-    }
-
-    function safeHttpUrl(value) {
-        try {
-            const u = new URL(String(value));
-            return u.protocol === 'https:' || u.protocol === 'http:' ? u : null;
-        } catch (e) { return null; }
-    }
-
-    function link(href, text) {
-        const a = document.createElement('a');
-        a.href = href;
-        a.textContent = text;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        return a;
-    }
-
-    function toggleDetails(r, item, btn) {
-        const box = field(item, 'details');
-        const open = box.hidden;
-        box.hidden = !open;
-        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (!open || r.detailsLoaded || r.detailsLoading) return;
-
-        const statusEl = field(item, 'details-status');
-        const listEl = field(item, 'details-list');
-        statusEl.hidden = false;
-        statusEl.textContent = 'Loading phone and hours...';
-        r.detailsLoading = true;
-
-        const p = r.place;
-        const pending = p && typeof p.fetchFields === 'function'
-            ? p.fetchFields({ fields: DETAIL_FIELDS })
-            : Promise.reject(new Error('places-unsupported'));
-        pending.then(function () {
-            r.detailsLoaded = true;
-            const phone = field(item, 'phone'), hours = field(item, 'hours'), web = field(item, 'website');
-
-            const number = p.nationalPhoneNumber ? String(p.nationalPhoneNumber) : '';
-            const dial = number.replace(/[^\d+]/g, '');
-            if (dial) {
-                const a = document.createElement('a');
-                a.href = 'tel:' + dial;
-                a.textContent = number;
-                phone.replaceChildren(a);
-            } else phone.textContent = 'Not listed';
-
-            const days = p.regularOpeningHours && Array.isArray(p.regularOpeningHours.weekdayDescriptions)
-                ? p.regularOpeningHours.weekdayDescriptions : [];
-            if (days.length) {
-                const ul = document.createElement('ul');
-                ul.className = 'hf-hours';
-                days.forEach(function (d) { const li = document.createElement('li'); li.textContent = String(d); ul.appendChild(li); });
-                hours.replaceChildren(ul);
-            } else hours.textContent = 'Not listed (many hospitals are open 24 hours, but call to check)';
-
-            const site = safeHttpUrl(p.websiteURI);
-            if (site) web.replaceChildren(link(site.href, site.hostname));
-            else web.textContent = 'Not listed';
-
-            const gmaps = safeHttpUrl(p.googleMapsURI);
-            if (gmaps) {
-                const more = document.createElement('p');
-                more.className = 'small mt-2 mb-0';
-                more.appendChild(link(gmaps.href, 'Open in Google Maps'));
-                box.appendChild(more);
+        els.locate.disabled = true;
+        setStatus('Waiting for your permission...');
+        navigator.geolocation.getCurrentPosition(function (pos) {
+            els.locate.disabled = false;
+            const lat = pos.coords.latitude, lng = pos.coords.longitude;
+            if (lat < PH.minLat || lat > PH.maxLat || lng < PH.minLng || lng > PH.maxLng) {
+                setStatus('Your location is outside the Philippines. Search by name instead.');
+                els.query.focus();
+                return;
             }
+            userLoc = { lat: lat, lng: lng };
+            if (map) {
+                if (meMarker) meMarker.remove();
+                meMarker = map.addMarker({ lat: lat, lng: lng, kind: 'me', title: 'You are here (approx.)' });
+                // No animation: refresh() below must read the new view's bounds, not the one being animated away from.
+                quietly(function () { map.raw.setView([lat, lng], 14, { animate: false }); });
+            }
+            refresh();
+        }, function (err) {
+            els.locate.disabled = false;
+            const code = err && err.code;
+            setStatus(code === 1
+                ? 'Location permission was denied. Search by name instead.'
+                : code === 3
+                    ? 'Getting your location took too long. Try again, or search by name instead.'
+                    : 'Your location is unavailable right now. Search by name instead.');
+            els.query.focus();
+        }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+    });
 
-            listEl.hidden = false;
-            statusEl.textContent = '';
-            statusEl.hidden = true;
-        }).catch(function (e) {
-            console.warn('Place details failed', e);
-            statusEl.textContent = errorMessage(e) + ' Close and reopen Details to retry.';
-        }).finally(function () { r.detailsLoading = false; });
-    }
+    let typing = 0;
+    els.query.addEventListener('input', function () {
+        clearTimeout(typing);
+        typing = setTimeout(refresh, 250);
+    });
+    els.form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearTimeout(typing);
+        refresh();
+    });
+    root.querySelectorAll('input[name="hf-type"]').forEach(function (r) { r.addEventListener('change', refresh); });
+    els.area.addEventListener('click', refresh);
+    els.retry.addEventListener('click', start);
 
-    show('start');
+    start();
 })();
