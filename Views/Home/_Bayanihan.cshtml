@@ -1,0 +1,28 @@
+<section class="lb-band" aria-labelledby="bayanihan-title">
+    <div class="banig" aria-hidden="true"></div>
+    <div class="container lb-inner">
+        <div class="lb-story">
+            <div class="lb-copy">
+                <p class="eyebrow lb-eyebrow" lang="fil">Ang diwa ng bayanihan</p>
+                <h2 id="bayanihan-title" class="lb-title" lang="fil">Noon, buong baryo ang nagbubuhat ng bahay. <span>Ngayon, sama-sama nating dudugtungan ang buhay ng bawat isa.</span></h2>
+                <p class="lb-lead">No one carries the load alone. Neighbors helping neighbors, one donation at a time.</p>
+            </div>
+            <div class="lb-keepsake">
+                <partial name="_Photo" model='new PhotoFigure(Photos.Bayanihan, "A whole community lifting a nipa hut together", "Sama-sama, kaya natin.")' />
+            </div>
+        </div>
+        <div class="lb-fact">
+            <div class="lb-fact-copy">
+                <p class="lb-claim"><strong>Up to <span>3</span></strong> patients can be helped by one whole blood donation, once it is separated into red cells, plasma and platelets.</p>
+                <a class="btn btn-outline-secondary lb-link" href="@Url.Action("Help", "Home")#myths">@Html.Icon("book-open") Myth or fact?</a>
+            </div>
+            <div class="lb-components" aria-hidden="true">
+                <div class="lb-source"><svg viewBox="0 0 48 58" fill="none"><path d="M24 4C19 15 7 27 7 36a17 17 0 0 0 34 0C41 27 29 15 24 4Z"/><path d="M15 35c0 6 3 9 8 9"/></svg></div>
+                <svg class="lb-branches" viewBox="0 0 300 30" preserveAspectRatio="none" fill="none"><path d="M150 0V12M48 30V12H252V30M150 12V30"/></svg>
+                <div class="lb-component lb-cells"><svg viewBox="0 0 64 48" fill="none"><ellipse cx="23" cy="21" rx="16" ry="11" transform="rotate(-18 23 21)"/><ellipse cx="23" cy="21" rx="7" ry="4" transform="rotate(-18 23 21)"/><path d="M38 24c7-5 17-2 19 4s-4 12-12 12c-6 0-11-3-12-7"/></svg><span>Red cells</span></div>
+                <div class="lb-component lb-plasma"><svg viewBox="0 0 64 48" fill="none"><path d="M32 5C28 12 19 22 19 30a13 13 0 0 0 26 0C45 22 36 12 32 5Z"/><path d="M25 29c0 4 2 7 6 7M12 10v8M8 14h8M50 31v8M46 35h8"/></svg><span>Plasma</span></div>
+                <div class="lb-component lb-platelets"><svg viewBox="0 0 64 48" fill="none"><path d="m17 8 4 4 6-1-1 6 3 5-6 2-3 5-4-5-6-1 2-6-1-5 6 1ZM43 24l4 3 5-1-1 5 3 4-5 2-2 5-4-4-5-1 1-5-2-4 6 1ZM44 7l1 7M41 10l7 1"/></svg><span>Platelets</span></div>
+            </div>
+        </div>
+    </div>
+</section>

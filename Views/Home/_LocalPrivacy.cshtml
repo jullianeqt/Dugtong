@@ -1,0 +1,48 @@
+<section class="landing-section lp-section" aria-labelledby="local-title">
+    <div class="lp-copy">
+        <p class="eyebrow lp-eyebrow" lang="fil">Para lang sa malapit</p>
+        <h2 id="local-title" class="display-title lp-title">Your request stays local and private.</h2>
+        <ul class="lp-list">
+            <li><span class="lp-icon">@Html.Icon("map-pin")</span><span>Requests and donors are limited to Metro Manila, and matches are sorted closest first.</span></li>
+            <li><span class="lp-icon">@Html.Icon("shield-check")</span><span>Only verified accounts can post, accept, or appear in matches.</span></li>
+            <li><span class="lp-icon">@Html.Icon("lock")</span><span>A donor's phone number and exact location unlock only after they accept, and only for that requester.</span></li>
+            <li><span class="lp-icon">@Html.Icon("locate")</span><span>Location is shared only when you press the button. We never track you in the background.</span></li>
+        </ul>
+        <a class="lp-link" asp-controller="Home" asp-action="Privacy">Read our privacy notice <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="lp-card-stage">
+        <div class="lp-donor-card">
+            <div class="lp-card-header">
+                <div class="lp-card-heading">
+                    <p class="lp-card-kicker">DUG+ONG / DONOR CARD</p>
+                    <h3 class="lp-card-title">What a requester sees about a donor</h3>
+                </div>
+                <div class="lp-type-stamp" aria-hidden="true">
+                    <svg class="lp-drop" viewBox="0 0 40 52" fill="currentColor"><path d="M20 2C16 10 3 24 3 34a17 17 0 0 0 34 0C37 24 24 10 20 2Z" /></svg>
+                    <span>?</span>
+                </div>
+            </div>
+            <div class="lp-card-body">
+                <table class="lp-matrix">
+                    <caption class="visually-hidden">Donor details shown to a requester before and after the donor accepts</caption>
+                    <thead>
+                        <tr><th scope="col">Detail</th><th scope="col">Before accepting</th><th scope="col">After accepting</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row">Blood type</th><td><span class="lp-shown">@Html.Icon("check", label: "Shown")</span></td><td><span class="lp-shown">@Html.Icon("check", label: "Shown")</span></td></tr>
+                        <tr><th scope="row">Distance</th><td>Rounded to 0.5 km</td><td><span class="lp-shown">@Html.Icon("check", label: "Shown")</span></td></tr>
+                        <tr><th scope="row">Name and phone</th><td><span class="lp-private">@Html.Icon("lock", label: "Hidden") Hidden</span></td><td><span class="lp-shown">@Html.Icon("check", label: "Shown")</span></td></tr>
+                        <tr><th scope="row">Exact location</th><td><span class="lp-private">@Html.Icon("lock", label: "Hidden") City only</span></td><td>On a map</td></tr>
+                    </tbody>
+                </table>
+                <div class="lp-consent" aria-hidden="true">
+                    <span>BEFORE</span><span class="lp-consent-track"><span></span></span><span>AFTER ACCEPTING</span>
+                </div>
+            </div>
+            <div class="lp-card-stub">
+                <span class="lp-stub-icon" aria-hidden="true">@Html.Icon("shield-check")</span>
+                <p class="lp-hint">After accepting, details are shown only to the requester of that one request.</p>
+            </div>
+        </div>
+    </div>
+</section>
