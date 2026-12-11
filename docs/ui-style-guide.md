@@ -93,7 +93,7 @@ Hand-drawn art, the mascot and photos carry over from the Figma Make prototype; 
 | What | How |
 |---|---|
 | Interactive landing scene | Flat navy `.landing-hero` with a Three.js ambulance scene. `wwwroot/js/ambulance-hero.js` lazy-loads `wwwroot/js/ambulance/viewer.js`, `model.js` and `scenery.js` from the same directory. The scene is hidden when JavaScript or WebGL is unavailable. |
-| Hand-drawn art | `<partial name="Art/_HospitalGate" />`, `_Bench`, `_HandsBag`, `_Jeepney`, `_BloodDriveCanopy`, `_BarangayHall` (inline SVG, filters from `Art/_ArtDefs` in the layout). Frame with `.art-card`; the landing steps use their own inline SVGs in `.hiw-art`. |
+| Hand-drawn art | `<partial name="Art/_HospitalGate" />`, `_Bench`, `_HandsBag`, `_Jeepney`, `_BloodDriveCanopy`, `_BarangayHall` (inline SVG, filters from `Art/_ArtDefs` in the layout). On the landing page, `.lc-hall` frames the barangay hall (cream paper in dark mode so the ink outlines stay readable); the landing steps use their own inline SVGs in `.hiw-art`. |
 | Drop-y mascot | `<partial name="_DropY" model='"happy"' />` (moods: `happy`, `calm`, `sad`, `wow`, `sleepy`). Decorative only. |
 | Photos | `<partial name="_Photo" model='new PhotoFigure(Photos.Nurse, "alt text", "optional caption")' />`. Every photo must be in [`Helpers/Photos.cs`](../Helpers/Photos.cs) with its author, licence and source, so it shows on **Photo credits** (`/Home/Credits`). Only add photos with a free licence (CC0, public domain, CC BY / BY-SA with credit). |
 
