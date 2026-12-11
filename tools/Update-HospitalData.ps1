@@ -121,7 +121,7 @@ if ($places.Count -eq 0) { throw "No places in the Overpass response from $Endpo
 
 $OutFile = [IO.Path]::GetFullPath($OutFile)
 # A mirror with a stale or incomplete database can answer without a remark. Refuse a sudden drop in size.
-if (-not $Force -and (Test-Path $OutFile)) {
+if (-not $Force -and (Test-Path -LiteralPath $OutFile)) {
     $existing = @(([IO.File]::ReadAllText($OutFile, [Text.Encoding]::UTF8) | ConvertFrom-Json).places).Count
     if ($places.Count * 2 -lt $existing) {
         throw "Only $($places.Count) places from $Endpoint, but $OutFile has $existing. Try another endpoint, or pass -Force if the drop is expected; the file was not changed."
@@ -129,7 +129,7 @@ if (-not $Force -and (Test-Path $OutFile)) {
 }
 $json = ConvertTo-Json -InputObject $payload -Compress -Depth 5
 $dir = Split-Path -Parent $OutFile
-if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
+if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
 [IO.File]::WriteAllText($OutFile, $json, (New-Object Text.UTF8Encoding($false)))
 
 "$($places.Count) places written to $OutFile ($($sorted.Count - $places.Count) duplicates merged)"
