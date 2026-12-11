@@ -111,7 +111,7 @@ fieldset.req-step { min-width: 0; }
 .req-choice-title { display: block; font-weight: 900; }
 .req-choice-help { display: block; font-size: .92rem; color: var(--ink-70); }
 .btn-check:checked + .req-choice { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.btn-check:checked + .req-choice .req-choice-help { color: rgba(255, 248, 240, .85); }
+.btn-check:checked + .req-choice .req-choice-help { color: color-mix(in srgb, var(--on-navy) 85%, transparent); }
 
 .req-units { display: flex; gap: .5rem; align-items: stretch; max-width: 14rem; }
 .req-units .form-control { font-size: 1.25rem; font-weight: 900; }
