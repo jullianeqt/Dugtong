@@ -139,6 +139,7 @@
     var summary = drop.querySelector("summary");
     var firstLink = drop.querySelector(".emergency-drop-panel a");
     var pointerDownInside = false;
+    var modifierKeys = ["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock", "NumLock", "ScrollLock", "Fn", "FnLock", "Hyper", "Super", "Symbol", "SymbolLock", "OS"];
     drop.addEventListener("toggle", function () {
         if (drop.open && drop.contains(document.activeElement)) {
             requestAnimationFrame(function () {
@@ -149,7 +150,7 @@
         }
     });
     document.addEventListener("keydown", function (event) {
-        if (event.key === "Shift" || event.key === "Control" || event.key === "Alt" || event.key === "Meta") return;
+        if (modifierKeys.indexOf(event.key) !== -1) return;
         var fromPointerDown = pointerDownInside;
         pointerDownInside = false;
         if (event.key === "Escape" && drop.open && (drop.contains(document.activeElement) || (fromPointerDown && document.activeElement === document.body)) && !event.defaultPrevented) {

@@ -1065,7 +1065,6 @@ a.stat-card:hover { background: var(--paper-2); }
 .theme-toggle .when-light { display: inline-flex; align-items: center; gap: .35rem; }
 
 /* Illustrations keep their printed-paper look on a dark page. */
-:root[data-theme="dark"] .lc-hall { background: #efe3d2; }
 :root[data-theme="dark"] .photo-frame img,
 :root[data-theme="dark"] .credit-thumb { filter: brightness(.9); }
 /* OpenStreetMap tiles (no-key fallback) dimmed to match; Google Maps keeps its own style. */
