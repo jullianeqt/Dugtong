@@ -5,16 +5,19 @@
     Map bootstrap, rendered once per page (D-25). Sets window.dugtongMaps, loads the Google Maps JavaScript API
     with Google's dynamic library import bootstrap when a key is configured, then loads js/map.js (DugMap).
     Any partial or view that shows a map includes this; repeat includes render nothing.
+    A view can set ViewData["ForceLeaflet"] = true to stay on Leaflet even when a key is configured
+    (the view then includes _LeafletAssets itself).
 *@
 @{
     const string itemKey = "Dugtong.GoogleMapsLoader.Rendered";
     var alreadyRendered = Context.Items.ContainsKey(itemKey);
     Context.Items[itemKey] = true;
     var maps = MapsOptionsAccessor.Value;
+    var useGoogle = maps.UseGoogle && ViewData["ForceLeaflet"] as bool? != true;
     var config = new
     {
-        provider = maps.Provider,
-        mapId = maps.UseGoogle ? maps.EffectiveMapId : null,
+        provider = useGoogle ? "google" : "leaflet",
+        mapId = useGoogle ? maps.EffectiveMapId : null,
         tileUrl = maps.EffectiveTileUrl,
         bounds = new
         {
@@ -41,7 +44,7 @@
             document.dispatchEvent(new CustomEvent('dugtong:maps-auth-failure'));
         };
     </script>
-    @if (maps.UseGoogle)
+    @if (useGoogle)
     {
         <script>
             (g=>{var h,a,k,p="The Google Maps JavaScript API",c="google",l="importLibrary",q="__ib__",m=document,b=window;b=b[c]||(b[c]={});var d=b.maps||(b.maps={}),r=new Set,e=new URLSearchParams,u=()=>h||(h=new Promise(async(f,n)=>{await (a=m.createElement("script"));e.set("libraries",[...r]+"");for(k in g)e.set(k.replace(/[A-Z]/g,t=>"_"+t[0].toLowerCase()),g[k]);e.set("callback",c+".maps."+q);a.src=`https://maps.${c}apis.com/maps/api/js?`+e;d[q]=f;a.onerror=()=>h=n(Error(p+" could not load."));a.nonce=m.querySelector("script[nonce]")?.nonce||"";m.head.append(a)}));d[l]?console.warn(p+" only loads once. Ignoring:",g):d[l]=(f,...n)=>r.add(f)&&u().then(()=>d[l](f,...n))})({
