@@ -92,7 +92,7 @@ Environment variables work too (`Seed__AdminPassword`, `Seed__DemoPassword`), wh
 | `Storage:UploadRoot` | `App_Data/uploads` | Where verification files are saved (outside `wwwroot`, git-ignored) |
 | `Storage:MaxFileBytes` | `5242880` | Max size per uploaded file (5 MB) |
 | `Maps:TileUrl` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Leaflet tile layer (used when there is no Google key) |
-| `Maps:GoogleApiKey` | empty | Google Maps browser key. **Set it with User Secrets** (`dotnet user-secrets set "Maps:GoogleApiKey" "..."`) or the `Maps__GoogleApiKey` environment variable, never in `appsettings.json`. Empty = Leaflet maps and no hospital search |
+| `Maps:GoogleApiKey` | empty | Google Maps browser key. **Set it with User Secrets** (`dotnet user-secrets set "Maps:GoogleApiKey" "..."`) or the `Maps__GoogleApiKey` environment variable, never in `appsettings.json`. Empty = Leaflet maps and no hospital search box on the request form |
 | `Maps:GoogleMapId` | empty (→ `DEMO_MAP_ID`) | Google map ID for advanced markers |
 
 The hospital search box on the request form **only works with a Google key**. See [google-maps-setup.md](google-maps-setup.md) for the APIs to enable and how to restrict the key. The hospital finder (`/Hospitals`) needs no key: it uses Leaflet and the bundled `wwwroot/data/hospitals-metro-manila.json` (D-26).
