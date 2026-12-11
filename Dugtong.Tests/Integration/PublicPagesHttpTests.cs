@@ -146,7 +146,8 @@ public sealed class PublicPagesHttpTests(DugtongWebFactory factory) : IClassFixt
     {
         var html = await factory.NewClient().GetStringAsync("/Home/Compatibility?type=BPositive");
 
-        Assert.Contains("Not compatible", html);
+        Assert.Contains("B+ cannot give to A+", System.Net.WebUtility.HtmlDecode(html));
+        Assert.Contains("<tr data-row=\"BPositive\" class=\"is-selected\">", html);
         Assert.Contains("data-type=\"BPositive\" aria-current=\"true\"", html);
     }
 }
