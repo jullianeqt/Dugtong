@@ -1,7 +1,7 @@
 /* A community keepsake and a connected, three-part donation note. */
 .lb-band { background: var(--paper-2); color: var(--ink); border-bottom: var(--border); }
 .lb-band > .banig { border-top: 0; }
-.lb-inner { padding-block: clamp(2.5rem, 5vw, 4.5rem); }
+.lb-inner { padding-block: clamp(3.5rem, 7vw, 6rem); }
 .lb-story { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-items: center; }
 .lb-copy, .lb-keepsake { min-width: 0; }
 .lb-eyebrow { margin: 0 0 .8rem; color: var(--crimson-ink); }

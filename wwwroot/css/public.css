@@ -5,6 +5,8 @@
    ===================================================================== */
 
 /* ----- Landing ----- */
+.landing-hero { display: flex; align-items: center; min-height: calc(100svh - 4.125rem); }
+.landing-hero > .hero-inner { width: 100%; }
 .landing-hero .hero-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -45,7 +47,9 @@
 }
 
 
-.landing-section { margin-bottom: 4rem; }
+.landing-section { margin-bottom: clamp(4rem, 8vw, 7rem); }
+.landing-pad { padding-block: clamp(3.5rem, 7vw, 6rem); }
+.landing-pad-sm { padding-block: clamp(3rem, 5vw, 4.5rem); }
 .display-title { font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.15rem); line-height: 1.15; }
 
 .cta-band { background: var(--crimson); color: #fff; border-top: 1.5px solid var(--ink); }

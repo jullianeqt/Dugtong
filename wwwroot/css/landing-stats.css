@@ -1,5 +1,5 @@
 /* A community tally, framed like a little handwritten keepsake. */
-.ls-band { position: relative; z-index: 1; margin-top: -1.25rem; padding-bottom: .5rem; }
+.ls-band { position: relative; z-index: 1; padding-top: clamp(3rem, 6vw, 5rem); padding-bottom: .5rem; }
 .ls-ticket { padding: 1.5rem; border: var(--border); border-radius: 1.25rem; background: var(--card); color: var(--ink); box-shadow: var(--shadow-ink); }
 .ls-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .ls-hand { margin: 0; font-family: var(--font-hand); font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
