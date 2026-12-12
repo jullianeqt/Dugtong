@@ -9,6 +9,15 @@ public interface IBloodBankService
     /// <summary>Public Metro Manila banks, sorted by City, then Name. A blank city lists every public bank.</summary>
     Task<IReadOnlyList<BloodBank>> ListAsync(string? city);
 
+    /// <summary>Public Metro Manila blood banks matching a typed name or address, capped for autocomplete.</summary>
+    Task<IReadOnlyList<BloodBank>> SearchAsync(string? query);
+
+    /// <summary>Finds a bank only if it is currently eligible for public selection.</summary>
+    Task<BloodBank?> FindPublicAsync(int id);
+
+    /// <summary>Finds an eligible bank by its exact displayed name and city.</summary>
+    Task<BloodBank?> FindPublicAsync(string name, string city);
+
     /// <summary>Distinct cities that have a public Metro Manila blood bank, sorted.</summary>
     Task<IReadOnlyList<string>> CitiesAsync();
 

@@ -24,6 +24,11 @@ public class BloodRequest
     [MaxLength(150)]
     public string Hospital { get; set; } = "";
 
+    /// <summary>The selected directory bank, when the request was created from a bank listing.</summary>
+    public int? BloodBankId { get; set; }
+
+    public BloodBank? BloodBank { get; set; }
+
     public MetroManilaCity City { get; set; }
 
     public decimal Latitude { get; set; }

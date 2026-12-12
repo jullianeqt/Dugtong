@@ -42,7 +42,7 @@ document.getElementById('shareLocationBtn')?.addEventListener('click', () => {
 
 - Provider (D-25): **Google Maps** (advanced markers) when `Maps:GoogleApiKey` is set, otherwise **Leaflet** (CDN) with **OpenStreetMap** tiles. `DugMap` in `map.js` hides the difference. See [google-maps-setup.md](google-maps-setup.md).
 - Request and donor location maps use the configured Metro Manila rectangle (§3). Leaflet masks the map outside that box; Google Maps uses a strict viewport restriction.
-- Create Request form: click the map to place a pin (drag to adjust). This fills the hidden `Latitude`/`Longitude` fields. With a Google key, a "Find the hospital on Google Maps" search above the map fills the hospital name, pin, and city (nearest centroid inside Metro Manila).
+- Create Request form: type a blood bank name and select a result from the admin-managed Metro Manila directory. The server uses that record's name, city, and saved coordinates. The map centers on the selected bank; if it has no saved pin, the city center is shown as approximate. Requesters cannot type an unlisted hospital or move the request pin (D-33).
 - Request details (after accept): show the hospital pin and the accepted donor's pin.
 - Respect the OSM tile usage policy when on Leaflet: show the attribution and keep traffic light (fine for a class project).
 

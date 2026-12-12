@@ -69,10 +69,13 @@ namespace Dugtong.Data
                 e.Property(x => x.Longitude).HasPrecision(8, 5);
                 e.HasOne(x => x.RemovedBy).WithMany()
                  .HasForeignKey(x => x.RemovedById).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.BloodBank).WithMany(x => x.BloodRequests)
+                 .HasForeignKey(x => x.BloodBankId).OnDelete(DeleteBehavior.SetNull);
+                e.HasIndex(x => x.BloodBankId);
                 e.Property(x => x.RemovalReason).HasMaxLength(500);
                 e.Property(x => x.PatientInitials).HasMaxLength(10).IsRequired();
                 e.Property(x => x.Hospital).HasMaxLength(150).IsRequired();
-                e.ToTable(t => t.HasCheckConstraint("CK_BloodRequest_Units", "[UnitsNeeded] BETWEEN 1 AND 10"));
+                e.ToTable(t => t.HasCheckConstraint("CK_BloodRequest_Units", "\"UnitsNeeded\" BETWEEN 1 AND 10"));
             });
 
             b.Entity<DonationResponse>(e =>

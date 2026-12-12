@@ -57,6 +57,13 @@
         }
 
         function stepIsValid(i) {
+            if (i === 1 && form.elements.BloodBankId && !form.elements.BloodBankId.value) {
+                var bankMessage = form.querySelector('[data-valmsg-for="BloodBankId"]');
+                if (bankMessage) bankMessage.textContent = "Choose a blood bank from the available options.";
+                var hospitalField = form.elements.Hospital;
+                if (hospitalField) hospitalField.focus();
+                return false;
+            }
             if (!$ || !$.fn.valid || !$(form).data("validator")) {
                 return true;
             }
@@ -158,7 +165,10 @@
     }
 
     function fillReview(form) {
-        var city = textOf(form, "City");
+        var citySelect = document.getElementById("City");
+        var city = citySelect && citySelect.selectedIndex > 0
+            ? citySelect.options[citySelect.selectedIndex].text.trim()
+            : "";
         var hospital = textOf(form, "Hospital");
         var lat = form.elements.Latitude && form.elements.Latitude.value;
         var units = textOf(form, "UnitsNeeded");

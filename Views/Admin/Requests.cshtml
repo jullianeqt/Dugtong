@@ -35,11 +35,15 @@
 }
 else
 {
+    @if (Model.Items.Any(x => x.BloodBankId is null))
+    {
+        <div class="alert alert-warning" role="status">Some older requests are not linked to the blood bank directory yet. Review those records before deployment.</div>
+    }
     <div class="table-responsive">
         <table class="table table-hover align-middle table-cards">
             <caption class="visually-hidden">Blood requests</caption>
             <thead>
-                <tr><th>Requester</th><th>Blood type</th><th>Hospital</th><th>City</th><th>Urgency</th><th>Deadline</th><th>Status</th><th>Units</th><th><span class="visually-hidden">Actions</span></th></tr>
+                <tr><th>Requester</th><th>Blood type</th><th>Blood bank</th><th>City</th><th>Urgency</th><th>Deadline</th><th>Status</th><th>Units</th><th><span class="visually-hidden">Actions</span></th></tr>
             </thead>
             <tbody>
                 @foreach (var x in Model.Items)
@@ -47,8 +51,22 @@ else
                     <tr>
                         <td data-label="Requester">@x.RequesterName</td>
                         <td data-label="Blood type"><partial name="_BloodTypeBadge" model="x.BloodType.GetDisplayName()" /></td>
-                        <td data-label="Hospital">@x.Hospital</td>
-                        <td data-label="City">@x.City.GetDisplayName()</td>
+                        <td data-label="Blood bank">
+                            @if (x.BloodBankName is { } bankName)
+                            {
+                                <div class="fw-bold">@bankName</div>
+                                @if (!string.IsNullOrWhiteSpace(x.BloodBankAddress))
+                                {
+                                    <small class="text-muted">@x.BloodBankAddress</small>
+                                }
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-warning">Unlinked</span>
+                                <div class="small text-muted">Legacy value: @x.Hospital</div>
+                            }
+                        </td>
+                        <td data-label="City">@(x.BloodBankCity ?? x.City.GetDisplayName())</td>
                         <td data-label="Urgency"><partial name="_UrgencyBadge" model="x.Urgency" /></td>
                         <td data-label="Deadline" class="cell-date">@x.Deadline.PhDateTime()</td>
                         <td data-label="Status"><partial name="_StatusBadge" model="x.Status" /></td>

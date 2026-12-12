@@ -105,7 +105,7 @@ Priority: **P0** = must have for MVP · **P1** = should have · **P2** = nice to
 | ID | Requirement | Priority |
 |---|---|---|
 | REQ-1 | Only **verified** users can create a request (server-side). **No limit** on how many or how often. | P0 |
-| REQ-2 | Fields: patient initials, blood type needed, hospital name, city (Metro Manila), **hospital location (lat/lng)**, units (1–10), urgency, deadline. | P0 |
+| REQ-2 | Fields: patient initials, blood type needed, **selected blood bank from the Metro Manila directory**, its city and saved location (lat/lng; approximate city center only when no pin is stored), units (1–10), urgency, deadline. | P0 |
 | REQ-3 | Hospital location: set by **map pin** (P1) or **"Use my current location"** (P0). If neither is set, the city centroid is used and marked approximate. | P0 |
 | REQ-4 | Patient **initials only**. | P0 |
 | REQ-5 | Deadline must be in the future when created. | P0 |

@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Dugtong.Constants;
+using Dugtong.Helpers;
+using Dugtong.Models.Enums;
 using Dugtong.Services;
 using Dugtong.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -34,8 +36,11 @@ public class BloodRequestController(IBloodRequestService requests, IRequestDetai
 
     [Authorize(Policy = Policies.VerifiedAccount)]
     [HttpPost]
-    public async Task<IActionResult> Create(BloodRequestViewModel vm)
+    public async Task<IActionResult> Create(BloodRequestViewModel vm, [FromServices] IBloodBankService bloodBanks)
     {
+        if (!await SelectAvailableBloodBankAsync(vm, bloodBanks))
+            return View(vm);
+
         if (!ModelState.IsValid)
             return View(vm);
 
@@ -56,17 +61,31 @@ public class BloodRequestController(IBloodRequestService requests, IRequestDetai
     // Ownership is enforced in the service query; someone else's request is a 404.
     [Authorize(Policy = Policies.VerifiedAccount)]
     [HttpGet]
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit(int id, [FromServices] IBloodBankService bloodBanks)
     {
         var vm = await requests.GetForEditAsync(UserId, id);
-        return vm is null ? NotFound() : View(vm);
+        if (vm is null)
+            return NotFound();
+
+        if (vm.City is { } city && await bloodBanks.FindPublicAsync(vm.Hospital, city.GetDisplayName()) is { } bank)
+        {
+            vm.BloodBankId = bank.BloodBankId;
+            vm.Hospital = bank.Name;
+            vm.Latitude = bank.Latitude;
+            vm.Longitude = bank.Longitude;
+        }
+
+        return View(vm);
     }
 
     [Authorize(Policy = Policies.VerifiedAccount)]
     [HttpPost]
-    public async Task<IActionResult> Edit(int id, BloodRequestViewModel vm)
+    public async Task<IActionResult> Edit(int id, BloodRequestViewModel vm, [FromServices] IBloodBankService bloodBanks)
     {
         vm.BloodRequestId = id;
+        if (!await SelectAvailableBloodBankAsync(vm, bloodBanks))
+            return View(vm);
+
         if (!ModelState.IsValid)
             return View(vm);
 
@@ -87,6 +106,44 @@ public class BloodRequestController(IBloodRequestService requests, IRequestDetai
                 AddErrors(result);
                 return View(vm);
         }
+    }
+
+    [Authorize(Policy = Policies.VerifiedAccount)]
+    [HttpGet]
+    public async Task<IActionResult> SearchBloodBanks(string? q, [FromServices] IBloodBankService bloodBanks)
+    {
+        var matches = await bloodBanks.SearchAsync(q);
+        return Json(matches.Select(bank => new
+        {
+            id = bank.BloodBankId,
+            name = bank.Name,
+            address = bank.AddressLine,
+            city = bank.City,
+            cityValue = (int)Enum.GetValues<MetroManilaCity>().Single(c => c.GetDisplayName() == bank.City),
+            latitude = bank.Latitude,
+            longitude = bank.Longitude,
+        }));
+    }
+
+    private async Task<bool> SelectAvailableBloodBankAsync(BloodRequestViewModel vm, IBloodBankService bloodBanks)
+    {
+        var bank = vm.BloodBankId is { } id ? await bloodBanks.FindPublicAsync(id) : null;
+        if (bank is null)
+        {
+            ModelState.AddModelError(nameof(vm.BloodBankId), "Choose a blood bank from the available options.");
+            return false;
+        }
+
+        var city = Enum.GetValues<MetroManilaCity>().Single(c => c.GetDisplayName() == bank.City);
+        vm.Hospital = bank.Name;
+        vm.City = city;
+        vm.Latitude = bank.Latitude;
+        vm.Longitude = bank.Longitude;
+        ModelState.Remove(nameof(vm.Hospital));
+        ModelState.Remove(nameof(vm.City));
+        ModelState.Remove(nameof(vm.Latitude));
+        ModelState.Remove(nameof(vm.Longitude));
+        return true;
     }
 
     [Authorize(Policy = Policies.VerifiedAccount)]

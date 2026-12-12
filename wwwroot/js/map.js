@@ -329,6 +329,9 @@
         let map = null;      // adapter, null until loaded (or if the map failed)
         let marker = null;
         let pending = hasPin ? { lat: lat, lng: lng } : null;   // pin to draw once the map is ready
+        let pendingCenter = null;
+        let viewPinEnabled = hasPin;
+        let viewBankCleared = false;
 
         function setStatus(text) { if (status) status.textContent = text; }
 
@@ -348,6 +351,30 @@
         }
 
         function place(newLat, newLng) { drawPin(newLat, newLng); write(newLat, newLng); }
+
+        function centerOnBloodBank(detail) {
+            if (!detail || typeof detail.lat !== 'number' || typeof detail.lng !== 'number') return;
+            viewBankCleared = false;
+            if (!map) { pendingCenter = detail; return; }
+            if (marker) marker.remove();
+            const label = document.createElement('span');
+            label.textContent = detail.title || 'Selected blood bank';
+            marker = map.addMarker({
+                lat: detail.lat, lng: detail.lng, kind: 'hospital', title: label.textContent, draggable: false,
+                onClick: function () { map.openInfo(marker, label); }
+            });
+            map.setView(detail.lat, detail.lng, detail.zoom || 15);
+            pendingCenter = null;
+        }
+
+        el.addEventListener('dug:center-on-bank', function (e) { centerOnBloodBank(e.detail); });
+        el.addEventListener('dug:clear-bank', function () {
+            pendingCenter = null;
+            viewPinEnabled = false;
+            viewBankCleared = true;
+            if (marker) { marker.remove(); marker = null; }
+            if (map) map.setView(MANILA.lat, MANILA.lng, 11);
+        });
 
         function clearPin() {
             if (marker) { marker.remove(); marker = null; }
@@ -369,7 +396,11 @@
         })
             .then(function (adapter) {
                 map = adapter;
-                if (!picker) { drawViewMarkers(); return map; }
+                if (!picker) {
+                    drawViewMarkers();
+                    if (viewBankCleared) map.setView(MANILA.lat, MANILA.lng, 11);
+                    return map;
+                }
                 if (pending) {
                     drawPin(pending.lat, pending.lng);
                     if (warning) warning.hidden = inside(pending.lat, pending.lng);
@@ -391,10 +422,10 @@
 
         function drawViewMarkers() {
             const points = [];
-            if (hasPin) {
+            if (hasPin && viewPinEnabled) {
                 const label = document.createElement('span');
                 label.textContent = 'Hospital';
-                const h = map.addMarker({ lat: lat, lng: lng, kind: 'hospital', title: 'Hospital', onClick: function () { map.openInfo(h, label); } });
+                marker = map.addMarker({ lat: lat, lng: lng, kind: 'hospital', title: 'Hospital', draggable: false, onClick: function () { map.openInfo(marker, label); } });
                 points.push({ lat: lat, lng: lng });
             }
             // Extra pins (accepted donors, hospitals on the donor list, blood banks, blood drives). The server only
@@ -418,6 +449,7 @@
             });
             if (points.length > 1) map.fitTo(points, 15);
             else if (points.length === 1 && !hasPin) map.setView(points[0].lat, points[0].lng, 15);
+            if (pendingCenter) centerOnBloodBank(pendingCenter);
         }
 
 

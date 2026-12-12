@@ -48,7 +48,7 @@ flowchart TD
 5. After completion: added to history and the next eligible date is shown.
 
 ### 2.4 Requester mode
-1. **Post request:** initials, blood type, hospital, city, **drop a pin on the hospital** (or "use my current location"), units, urgency, deadline.
+1. **Post request:** initials and blood type, then type and select an available blood bank. Its city and location are filled from the directory and shown on the map. Enter units, urgency and deadline.
 2. **Details:** "1 of 2 units completed". Compatible donors nearest first (blood type, city, ≈ distance, no contact). Accepted donors with **mobile number + map pin**.
 3. **Mark completed** per donor. **Mark fulfilled** when done (manual).
 

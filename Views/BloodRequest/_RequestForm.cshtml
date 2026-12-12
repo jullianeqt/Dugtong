@@ -1,6 +1,6 @@
 @* Create/Edit request form body. ONE normal form post: without JavaScript every section is visible.
    request-form.js turns the sections into steps (Patient, Hospital, Units, Review) and fills the review.
-   Field names and ids (Hospital, City, Latitude, Longitude, ...) are used by map.js and the hospital search. *@
+   Field names and ids (Hospital, City, Latitude, Longitude, ...) are used by the blood-bank picker and map.js. *@
 @model Dugtong.ViewModels.BloodRequestViewModel
 @inject Dugtong.Services.IBloodCompatibilityService Compatibility
 @{
@@ -74,14 +74,22 @@
                 <div class="row g-3 mb-3">
                     <div class="col-md-8">
                         <label asp-for="Hospital" class="form-label"></label>
-                        <input asp-for="Hospital" class="form-control" autocomplete="off" placeholder="e.g. Sample General Hospital" />
+                        <input asp-for="Hospital" class="form-control" autocomplete="off" placeholder="Type a blood bank name" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="blood-bank-results" />
+                        <input asp-for="BloodBankId" type="hidden" />
+                        <span asp-validation-for="BloodBankId" class="text-danger"></span>
                         <span asp-validation-for="Hospital" class="text-danger"></span>
+                        <partial name="_HospitalSearch" model="Model" />
                     </div>
                     <div class="col-md-4">
                         <label asp-for="City" class="form-label"></label>
-                        <select asp-for="City" class="form-select" asp-items="Html.GetEnumSelectList<MetroManilaCity>()">
-                            <option value="">Select city</option>
+                        <select id="City" class="form-select city-display" disabled aria-describedby="blood-bank-status">
+                            <option value="">City</option>
+                            @foreach (var city in Enum.GetValues<MetroManilaCity>())
+                            {
+                                <option value="@((int)city)" selected="@(Model.City == city)">@city.GetDisplayName()</option>
+                            }
                         </select>
+                        <input asp-for="City" type="hidden" id="CityValue" />
                         <span asp-validation-for="City" class="text-danger"></span>
                     </div>
                 </div>
@@ -89,14 +97,10 @@
                 <p class="form-label mb-1">Hospital location</p>
                 <input type="hidden" asp-for="Latitude" />
                 <input type="hidden" asp-for="Longitude" />
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                    <button type="button" class="btn btn-outline-secondary btn-sm" id="use-my-location">@Html.Icon("locate") Use my current location</button>
-                    <button type="button" class="btn btn-link btn-sm" id="clear-location">@Html.Icon("x") Clear pin</button>
-                    <span id="location-status" class="small text-muted" role="status"></span>
-                </div>
-                <partial name="_HospitalSearch" />
+                <p id="location-status" class="small text-muted" role="status">Choose a blood bank to view its location.</p>
+                @{ ViewData["MapMode"] = "preview"; }
                 <partial name="_Map" model="@((Model.Latitude, Model.Longitude))" />
-                <div class="form-hint">Click the map to drop a pin on the hospital (drag to adjust). Without a pin we use the city center, and distances are shown as approximate.</div>
+                <div class="form-hint">The map and request location are set from the selected blood bank’s directory entry.</div>
                 <span asp-validation-for="Latitude" class="text-danger"></span>
             </div>
         </fieldset>
