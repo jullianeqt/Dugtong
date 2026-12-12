@@ -71,6 +71,13 @@ public static class SeedData
     /// </summary>
     public static async Task EnsureDemoDataAsync(IServiceProvider sp, string? password, ILogger logger)
     {
+        var db = sp.GetRequiredService<ApplicationDbContext>();
+        var time = sp.GetRequiredService<TimeProvider>();
+        var utcNow = time.GetUtcNow().UtcDateTime;
+
+        // Reconcile the supplied local-development directory before adding any fictional demo content.
+        await DemoBloodBankPins.ReconcileAsync(db);
+
         if (string.IsNullOrWhiteSpace(password))
         {
             logger.LogWarning(
@@ -80,14 +87,11 @@ public static class SeedData
             return;
         }
 
-        var db = sp.GetRequiredService<ApplicationDbContext>();
         var userManager = sp.GetRequiredService<UserManager<ApplicationUser>>();
         var files = sp.GetRequiredService<IFileStorageService>();
-        var time = sp.GetRequiredService<TimeProvider>();
         var env = sp.GetRequiredService<IHostEnvironment>();
         var storage = sp.GetRequiredService<IOptions<StorageOptions>>().Value;
 
-        var utcNow = time.GetUtcNow().UtcDateTime;
         var now = utcNow;                                   // deadlines and request times are UTC like every timestamp
         var admin = await userManager.FindByEmailAsync(DevAdminEmail);
 
