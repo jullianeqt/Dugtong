@@ -34,15 +34,23 @@ else
                 <article class="dir-card dir-story">
                     @if (photo is not null)
                     {
-                        <partial name="_Photo" model='new PhotoFigure(photo, photo.Title, null, "16x9")' />
+                        <div class="dir-story-media">
+                            <partial name="_Photo" model='new PhotoFigure(photo, photo.Title, null, "16x9")' />
+                        </div>
                     }
-                    <h2 class="dir-card-title">@s.Title</h2>
-                    @if (s.PublishedAt is DateTime published)
+                    else
                     {
-                        var day = ManilaTime.DateOf(published);
-                        <p class="dir-story-date"><time datetime="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@day.LongDate()</time></p>
+                        <div class="dir-story-media is-quote" aria-hidden="true"><span>&ldquo;</span></div>
                     }
-                    <p class="dir-body">@s.Body</p>
+                    <div class="dir-story-body">
+                        <h2 class="dir-card-title">@s.Title</h2>
+                        <p class="dir-body">@s.Body</p>
+                        @if (s.PublishedAt is DateTime published)
+                        {
+                            var day = ManilaTime.DateOf(published);
+                            <p class="dir-story-meta">@Html.Icon("calendar")<time datetime="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@day.LongDate()</time></p>
+                        }
+                    </div>
                 </article>
             </li>
         }
