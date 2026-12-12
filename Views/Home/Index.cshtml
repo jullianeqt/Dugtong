@@ -50,14 +50,6 @@
             </div>
         </div>
     </section>
-
-    <section class="landing-section landing-faq" aria-labelledby="faq-title">
-        <div class="section-title mt-0">
-            <h2 id="faq-title">Questions</h2>
-            <a class="btn btn-link" asp-controller="Home" asp-action="Help">Help Center</a>
-        </div>
-        <partial name="_Faq" model="@("landing-faq")" />
-    </section>
 </div>
 
 <partial name="_Bayanihan" />
@@ -76,6 +68,16 @@
         </div>
     </div>
 </section>
+
+<div class="container py-5">
+    <section class="landing-section landing-faq mb-0" aria-labelledby="faq-title">
+        <div class="section-title mt-0">
+            <h2 id="faq-title">FAQ</h2>
+            <a class="btn btn-link" asp-controller="Home" asp-action="Help">Help Center</a>
+        </div>
+        <partial name="_Faq" model="@("landing-faq")" view-data='new ViewDataDictionary(ViewData) { ["FaqFeaturedOnly"] = true }' />
+    </section>
+</div>
 
 @section Scripts {
     <script src="~/js/public.js" asp-append-version="true"></script>
