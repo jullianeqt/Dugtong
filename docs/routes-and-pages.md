@@ -194,7 +194,7 @@ Views/
 │   ├── _ModeSwitch.cshtml
 │   ├── _VerificationBanner.cshtml
 │   ├── _DisclaimerFooter.cshtml
-│   ├── _SiteNav.cshtml, _BottomNav.cshtml, _SiteFooter.cshtml, _AlertsBell.cshtml, _Alerts.cshtml, _HospitalSearch.cshtml, _GoogleMapsLoader.cshtml
+│   ├── _SiteNav.cshtml, _BottomNav.cshtml, _SiteFooter.cshtml, _AlertsBell.cshtml, _Alerts.cshtml, _HospitalSearch.cshtml, _GoogleMapsLoader.cshtml, _LeafletAssets.cshtml
 │   ├── _BloodTypeBadge.cshtml, _UrgencyBadge.cshtml, _DistanceBadge.cshtml, _StatusBadge.cshtml
 │   ├── _MatchCard.cshtml
 │   └── _Map.cshtml               (Leaflet container + data attributes)
@@ -204,9 +204,13 @@ Views/
 ├── BloodRequest/  Dashboard, Create, Edit, Details, _RequestForm
 ├── DonationResponse/ _RespondButtons
 ├── DonationHistory/ Mine, Received
-└── Admin/         Index, Verifications, Review, Users, Requests
+├── BloodBanks/    Index
+├── BloodDrives/   Index, Details
+├── Stories/       Index
+├── Admin/         Index, Verifications, Review, Users, Requests
+└── AdminContent/  list and form views for blood banks, blood drives and stories
 Areas/Identity/Pages/Account/Register.cshtml(.cs)   (scaffolded + extended)
-wwwroot/js/location.js, wwwroot/js/map.js
+wwwroot/js/location.js, wwwroot/js/map.js, wwwroot/js/directory-map.js, wwwroot/css/directory.css
 ```
 
 ---
@@ -219,8 +223,6 @@ wwwroot/js/location.js, wwwroot/js/map.js
 | GET | `/Home/Safety`, `/Home/Terms` | Anon | Legal pages, sharing tabs with `/Home/Privacy` |
 | GET | `/Home/Eligibility` | Anon | "Can I donate?" guide, answered in the browser, nothing stored |
 | GET | `/Home/Index?type=`, `/Home/Compatibility?type=` | Anon | Compatibility explorer works without JS via `?type=` |
-| GET | `/Hospitals` | Anon | Metro Manila hospital and blood bank finder: Leaflet + bundled OpenStreetMap data (`/data/hospitals-metro-manila.json`), no Google, no key needed |
-| GET | `/BloodRequest/Create?hospital=&lat=&lng=&city=` | Verified | Prefill from the hospital finder; invalid or out-of-bounds values are ignored |
 | GET | `/BloodRequest/Dashboard?tab=` | User | Tabs: all, active, fulfilled, closed |
 | GET | `/Alerts?filter=` | User | Activity feed derived on read (no table): account, donor, requester |
 | GET | `/Admin/Donations?from=&to=` | Admin | Completed donations by Manila date range |
@@ -230,3 +232,40 @@ wwwroot/js/location.js, wwwroot/js/map.js
 | GET | `/Identity/Account/ForgotPassword` | Anon | Explains that reset by e-mail is off (no e-mail sender is configured) |
 
 No schema changes or migrations were needed. UI conventions: [ui-style-guide.md](ui-style-guide.md). Maps setup: [google-maps-setup.md](google-maps-setup.md).
+
+---
+
+## 10. Directories (Revision 3, 2026-12-12)
+
+Blood banks and blood drives cover the whole Philippines; accounts and requests stay Metro Manila. Decisions: D-27 to D-31 in [decisions.md](decisions.md). The Hospitals finder (`/Hospitals`) and the request-form prefill (`/BloodRequest/Create?hospital=&lat=&lng=&city=`) are removed (D-31).
+
+### Public — `BloodBanksController`, `BloodDrivesController`, `StoriesController` [Anon]
+
+| Method | Route | Purpose | ViewModel |
+|---|---|---|---|
+| GET | `/BloodBanks?city=` | Blood bank finder: list and Leaflet map, optional city filter | `BloodBankFinderViewModel` |
+| GET | `/BloodDrives` | Upcoming blood drives (not yet ended), soonest first, with a map | `BloodDriveListViewModel` |
+| GET | `/BloodDrives/{id}` | Drive details; an ended drive is marked as ended | `BloodDriveDetailsViewModel` |
+| GET | `/BloodDrives/{id}/calendar.ics` | Downloads the drive as an `.ics` file (`text/calendar`, `blood-drive-{id}.ics`). Nothing is stored | — |
+| GET | `/Stories` | Published stories, newest first | `StoryListViewModel` |
+
+### Admin content — `AdminContentController` [Admin]
+
+One **Content** item in the admin nav opens `/Admin/BloodBanks`. POSTs redirect to the list with a success or error message; invalid input re-renders the form with its errors.
+
+| Method | Route | Purpose | ViewModel |
+|---|---|---|---|
+| GET | `/Admin/BloodBanks` | Blood bank list | — |
+| GET/POST | `/Admin/BloodBanks/New` | Add a blood bank (pin inside the Philippines) | `BloodBankFormViewModel` |
+| GET/POST | `/Admin/BloodBanks/{id}/Edit` | Edit a blood bank | `BloodBankFormViewModel` |
+| POST | `/Admin/BloodBanks/{id}/Delete` | Delete a blood bank | — |
+| GET | `/Admin/BloodDrives` | All drives, latest start first | — |
+| GET/POST | `/Admin/BloodDrives/New` | Add a drive. Times are Manila time; the end must be after the start and in the future | `BloodDriveFormViewModel` |
+| GET/POST | `/Admin/BloodDrives/{id}/Edit` | Edit a drive (end after start) | `BloodDriveFormViewModel` |
+| POST | `/Admin/BloodDrives/{id}/Delete` | Delete a drive | — |
+| GET | `/Admin/Stories` | All stories, published or not | — |
+| GET/POST | `/Admin/Stories/New` | Add a story: title, text, optional credited photo, published flag | `StoryFormViewModel` |
+| GET/POST | `/Admin/Stories/{id}/Edit` | Edit a story. Publishing sets the publish date; unpublishing clears it | `StoryFormViewModel` |
+| POST | `/Admin/Stories/{id}/Delete` | Delete a story | — |
+
+Migration: `AddDirectories` (see [database-design.md](database-design.md)).

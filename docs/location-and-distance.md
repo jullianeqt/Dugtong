@@ -45,13 +45,10 @@ document.getElementById('shareLocationBtn')?.addEventListener('click', () => {
 - Request details (after accept): show the hospital pin and the accepted donor's pin.
 - Respect the OSM tile usage policy when on Leaflet: show the attribution and keep traffic light (fine for a class project).
 
-### Hospital finder (`/Hospitals`, Leaflet only)
+### Directory maps (`/BloodBanks`, `/BloodDrives`, Leaflet only)
 
-- Public page (D-26). Always Leaflet + OpenStreetMap, even with a Google key. The map can't pan outside the Metro Manila box, and zooming out stops where the whole box fits, so tiles load only for Metro Manila and a margin around it.
-- Places come from `wwwroot/data/hospitals-metro-manila.json`, a bundled OpenStreetMap extract of hospitals and blood banks inside the Metro Manila box (about 300 places, 26 KB). Refresh it with `tools/Update-HospitalData.ps1`. Search and filters run in the browser. Nothing is stored on the server.
-- With an empty search, the list shows the places in the current map view, nearest to the map centre first (up to 50). "Search this area" refreshes it after the user moves the map. A name or city search covers all of Metro Manila.
-- "Near me" uses Geolocation on button press only (inside Metro Manila). Distances are then straight-line (Haversine) estimates from the user, computed in the browser. Directions open Google Maps in a new tab.
-- "Request blood" (signed-in members) prefills the request form with the place's name, pin and nearest city.
+- Public pages (D-30). Always Leaflet + OpenStreetMap, even with a Google key. The map stays inside the Philippine bounds (§3).
+- Pins come from the admin-managed `BloodBanks` and `BloodDrives` tables (D-27). Nothing about the visitor is stored.
 
 ---
 
@@ -134,6 +131,10 @@ Caloocan is split into two parts (South and North). For North Caloocan users, th
 Approximate Metro Manila bounds: **lat 14.34 – 14.79, lng 120.90 – 121.14**. A coordinate outside this box is rejected with *"DUG+ONG currently covers Metro Manila only."*
 
 The box is a rough rectangle, so it also includes slivers of Cavite, Rizal, and Bulacan near the borders. That's acceptable for MVP. The registered **city** dropdown is the real Metro Manila restriction.
+
+### Philippine bounds (directories)
+
+Blood bank and blood drive coordinates may be anywhere in the Philippines (`Data/PhilippinesBounds.cs`): **lat 4.5 – 21.2, lng 116.0 – 127.0**. The server rejects a pin outside this box. The Metro Manila box above still applies to user addresses and request locations (rule 3).
 
 ---
 
