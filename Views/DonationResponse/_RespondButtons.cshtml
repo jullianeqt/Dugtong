@@ -1,35 +1,48 @@
 @using Dugtong.Models.Enums
 @model Dugtong.ViewModels.MatchResultViewModel
+@*
+    Accept / Decline / Cancel for one request, seen by a donor. Used inside _MatchCard and on BloodRequest/Details,
+    so it only relies on Bootstrap utilities and site.css (not donor.css). Every action posts back to this page.
+*@
 @{
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var noteId = $"respond-note-{Model.BloodRequestId}";
 }
-@if (Model.MyResponse == ResponseStatus.Accepted)
-{
-    <span class="badge bg-success me-1">Accepted</span>
-    <form asp-controller="DonationResponse" asp-action="Cancel" asp-route-id="@Model.MyResponseId" method="post" class="d-inline">
-        <input type="hidden" name="returnUrl" value="@returnUrl" />
-        <button type="submit" class="btn btn-sm btn-outline-secondary">Cancel</button>
-    </form>
-}
-else if (Model.MyResponse is null or ResponseStatus.Pending or ResponseStatus.Declined)
-{
-    <form asp-controller="DonationResponse" asp-action="Accept" asp-route-id="@Model.BloodRequestId" method="post" class="d-inline">
-        <input type="hidden" name="returnUrl" value="@returnUrl" />
-        <button type="submit" class="btn btn-sm btn-danger">Accept</button>
-    </form>
-    @if (Model.MyResponse != ResponseStatus.Declined)
+<div class="d-flex flex-wrap align-items-center gap-2">
+    @if (Model.MyResponse == ResponseStatus.Accepted)
     {
-        <form asp-controller="DonationResponse" asp-action="Decline" asp-route-id="@Model.BloodRequestId" method="post" class="d-inline">
+        <span class="chip chip-ok">@Html.Icon("check") You accepted</span>
+        <form asp-controller="DonationResponse" asp-action="Cancel" asp-route-id="@Model.MyResponseId" method="post" class="d-inline"
+              onsubmit="return confirm('Cancel your acceptance? The requester will no longer see your name and number.');">
             <input type="hidden" name="returnUrl" value="@returnUrl" />
-            <button type="submit" class="btn btn-sm btn-outline-secondary">Decline</button>
+            <button type="submit" class="btn btn-sm btn-outline-danger" data-loading-text="Cancelling…">@Html.Icon("x") Cancel acceptance</button>
         </form>
+        <p class="w-100 small text-muted mb-0">Your name and number are visible to this requester only. Call the hospital blood bank before you go.</p>
+    }
+    else if (Model.MyResponse is null or ResponseStatus.Pending or ResponseStatus.Declined)
+    {
+        <form asp-controller="DonationResponse" asp-action="Accept" asp-route-id="@Model.BloodRequestId" method="post" class="d-inline"
+              onsubmit="return confirm('Accept this request? Your name and mobile number will be shared with this requester only.');">
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <button type="submit" class="btn btn-sm btn-primary" aria-describedby="@noteId" data-loading-text="Accepting…">@Html.Icon("check") Accept</button>
+        </form>
+        @if (Model.MyResponse != ResponseStatus.Declined)
+        {
+            <form asp-controller="DonationResponse" asp-action="Decline" asp-route-id="@Model.BloodRequestId" method="post" class="d-inline">
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" class="btn btn-sm btn-outline-secondary" data-loading-text="Declining…">@Html.Icon("x") Decline</button>
+            </form>
+        }
+        else
+        {
+            <span class="chip chip-ink">You declined</span>
+        }
+        <p id="@noteId" class="w-100 small text-muted mb-0">
+            @Html.Icon("lock") Accepting shares your name and mobile number with this requester only.
+        </p>
     }
     else
     {
-        <span class="badge bg-secondary ms-1">Declined</span>
+        <span class="chip chip-ink">@Model.MyResponse.Value.GetDisplayName()</span>
     }
-}
-else
-{
-    <span class="badge bg-secondary">@Model.MyResponse</span>
-}
+</div>

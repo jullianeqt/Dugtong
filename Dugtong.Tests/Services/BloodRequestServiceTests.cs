@@ -88,6 +88,18 @@ public sealed class BloodRequestServiceTests : IDisposable
         return results;
     }
 
+    // ---- New form ----
+
+    [Fact]
+    public void NewForm_IsABlankForm()
+    {
+        var vm = _sut.NewForm();
+
+        Assert.Equal("", vm.Hospital);
+        Assert.Null(vm.City);
+        Assert.Null(vm.Latitude);
+    }
+
     // ---- #30 Create ----
 
     [Fact]

@@ -1,90 +1,406 @@
 @using Dugtong.Models.Enums
-@model Dugtong.ViewModels.DonorDashboardViewModel
+@using Dugtong.ViewModels
+@using Dugtong.Data
+@model DonorDashboardViewModel
 @{
     ViewData["Title"] = "Donor dashboard";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var firstName = Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? Model.FullName;
+    var accepted = Model.ActiveResponses.Where(r => r.ResponseStatus == ResponseStatus.Accepted).ToList();
+    var pending = Model.ActiveResponses.Where(r => r.ResponseStatus == ResponseStatus.Pending).ToList();
+    var preview = Model.NearestRequests.Take(3).ToList();
+    var dashboardUrl = Url.Action("Dashboard", "Donor");
+    var (verifCss, verifText, verifIcon) = Model.VerificationStatus switch
+    {
+        VerificationStatus.Approved => ("chip-ok", "Verified", "badge-check"),
+        VerificationStatus.Pending => ("chip-amber", "Verification pending", "hourglass"),
+        VerificationStatus.Rejected => ("chip-crimson", "Verification rejected", "triangle-alert"),
+        _ => ("chip-ink", "Not verified", "shield-check"),
+    };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/donor.css" asp-append-version="true" />
 }
 
+<header class="page-head">
+    <div>
+        <p class="eyebrow">@(Model.InCooldown ? "Pahinga muna, bayani." : "Handa ka bang tumulong?")</p>
+        <h1>Hi, @firstName!</h1>
+        <p class="lead">Here is who needs your blood type today, and where you stand.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Requests" class="btn btn-primary">@Html.Icon("droplet") Requests near me</a>
+        <a asp-action="EditProfile" class="btn btn-outline-secondary">@Html.Icon("pencil") Edit profile</a>
+    </div>
+</header>
 
-<h1 class="h3 mb-3">Donor dashboard</h1>
+<div class="row g-4">
+    <div class="col-lg-8 d-grid gap-4 align-content-start">
 
-<div class="card mb-3">
-    <div class="card-body">
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <span class="h5 mb-0">@Model.FullName</span>
-            <partial name="_BloodTypeBadge" model="Model.BloodType.GetDisplayName()" />
-            <span class="text-muted">@Model.City.GetDisplayName()</span>
-        </div>
-        <p class="mb-1">
-            <strong>Verification:</strong>
-            @(Model.VerificationStatus?.ToString() ?? "Not submitted")
-        </p>
-        <p class="mb-0">
-            <strong>Cooldown:</strong>
-            @if (Model.InCooldown && Model.NextEligibleDate is { } next)
+        @* ----- Profile summary + availability ----- *@
+        <section class="card" aria-labelledby="profile-heading">
+            <div class="card-body">
+                <div class="donor-hero">
+                    <partial name="_BloodTypeBadge" model="Model.BloodType.GetDisplayName()" />
+                    <div class="min-w-0">
+                        <h2 id="profile-heading" class="text-break">@Model.FullName</h2>
+                        <p class="meta">@Html.Icon("map-pin") @Model.City.GetDisplayName(), Metro Manila</p>
+                        <div class="chips">
+                            <span class="chip @verifCss">@Html.Icon(verifIcon) @verifText</span>
+                            <span class="chip chip-ink">@Model.TotalDonations @(Model.TotalDonations == 1 ? "donation" : "donations")</span>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.VerificationStatus == VerificationStatus.Rejected)
+                {
+                    <div class="alert alert-danger mt-3 mb-0">
+                        <strong>Your documents were not approved.</strong>
+                        @if (!string.IsNullOrWhiteSpace(Model.VerificationRemarks))
+                        {
+                            <span>Admin's note: @Model.VerificationRemarks</span>
+                        }
+                        <a asp-controller="Verification" asp-action="Index" class="alert-link">Upload new documents</a>.
+                    </div>
+                }
+                else if (!Model.IsVerified)
+                {
+                    <p class="form-hint mt-3 mb-0">
+                        @Html.Icon("info") An admin is checking your documents. You can look around, but you can't respond to requests until you are verified.
+                        <a asp-controller="Verification" asp-action="Index">See verification status</a>
+                    </p>
+                }
+
+                <hr class="my-3" />
+
+                <form asp-action="ToggleAvailability" method="post" class="avail-row">
+                    <button type="submit" class="avail-switch" role="switch"
+                            aria-checked="@(Model.IsAvailable ? "true" : "false")"
+                            aria-labelledby="avail-label" aria-describedby="avail-help"></button>
+                    <div>
+                        <p id="avail-label" class="avail-label">Available to donate: @(Model.IsAvailable ? "On" : "Off")</p>
+                        <p id="avail-help" class="avail-help">
+                            @if (Model.IsAvailable)
+                            {
+                                <text>Requesters near you can find you. Tap to pause.</text>
+                            }
+                            else
+                            {
+                                <text>You are hidden from new requests. Tap to turn on.</text>
+                            }
+                        </p>
+                    </div>
+                </form>
+                @if (Model.IsAvailable && Model.InCooldown)
+                {
+                    <p class="form-hint mb-0 mt-2">You are resting after a donation, so requests stay hidden until your next eligible date.</p>
+                }
+                else if (!Model.IsVerified)
+                {
+                    <p class="form-hint mb-0 mt-2">Availability only takes effect once your account is verified.</p>
+                }
+            </div>
+        </section>
+
+        @* ----- Accepted / pending responses ----- *@
+        @foreach (var r in accepted)
+        {
+            <section class="card card-tone-teal" aria-label="Accepted request at @r.Hospital">
+                <div class="card-body">
+                    <div class="d-flex gap-3 align-items-start mb-3">
+                        <partial name="_BloodTypeBadge" model="r.RequestBloodType.GetDisplayName()" />
+                        <div class="min-w-0 flex-grow-1">
+                            <span class="chip chip-teal">@Html.Icon("check") Accepted by you</span>
+                            <h2 class="h5 mt-1 mb-0 text-break">Waiting for the requester</h2>
+                            <p class="text-muted mb-0">@r.Hospital · @r.City.GetDisplayName() · Deadline @r.Deadline.PhDateTime()</p>
+                        </div>
+                    </div>
+                    <p class="fw-bold">Your name and number are now visible to this requester only.</p>
+                    <h3 class="h6">What happens next</h3>
+                    <ol class="steps mb-3">
+                        <li>Wait for a call or text from the requester.</li>
+                        <li>Call the hospital blood bank to confirm they still need donors.</li>
+                        <li>Bring a valid ID. Eat a meal and drink water before you go.</li>
+                        <li>After the blood bank collects your blood, the requester marks the donation completed.</li>
+                    </ol>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-outline-secondary btn-sm" asp-controller="BloodRequest" asp-action="Details" asp-route-id="@r.BloodRequestId">View request</a>
+                        <form asp-controller="DonationResponse" asp-action="Cancel" asp-route-id="@r.DonationResponseId" method="post"
+                              onsubmit="return confirm('Cancel your acceptance? The requester will no longer see your name and number.');">
+                            <input type="hidden" name="returnUrl" value="@dashboardUrl" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm" data-loading-text="Cancelling…">@Html.Icon("x") Cancel acceptance</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        }
+
+        @if (pending.Count > 0)
+        {
+            <section aria-labelledby="pending-heading">
+                <div class="section-title mt-0"><h2 id="pending-heading">Waiting for your answer</h2></div>
+                <div class="card">
+                    <div class="card-body py-1">
+                        @foreach (var r in pending)
+                        {
+                            <a class="req-row" asp-controller="BloodRequest" asp-action="Details" asp-route-id="@r.BloodRequestId">
+                                <partial name="_BloodTypeBadge" model="r.RequestBloodType.GetDisplayName()" />
+                                <div class="min-w-0 flex-grow-1">
+                                    <p class="req-title text-break">@r.Hospital</p>
+                                    <p class="req-meta">@r.City.GetDisplayName() · Deadline @r.Deadline.PhDateTime()</p>
+                                </div>
+                                <span class="chip chip-amber">Pending</span>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+
+        @* ----- Requests near you (preview) ----- *@
+        <section aria-labelledby="near-heading">
+            <div class="section-title mt-0">
+                <h2 id="near-heading">Requests near you</h2>
+                @if (preview.Count > 0)
+                {
+                    <a asp-action="Requests" class="btn btn-link">See all @Html.Icon("arrow-right")</a>
+                }
+            </div>
+            @if (preview.Count > 0)
             {
-                <span>Next eligible donation date: @next.LongDate()</span>
+                <div class="card">
+                    <div class="card-body py-1">
+                        @foreach (var r in preview)
+                        {
+                            <a class="req-row" asp-controller="BloodRequest" asp-action="Details" asp-route-id="@r.BloodRequestId">
+                                <partial name="_BloodTypeBadge" model="r.RequestBloodType" />
+                                <div class="min-w-0 flex-grow-1">
+                                    <p class="req-title text-break">@r.Hospital</p>
+                                    <p class="req-meta">@r.UnitsNeeded @(r.UnitsNeeded == 1 ? "unit" : "units") · @r.City · Deadline @r.Deadline.PhDateTime()</p>
+                                </div>
+                                <div class="d-flex flex-column align-items-end gap-1 text-end">
+                                    <partial name="_DistanceBadge" model="(r.DistanceKm, r.IsDistanceApproximate)" />
+                                    @if (r.Urgency != Urgency.Normal)
+                                    {
+                                        <partial name="_UrgencyBadge" model="r.Urgency" />
+                                    }
+                                </div>
+                            </a>
+                        }
+                    </div>
+                </div>
             }
             else
             {
-                <span>You can donate now.</span>
+                <div class="card">
+                    <div class="card-body">
+                        @switch (Model.NearestRequestsEmptyReason)
+                        {
+                            case DonorRequestsEmptyReason.Unverified:
+                                <div class="empty-state py-3">
+                                    @Html.Icon("shield-check", "empty-icon")
+                                    <h3>Requests appear after verification</h3>
+                                    <p>An admin is checking your documents. We will show requests your blood can help once you are verified.</p>
+                                    <a asp-controller="Verification" asp-action="Index" class="btn btn-outline-secondary">Check verification status</a>
+                                </div>
+                                break;
+                            case DonorRequestsEmptyReason.InCooldown:
+                                <div class="empty-state py-3">
+                                    <partial name="_DropY" model='"sleepy"' />
+                                    <h3>Resting after your donation</h3>
+                                    <p>Requests are hidden during your 3-month rest. We'll show them again on your next eligible date.</p>
+                                </div>
+                                break;
+                            case DonorRequestsEmptyReason.Unavailable:
+                                <div class="empty-state py-3">
+                                    @Html.Icon("clock", "empty-icon")
+                                    <h3>You are unavailable</h3>
+                                    <p>Turn on "Available to donate" above to see requests your blood can help.</p>
+                                </div>
+                                break;
+                            case DonorRequestsEmptyReason.NoProfile:
+                                <div class="empty-state py-3">
+                                    @Html.Icon("user", "empty-icon")
+                                    <h3>No donor profile found</h3>
+                                    <p>Please sign out and sign in again.</p>
+                                </div>
+                                break;
+                            default:
+                                <div class="empty-state py-3">
+                                    @Html.Icon("droplet", "empty-icon")
+                                    <h3>Walang request ngayon</h3>
+                                    <p>Good news: no open request needs your blood type right now. Check back later.</p>
+                                    <a asp-controller="BloodBanks" asp-action="Index" class="btn btn-outline-secondary">@Html.Icon("hospital") Find a blood bank</a>
+                                </div>
+                                break;
+                        }
+                    </div>
+                </div>
             }
-        </p>
+        </section>
+
+        @* ----- Donation history preview ----- *@
+        <section aria-labelledby="history-heading">
+            <div class="section-title mt-0">
+                <h2 id="history-heading">Recent donations</h2>
+                <a asp-controller="DonationHistory" asp-action="Mine" class="btn btn-link">See all @Html.Icon("arrow-right")</a>
+            </div>
+            <div class="card">
+                <div class="card-body">
+                    @if (Model.History.Count == 0)
+                    {
+                        <div class="empty-state py-3">
+                            @Html.Icon("heart", "empty-icon")
+                            <h3>No donations yet</h3>
+                            <p>When a requester marks your donation completed, it will show up here.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <ol class="timeline">
+                            @foreach (var h in Model.History.Take(3))
+                            {
+                                <li>
+                                    <p class="tl-date">@h.DonationDate.LongDate()</p>
+                                    <p class="tl-title text-break">@h.Hospital</p>
+                                    <p class="tl-meta">
+                                        @(string.IsNullOrWhiteSpace(h.DonationType) ? "Whole blood" : h.DonationType)
+                                        @if (h.RequestBloodType is { } rbt)
+                                        {
+                                            <span>· for a @rbt request</span>
+                                        }
+                                    </p>
+                                </li>
+                            }
+                        </ol>
+                    }
+                </div>
+            </div>
+        </section>
     </div>
-</div>
 
-<p>
-    <a asp-action="Requests" class="btn btn-sm btn-danger">Nearest requests</a>
-    <a asp-action="EditProfile" class="btn btn-sm btn-outline-secondary">Edit profile</a>
-</p>
+    <aside class="col-lg-4 d-grid gap-4 align-content-start">
 
-<div class="card mb-3">
-    <div class="card-body">
-        <h2 class="h5">Availability</h2>
-        <form asp-action="ToggleAvailability" method="post" class="d-flex align-items-center gap-3">
-            <span class="badge @(Model.IsAvailable ? "bg-success" : "bg-secondary")">
-                @(Model.IsAvailable ? "Available" : "Unavailable")
-            </span>
-            <button type="submit" class="btn btn-sm btn-outline-primary">
-                @(Model.IsAvailable ? "Mark me unavailable" : "Mark me available")
-            </button>
-        </form>
-        @if (!Model.IsVerified)
-        {
-            <p class="form-text mb-0">Availability only takes effect once your account is verified.</p>
-        }
-    </div>
-</div>
+        @* ----- Cooldown ----- *@
+        <section class="card @(Model.InCooldown ? "card-tone-mango" : "card-tone-ok")" aria-labelledby="cooldown-heading">
+            <div class="card-body">
+                @if (Model.InCooldown && Model.NextEligibleDate is { } next)
+                {
+                    <h2 id="cooldown-heading" class="h5">Rest period</h2>
+                    <div class="d-flex gap-3 align-items-center mb-3">
+                        <div class="cal-tile" aria-hidden="true">
+                            <span class="cal-month">@next.ToString("MMM", inv)</span>
+                            <span class="cal-day">@next.Day</span>
+                            <span class="cal-year">@next.Year</span>
+                        </div>
+                        <div>
+                            <p class="small fw-bold text-muted text-uppercase mb-0">You can donate again on</p>
+                            <p class="fw-bold mb-0">@next.ToString("dddd, MMMM d, yyyy", inv)</p>
+                            <p class="small text-muted mb-0">@Model.DaysUntilEligible @(Model.DaysUntilEligible == 1 ? "day" : "days") to go</p>
+                        </div>
+                    </div>
+                    <div class="progress cooldown-progress" role="progressbar" aria-label="Rest period progress"
+                         aria-valuenow="@Model.CooldownPercent" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: @(Model.CooldownPercent)%"></div>
+                    </div>
+                    <p class="small text-muted mt-2">
+                        @Model.CooldownPercent% of your 3-month rest is done.
+                        @if (Model.LastDonationDate is { } last)
+                        {
+                            <span>Last donation: @last.LongDate().</span>
+                        }
+                    </p>
+                    @if (Model.EligibilityCalendar is { } ics)
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" download="dugtong-next-donation.ics"
+                           href="data:text/calendar;charset=utf-8,@Uri.EscapeDataString(ics)">@Html.Icon("calendar") Add to my calendar</a>
+                    }
+                }
+                else
+                {
+                    <h2 id="cooldown-heading" class="h5">Ready to donate</h2>
+                    <div class="d-flex gap-3 align-items-center">
+                        <partial name="_DropY" model='"happy"' />
+                        <p class="mb-0">
+                            You can donate now.
+                            @if (Model.LastDonationDate is { } last)
+                            {
+                                <span class="text-muted">Last donation: @last.LongDate().</span>
+                            }
+                        </p>
+                    </div>
+                }
+            </div>
+        </section>
 
-<div class="card mb-3">
-    <div class="card-body">
-        <h2 class="h5">Location</h2>
-        @if (Model.LocationUpdatedAtUtc is { } shared)
-        {
-            <p>Location last shared: @shared.PhDateTime()</p>
-        }
-        else
-        {
-            <p>Using your city (approx.)</p>
-        }
-        <p class="form-text">Your location is only read when you press the button, and is never tracked in the background.</p>
-        <div class="d-flex flex-wrap gap-2">
-            <form asp-action="Location" method="post" id="shareLocationForm">
-                <input type="hidden" id="Latitude" name="Latitude" />
-                <input type="hidden" id="Longitude" name="Longitude" />
-                <button type="button" id="shareLocationBtn" class="btn btn-sm btn-primary">&#128205; Share my location</button>
-            </form>
-            @if (Model.HasSharedLocation)
-            {
-                <form asp-action="ClearLocation" method="post">
-                    <button type="submit" class="btn btn-sm btn-outline-secondary">Clear location</button>
-                </form>
-            }
+        @* ----- Share my location ----- *@
+        <section class="card" aria-labelledby="location-heading">
+            <div class="card-body">
+                <h2 id="location-heading" class="h5">Your location</h2>
+                @if (Model.LocationUpdatedAtUtc is { } shared)
+                {
+                    <div class="loc-state is-on mb-3">
+                        @Html.Icon("map-pin")
+                        <div>
+                            <p class="loc-title">Location shared</p>
+                            <p class="small">Requests sort by distance from where you were on @shared.PhDateTime().</p>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="loc-state mb-3">
+                        @Html.Icon("map-pin")
+                        <div>
+                            <p class="loc-title">Approx. from your city</p>
+                            <p class="small">Distances use the center of @Model.City.GetDisplayName(). Share your location for exact distances.</p>
+                        </div>
+                    </div>
+                }
+
+                <div class="d-flex flex-wrap gap-2">
+                    <form asp-action="Location" method="post" id="shareLocationForm"
+                          data-min-lat="@MetroManilaCities.MinLatitude.ToString(inv)" data-max-lat="@MetroManilaCities.MaxLatitude.ToString(inv)"
+                          data-min-lng="@MetroManilaCities.MinLongitude.ToString(inv)" data-max-lng="@MetroManilaCities.MaxLongitude.ToString(inv)">
+                        <input type="hidden" id="Latitude" name="Latitude" />
+                        <input type="hidden" id="Longitude" name="Longitude" />
+                        <button type="button" id="shareLocationBtn" class="btn btn-primary btn-sm">
+                            @Html.Icon("locate") @(Model.HasSharedLocation ? "Update my location" : "Share my location")
+                        </button>
+                    </form>
+                    @if (Model.HasSharedLocation)
+                    {
+                        <form asp-action="ClearLocation" method="post">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm" data-loading-text="Clearing…">@Html.Icon("x") Stop sharing</button>
+                        </form>
+                    }
+                </div>
+                <div id="locationStatus" class="loc-status" role="status" aria-live="polite"></div>
+
+                <p class="form-hint mt-3 mb-2">
+                    @Html.Icon("lock") Read only when you press the button, never in the background. Requesters see your distance and city only, until you accept their request.
+                </p>
+                <details class="loc-help small">
+                    <summary>How to turn on location</summary>
+                    <ol>
+                        <li><strong>Chrome (Android or computer):</strong> tap the icon beside the address, then Permissions or Site settings, then allow Location.</li>
+                        <li><strong>Safari (iPhone):</strong> open Settings, then Safari, then Location, and choose Ask or Allow.</li>
+                        <li>Come back here and press "Share my location" again.</li>
+                    </ol>
+                </details>
+            </div>
+        </section>
+
+        <div class="tip">
+            @Html.Icon("info", "tip-icon")
+            <div>
+                <p class="tip-title">Before you go</p>
+                <p>Always call the hospital or blood bank first. They decide if you can donate on the day.</p>
+            </div>
         </div>
-        <div id="locationStatus" class="form-text d-none mt-2" role="status"></div>
-    </div>
+    </aside>
 </div>
 
 @section Scripts {
     <script src="~/js/location.js" asp-append-version="true"></script>
 }
-

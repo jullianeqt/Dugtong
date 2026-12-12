@@ -2,68 +2,134 @@
 @using Dugtong.ViewModels.Admin
 @model AdminDashboardViewModel
 @{
-    ViewData["Title"] = "Admin";
+    ViewData["Title"] = "Admin dashboard";
     var s = Model.Stats;
     var r = s.RequestsByStatus;
+    var total = Math.Max(1, r.Total);
+    string Pct(int n) => (n * 100 / total).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+    var bloodBars = s.UsersByBloodType.Select(x => (x.BloodType.GetDisplayName(), x.Count)).ToList();
+    var cityBars = s.UsersByCity.OrderByDescending(x => x.Count).Select(x => (x.City.GetDisplayName(), x.Count)).ToList();
+    var statuses = new (string Label, string Css, int Count, RequestStatus Status)[]
+    {
+        ("Open", "s-open", r.Open, RequestStatus.Open),
+        ("Matched", "s-matched", r.Matched, RequestStatus.Matched),
+        ("Fulfilled", "s-fulfilled", r.Fulfilled, RequestStatus.Fulfilled),
+        ("Expired", "s-expired", r.Expired, RequestStatus.Expired),
+        ("Removed", "s-removed", r.Removed, RequestStatus.Removed),
+    };
 }
-<h1>Admin dashboard</h1>
+@section Head { <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /> }
 
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-3"><a class="card stat-card text-decoration-none h-100" asp-action="Verifications"><div class="card-body"><div class="display-6 stat-value">@s.PendingVerifications</div><div class="stat-label">Pending verifications</div></div></a></div>
-    <div class="col-6 col-md-3"><a class="card stat-card text-decoration-none h-100" asp-action="Users"><div class="card-body"><div class="display-6 stat-value">@s.TotalUsers</div><div class="stat-label">Users</div></div></a></div>
-    <div class="col-6 col-md-3"><div class="card stat-card h-100"><div class="card-body"><div class="display-6 stat-value">@s.CompletedDonations</div><div class="stat-label">Completed donations</div></div></div></div>
-    <div class="col-6 col-md-3"><a class="card stat-card text-decoration-none h-100" asp-action="Requests"><div class="card-body"><div class="display-6 stat-value">@r.Total</div><div class="stat-label">Requests</div></div></a></div>
-</div>
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>Dashboard</h1>
+        <p class="lead">Verify accounts, moderate requests and keep an eye on donations across Metro Manila.</p>
+    </div>
+</header>
+
+<section aria-label="Key numbers" class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><a class="card stat-card card-tone-mango h-100" asp-action="Verifications"><div class="card-body"><div class="stat-value">@s.PendingVerifications</div><div class="stat-label">Pending verifications</div></div></a></div>
+    <div class="col-6 col-lg-3"><a class="card stat-card card-tone-teal h-100" asp-action="Users"><div class="card-body"><div class="stat-value">@s.TotalUsers</div><div class="stat-label">Users</div></div></a></div>
+    <div class="col-6 col-lg-3"><a class="card stat-card card-tone-crimson h-100" asp-action="Requests"><div class="card-body"><div class="stat-value">@r.Total</div><div class="stat-label">Requests</div></div></a></div>
+    <div class="col-6 col-lg-3"><a class="card stat-card card-tone-ok h-100" asp-action="Donations"><div class="card-body"><div class="stat-value">@s.CompletedDonations</div><div class="stat-label">Completed donations</div></div></a></div>
+</section>
 
 <div class="row g-4">
-    <div class="col-md-4">
-        <h2 class="h5">Requests by status</h2>
-        <table class="table table-sm">
-            <tbody>
-                <tr><td>Open</td><td class="text-end">@r.Open</td></tr>
-                <tr><td>Matched</td><td class="text-end">@r.Matched</td></tr>
-                <tr><td>Fulfilled</td><td class="text-end">@r.Fulfilled</td></tr>
-                <tr><td>Expired</td><td class="text-end">@r.Expired</td></tr>
-                <tr><td>Removed</td><td class="text-end">@r.Removed</td></tr>
-            </tbody>
-        </table>
-    </div>
-    <div class="col-md-4">
-        <h2 class="h5">Users by blood type</h2>
-        <table class="table table-sm">
-            <tbody>
-                @foreach (var (type, count) in s.UsersByBloodType)
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="req-status-h">
+            <div class="card-body">
+                <h2 class="h5" id="req-status-h">Requests by status</h2>
+                @if (r.Total == 0)
                 {
-                    <tr><td>@type.GetDisplayName()</td><td class="text-end">@count</td></tr>
+                    <p class="text-muted mb-0">No requests yet.</p>
                 }
-                @if (s.UsersByBloodType.Count == 0) { <tr><td class="text-muted">No data</td></tr> }
-            </tbody>
-        </table>
-    </div>
-    <div class="col-md-4">
-        <h2 class="h5">Users by city</h2>
-        <table class="table table-sm">
-            <tbody>
-                @foreach (var (city, count) in s.UsersByCity)
+                else
                 {
-                    <tr><td>@city.GetDisplayName()</td><td class="text-end">@count</td></tr>
+                    <div class="status-split" role="img" aria-label="@string.Join(", ", statuses.Select(x => $"{x.Label} {x.Count}"))">
+                        @foreach (var x in statuses.Where(x => x.Count > 0))
+                        {
+                            <span class="@x.Css" style="--w:@Pct(x.Count)"></span>
+                        }
+                    </div>
+                    <ul class="status-legend">
+                        @foreach (var x in statuses)
+                        {
+                            <li>
+                                <span class="swatch @x.Css" aria-hidden="true"></span>
+                                <a asp-action="Requests" asp-route-status="@x.Status">@x.Label</a>
+                                <span class="count">@x.Count</span>
+                            </li>
+                        }
+                    </ul>
                 }
-                @if (s.UsersByCity.Count == 0) { <tr><td class="text-muted">No data</td></tr> }
-            </tbody>
-        </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="pending-h">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-baseline gap-2">
+                    <h2 class="h5" id="pending-h">Pending verifications</h2>
+                    <a asp-action="Verifications">See all</a>
+                </div>
+                @if (Model.PendingPreview.Count == 0)
+                {
+                    <p class="text-muted mb-0">Nothing waiting for review.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var p in Model.PendingPreview)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center gap-2 px-0">
+                                <span>
+                                    <strong>@p.FullName</strong>
+                                    <span class="cell-sub">@p.City.GetDisplayName() &middot; @p.DeclaredBloodType.GetDisplayName() &middot; @PhilippineTime.Format(p.SubmittedAtUtc)</span>
+                                </span>
+                                <a class="btn btn-sm btn-primary" asp-action="Review" asp-route-id="@p.VerificationId">Review</a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="blood-h">
+            <div class="card-body">
+                <h2 class="h5" id="blood-h">Users by blood type</h2>
+                <partial name="_BarList" model="bloodBars" />
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="card h-100" aria-labelledby="city-h">
+            <div class="card-body">
+                <h2 class="h5" id="city-h">Users by city</h2>
+                <partial name="_BarList" model="cityBars" />
+            </div>
+        </section>
     </div>
 </div>
 
-<h2 class="h5 mt-4">Recent requests</h2>
+<div class="section-title"><h2>Recent requests</h2><a class="btn btn-link" asp-action="Requests">See all</a></div>
 @if (s.RecentRequests.Count == 0)
 {
-    <p class="text-muted">No requests yet.</p>
+    <div class="empty-state">
+        @Html.Icon("droplet", "empty-icon")
+        <h2>No requests yet</h2>
+        <p>Requests will show up here as soon as verified users post them.</p>
+    </div>
 }
 else
 {
     <div class="table-responsive">
-        <table class="table table-sm align-middle">
-            <thead><tr><th>Requester</th><th>Blood type</th><th>Hospital</th><th>City</th><th>Status</th><th>Posted</th><th></th></tr></thead>
+        <table class="table align-middle">
+            <caption class="visually-hidden">The ten most recent blood requests</caption>
+            <thead><tr><th>Requester</th><th>Blood type</th><th>Hospital</th><th>City</th><th>Status</th><th>Posted</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
                 @foreach (var x in s.RecentRequests)
                 {
@@ -74,7 +140,7 @@ else
                         <td>@x.City.GetDisplayName()</td>
                         <td><partial name="_StatusBadge" model="x.Status" /></td>
                         <td class="cell-date">@x.CreatedAt.PhDateTime()</td>
-                        <td><a asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Open</a></td>
+                        <td><a asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Open<span class="visually-hidden"> request at @x.Hospital</span></a></td>
                     </tr>
                 }
             </tbody>

@@ -1,0 +1,14 @@
+@* The active list action: "BloodBanks", "BloodDrives" or "Stories". *@
+@model string
+@{
+    var tabs = new (string Action, string Label)[] { ("BloodBanks", "Blood banks"), ("BloodDrives", "Blood drives"), ("Stories", "Stories") };
+}
+<nav aria-label="Content type">
+    <ul class="nav nav-pills dug-tabs mb-3">
+        @foreach (var (action, label) in tabs)
+        {
+            var active = action == Model;
+            <li class="nav-item"><a class="nav-link @(active ? "active" : "")" asp-controller="AdminContent" asp-action="@action" aria-current="@(active ? "page" : null)">@label</a></li>
+        }
+    </ul>
+</nav>

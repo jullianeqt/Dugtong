@@ -1,0 +1,85 @@
+@using System.Globalization
+@using Dugtong.Data
+@model Dugtong.ViewModels.Directory.BloodDriveListViewModel
+@{
+    ViewData["Title"] = "Blood drives";
+    ViewData["ForceLeaflet"] = true;
+    var inv = CultureInfo.InvariantCulture;
+    var hasAny = Model.Drives.Count > 0;
+    // System.Text.Json output; Razor encodes it again for the attribute.
+    var markers = System.Text.Json.JsonSerializer.Serialize(Model.Drives.Select(d => new
+    {
+        id = d.BloodDriveId,
+        lat = d.Latitude,
+        lng = d.Longitude,
+        kind = "drive",
+        label = d.Title,
+        sub = d.Venue + ", " + d.City,
+        href = Url.Action("Details", new { id = d.BloodDriveId }),
+    }));
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/directory.css" asp-append-version="true" />
+}
+
+<header class="page-head">
+    <div>
+        <h1>Blood drives</h1>
+        <p class="lead">Upcoming blood drives across the Philippines. Times are in PH time.</p>
+    </div>
+</header>
+
+@if (!hasAny)
+{
+    <div class="empty-state">
+        @Html.Icon("calendar", "empty-icon")
+        <h2>No upcoming blood drives</h2>
+        <p>Check back soon, or find a blood bank near you.</p>
+        <a class="btn btn-outline-secondary" asp-controller="BloodBanks" asp-action="Index">Find a blood bank</a>
+    </div>
+}
+else
+{
+    <div class="dir-layout is-grid" data-directory>
+        <ul class="dir-grid" aria-label="Upcoming blood drives" data-directory-list>
+            @foreach (var d in Model.Drives)
+            {
+                <li class="dir-card dir-entry" id="drive-@d.BloodDriveId" data-marker-id="@d.BloodDriveId">
+                    <div class="dir-entry-top">
+                        <partial name="_DateBadge" model="d" />
+                        <h2 class="dir-card-title"><a asp-action="Details" asp-route-id="@d.BloodDriveId">@d.Title</a></h2>
+                    </div>
+                    <ul class="dir-facts">
+                        <li>@Html.Icon("clock")<partial name="_DriveTime" model="(d, false)" /></li>
+                        <li>@Html.Icon("map-pin")<span>@d.Venue, @d.City</span></li>
+                    </ul>
+                    <div class="dir-actions dir-entry-actions">
+                        <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@d.BloodDriveId">Details<span class="visually-hidden">: @d.Title</span></a>
+                        <a class="btn btn-outline-secondary btn-sm" asp-action="Calendar" asp-route-id="@d.BloodDriveId" download>@Html.Icon("calendar") Add to calendar<span class="visually-hidden">: @d.Title</span></a>
+                    </div>
+                </li>
+            }
+        </ul>
+
+        <aside class="dir-aside" aria-label="Map">
+            <div class="map-frame dir-map" id="directory-map" role="region" aria-label="Map of blood drives"
+                 data-directory-map
+                 data-markers="@markers"
+                 data-min-lat="@PhilippinesBounds.MinLatitude.ToString(inv)" data-max-lat="@PhilippinesBounds.MaxLatitude.ToString(inv)"
+                 data-min-lng="@PhilippinesBounds.MinLongitude.ToString(inv)" data-max-lng="@PhilippinesBounds.MaxLongitude.ToString(inv)"
+                 data-center-lat="@PhilippinesBounds.CenterLatitude.ToString(inv)" data-center-lng="@PhilippinesBounds.CenterLongitude.ToString(inv)">
+                <p class="dir-map-notice">The map isn't available. Every drive is in the list.</p>
+            </div>
+        </aside>
+    </div>
+}
+
+@section Scripts {
+    @if (hasAny)
+    {
+        <partial name="_LeafletAssets" />
+        <partial name="_GoogleMapsLoader" />
+        <script src="~/js/directory-map.js" asp-append-version="true"></script>
+    }
+}

@@ -5,8 +5,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dugtong.Services;
 
-public class DonationHistoryService(ApplicationDbContext db, IDonationCooldownService cooldown) : IDonationHistoryService
+public class DonationHistoryService(
+    ApplicationDbContext db,
+    IDonationCooldownService cooldown,
+    TimeProvider? timeProvider = null) : IDonationHistoryService
 {
+    private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
+
     public async Task<MyDonationsViewModel> GetMineAsync(string userId)
     {
         var profile = await db.DonorProfiles.AsNoTracking()
@@ -40,12 +45,23 @@ public class DonationHistoryService(ApplicationDbContext db, IDonationCooldownSe
             })
             .ToList();
 
+        var nowUtc = _clock.GetUtcNow().UtcDateTime;
+        var today = Helpers.ManilaTime.DateOf(nowUtc);
+        var last = await cooldown.GetLastDonationDateAsync(profile.DonorProfileId);
+        var next = await cooldown.GetNextEligibleDateAsync(profile.DonorProfileId);
+        var inCooldown = await cooldown.IsInCooldownAsync(profile.DonorProfileId);
+
         return new MyDonationsViewModel
         {
             Items = items,
-            LastDonationDate = await cooldown.GetLastDonationDateAsync(profile.DonorProfileId),
-            NextEligibleDate = await cooldown.GetNextEligibleDateAsync(profile.DonorProfileId),
-            InCooldown = await cooldown.IsInCooldownAsync(profile.DonorProfileId),
+            LastDonationDate = last,
+            NextEligibleDate = next,
+            InCooldown = inCooldown,
+            DaysUntilEligible = DonorProgress.DaysUntilEligible(next, today),
+            CooldownPercent = DonorProgress.CooldownPercent(last, next, today),
+            Milestones = DonorProgress.Milestones(items.Select(i => i.DonationDate)),
+            NextMilestone = DonorProgress.NextMilestone(items.Count),
+            EligibilityCalendar = inCooldown && next is { } n ? DonorProgress.EligibilityCalendar(n, nowUtc) : null,
         };
     }
 

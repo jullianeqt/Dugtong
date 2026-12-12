@@ -6,7 +6,7 @@
 | **Database** | Name set by `ConnectionStrings:DefaultConnection` (template default `aspnet-Dugtong-...`; `DugOngDB` is the intended name if you override it) |
 | **Approach** | EF Core Code-First + Migrations |
 | **Context** | `Dugtong.Data.ApplicationDbContext : IdentityDbContext<ApplicationUser>` |
-| **Migrations** | `00000000000000_CreateIdentitySchema` (stock Identity tables), then `20261125025339_InitialBloodDonationSchema` (`ApplicationUser` columns + domain tables) |
+| **Migrations** | `00000000000000_CreateIdentitySchema` (stock Identity tables), then `20261125025339_InitialBloodDonationSchema` (`ApplicationUser` columns + domain tables), `AddRequestRemovalAudit` and `AddDirectories` (see §7) |
 
 ---
 
@@ -100,9 +100,45 @@ erDiagram
         nvarchar150 Hospital
         datetime2 CreatedAt
     }
+    BloodBanks {
+        int BloodBankId PK
+        nvarchar150 Name
+        nvarchar200 AddressLine "nullable"
+        nvarchar80 City "any Philippine city"
+        decimal Latitude
+        decimal Longitude
+        nvarchar40 Phone "nullable"
+        nvarchar120 Hours "nullable"
+        datetime2 CreatedAt
+        datetime2 UpdatedAt
+    }
+    BloodDrives {
+        int BloodDriveId PK
+        nvarchar150 Title
+        nvarchar150 Organizer "nullable"
+        nvarchar200 Venue
+        nvarchar80 City
+        decimal Latitude
+        decimal Longitude
+        datetime2 StartsAt "UTC"
+        datetime2 EndsAt "UTC"
+        nvarchar1000 Details "nullable"
+        datetime2 CreatedAt
+        datetime2 UpdatedAt
+    }
+    Stories {
+        int StoryId PK
+        nvarchar150 Title
+        nvarchar1500 Body
+        nvarchar40 PhotoKey "nullable"
+        bit IsPublished
+        datetime2 PublishedAt "nullable"
+        datetime2 CreatedAt
+        datetime2 UpdatedAt
+    }
 ```
 
-Identity's own tables come from the scaffold migration `00000000000000_CreateIdentitySchema`.
+Identity's own tables come from the scaffold migration `00000000000000_CreateIdentitySchema`. `BloodBanks`, `BloodDrives` and `Stories` are standalone directory tables with no foreign keys.
 
 ## 2. Enums (stored as `int`)
 
@@ -196,6 +232,42 @@ A requester's own cancel sets `Status = Removed` and leaves all three removal co
 ### 3.6 `DonationResponses` and 3.7 `DonationHistories`
 Unchanged from Revision 1. `DonationResponses` has a unique index on (`DonorProfileId`, `BloodRequestId`). `DonationHistories.DonationDate` is a `date`, and `DonationType` defaults to `"Whole Blood"`.
 
+### 3.8 `BloodBanks`
+| Column | Type | Rules |
+|---|---|---|
+| `BloodBankId` | `int` identity | PK |
+| `Name` | `nvarchar(150)` | Required |
+| `AddressLine` | `nvarchar(200)` | Nullable |
+| `City` | `nvarchar(80)` | Required. Display name of a Metro Manila LGU |
+| `Latitude`, `Longitude` | `decimal(8,5)` | Both null or both inside the Metro Manila bounds |
+| `Phone` | `nvarchar(40)` | Nullable. Never invented for a real place |
+| `Hours` | `nvarchar(120)` | Nullable. Never invented for a real place |
+| `CreatedAt`, `UpdatedAt` | `datetime2` | **UTC** |
+
+### 3.9 `BloodDrives`
+| Column | Type | Rules |
+|---|---|---|
+| `BloodDriveId` | `int` identity | PK |
+| `Title` | `nvarchar(150)` | Required |
+| `Organizer` | `nvarchar(150)` | Nullable |
+| `Venue` | `nvarchar(200)` | Required |
+| `City` | `nvarchar(80)` | Required. Free text, anywhere in the Philippines |
+| `Latitude`, `Longitude` | `decimal(8,5)` | Required, inside the Philippine bounds |
+| `StartsAt`, `EndsAt` | `datetime2` | **UTC**. The admin form takes Manila time. `EndsAt` must be after `StartsAt`, and in the future when created |
+| `Details` | `nvarchar(1000)` | Nullable |
+| `CreatedAt`, `UpdatedAt` | `datetime2` | **UTC** |
+
+### 3.10 `Stories`
+| Column | Type | Rules |
+|---|---|---|
+| `StoryId` | `int` identity | PK |
+| `Title` | `nvarchar(150)` | Required |
+| `Body` | `nvarchar(1500)` | Required |
+| `PhotoKey` | `nvarchar(40)` | Nullable. Must be a key in `Photos.All` (credited site photos) |
+| `IsPublished` | `bit` | Only published stories are public |
+| `PublishedAt` | `datetime2` | Nullable, **UTC**. Set the first time the story is published, cleared when it is unpublished |
+| `CreatedAt`, `UpdatedAt` | `datetime2` | **UTC** |
+
 ## 4. Indexes
 
 | Table | Index | Purpose |
@@ -209,12 +281,17 @@ Unchanged from Revision 1. `DonationResponses` has a unique index on (`DonorProf
 | `BloodRequests` | `RequesterId` | Requester dashboard |
 | `DonationResponses` | Unique `(DonorProfileId, BloodRequestId)` | One response each |
 | `DonationHistories` | `(DonorProfileId, DonationDate)` | Cooldown |
+| `BloodBanks` | `City` | City filter |
+| `BloodDrives` | `EndsAt` | Upcoming drives |
+| `Stories` | `(IsPublished, PublishedAt)` | Public story list |
 
 ## 5. Delete behavior
 
 Everything is `Restrict`. Two FKs from `AccountVerifications` to `AspNetUsers` (`UserId`, `AdminId`) would create multiple cascade paths anyway. `VerificationDocuments → AccountVerifications` may be `Cascade` (documents belong to their verification). The service must also delete the **files** on disk when it deletes rows.
 
 Users are never hard-deleted in normal use. Lock the account with Identity lockout instead.
+
+The directory tables (`BloodBanks`, `BloodDrives`, `Stories`) have no foreign keys. Admins delete their rows outright; nothing else references them.
 
 ## 6. `OnModelCreating` sketch
 
@@ -228,6 +305,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<BloodRequest> BloodRequests => Set<BloodRequest>();
     public DbSet<DonationResponse> DonationResponses => Set<DonationResponse>();
     public DbSet<DonationHistory> DonationHistories => Set<DonationHistory>();
+    public DbSet<BloodBank> BloodBanks => Set<BloodBank>();
+    public DbSet<BloodDrive> BloodDrives => Set<BloodDrive>();
+    public DbSet<Story> Stories => Set<Story>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -302,6 +382,38 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             e.HasOne(x => x.BloodRequest).WithMany(r => r.DonationHistories)
              .HasForeignKey(x => x.BloodRequestId).OnDelete(DeleteBehavior.Restrict);
         });
+
+        b.Entity<BloodBank>(e =>
+        {
+            e.HasIndex(x => x.City);
+            e.Property(x => x.Name).HasMaxLength(150).IsRequired();
+            e.Property(x => x.AddressLine).HasMaxLength(200);
+            e.Property(x => x.City).HasMaxLength(80).IsRequired();
+            e.Property(x => x.Latitude).HasPrecision(8, 5);
+            e.Property(x => x.Longitude).HasPrecision(8, 5);
+            e.Property(x => x.Phone).HasMaxLength(40);
+            e.Property(x => x.Hours).HasMaxLength(120);
+        });
+
+        b.Entity<BloodDrive>(e =>
+        {
+            e.HasIndex(x => x.EndsAt);
+            e.Property(x => x.Title).HasMaxLength(150).IsRequired();
+            e.Property(x => x.Organizer).HasMaxLength(150);
+            e.Property(x => x.Venue).HasMaxLength(200).IsRequired();
+            e.Property(x => x.City).HasMaxLength(80).IsRequired();
+            e.Property(x => x.Latitude).HasPrecision(8, 5);
+            e.Property(x => x.Longitude).HasPrecision(8, 5);
+            e.Property(x => x.Details).HasMaxLength(1000);
+        });
+
+        b.Entity<Story>(e =>
+        {
+            e.HasIndex(x => new { x.IsPublished, x.PublishedAt });
+            e.Property(x => x.Title).HasMaxLength(150).IsRequired();
+            e.Property(x => x.Body).HasMaxLength(1500).IsRequired();
+            e.Property(x => x.PhotoKey).HasMaxLength(40);
+        });
     }
 }
 ```
@@ -316,7 +428,7 @@ dotnet ef migrations add <Name>                # when the model changes (Add-Mig
 dotnet ef database drop --force                # dev only: start over
 ```
 
-The two existing migrations are `CreateIdentitySchema` (the stock Identity tables) and `InitialBloodDonationSchema` (the `ApplicationUser` columns on `AspNetUsers`, the domain tables, indexes, the `CK_BloodRequest_Units` check and `Restrict` FKs).
+The existing migrations are `CreateIdentitySchema` (the stock Identity tables), `InitialBloodDonationSchema` (the `ApplicationUser` columns on `AspNetUsers`, the domain tables, indexes, the `CK_BloodRequest_Units` check and `Restrict` FKs), `AddRequestRemovalAudit` (the three removal columns on `BloodRequests`) and `AddDirectories` (the `BloodBanks`, `BloodDrives` and `Stories` tables with their indexes, plus the 4 starter blood banks, see §8).
 
 Rules: never edit pushed migrations, commit the migration and snapshot together, and use PascalCase names.
 
@@ -332,5 +444,8 @@ Rules: never edit pushed migrations, commit the migration and snapshot together,
 5. Demo requests: mixed urgency, cities, and deadlines, including one expired and one with an approximate location
 6. One user (`donor.apos@dugtong.test`) with a completed donation 1 month ago (cooldown demo) who also owns an open request (both modes demo)
 7. Responses: one Accepted (on a Matched request, so the owner sees contact + map), one Declined, two Completed with history rows. Everything is looked up by a natural key first, so restarting never duplicates data.
+8. Directory demo content: a few fictional upcoming blood drives and published stories, looked up by `Title`. Demo stories use only photos from `Photos.All`.
 
 Seeding runs only in the Development environment. See [setup-guide.md](setup-guide.md) for the account list.
+
+**Starter blood banks (every environment).** `AddDirectories` inserts four listings from the former OpenStreetMap extract (© OpenStreetMap contributors, ODbL 1.0). `ScopeBloodBanksToMetroManila` imports the supplied Metro Manila directory without replacing existing records. Imported listings have no phone or pin unless one was already present on a matching record. Hours come from the supplied directory; visitors should confirm with the facility. Admins can maintain these listings like any other entry.

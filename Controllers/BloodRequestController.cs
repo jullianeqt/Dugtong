@@ -12,9 +12,11 @@ public class BloodRequestController(IBloodRequestService requests, IRequestDetai
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     [Authorize(Roles = Roles.User)]
-    public async Task<IActionResult> Dashboard([FromServices] IDashboardService dashboards)
+    public async Task<IActionResult> Dashboard([FromServices] IDashboardService dashboards, string? tab)
     {
-        return View(await dashboards.BuildRequesterAsync(UserId));
+        var vm = await dashboards.BuildRequesterAsync(UserId);
+        vm.Tab = RequesterDashboardViewModel.ParseTab(tab);
+        return View(vm);
     }
 
     // Owner, admin, or a currently compatible donor; anyone else gets a 404 (decided in the service).
@@ -79,7 +81,7 @@ public class BloodRequestController(IBloodRequestService requests, IRequestDetai
             case RequestOutcome.NotVerified:
                 return RedirectToAction("Index", "Verification");
             case RequestOutcome.InvalidState:
-                TempData["Success"] = "Only open requests can be edited.";
+                TempData["Warning"] = "Only open requests can be edited.";
                 return RedirectToAction(nameof(Dashboard));
             default:
                 AddErrors(result);
@@ -89,32 +91,43 @@ public class BloodRequestController(IBloodRequestService requests, IRequestDetai
 
     [Authorize(Policy = Policies.VerifiedAccount)]
     [HttpPost]
-    public async Task<IActionResult> Cancel(int id)
+    public async Task<IActionResult> Cancel(int id, string? returnUrl)
     {
         var result = await requests.CancelAsync(UserId, id);
         if (result.Outcome == RequestOutcome.NotFound)
             return NotFound();
 
-        TempData["Success"] = result.Succeeded
-            ? "The request was cancelled."
-            : "Only open requests can be cancelled.";
-        return RedirectToAction(nameof(Dashboard));
+        if (result.Succeeded)
+            TempData["Success"] = "The request was cancelled.";
+        else
+            TempData["Warning"] = "Only open requests can be cancelled.";
+        return RedirectBack(returnUrl, nameof(Dashboard), id);
     }
 
     // Owner or Admin. Never automatic (a request is fulfilled only when the requester says so).
     [Authorize(Roles = $"{Roles.User},{Roles.Admin}")]
     [HttpPost]
-    public async Task<IActionResult> Fulfil(int id)
+    public async Task<IActionResult> Fulfil(int id, string? returnUrl)
     {
-        var result = await requests.FulfilAsync(UserId, User.IsInRole(Roles.Admin), id);
+        var isAdmin = User.IsInRole(Roles.Admin);
+        var result = await requests.FulfilAsync(UserId, isAdmin, id);
         if (result.Outcome == RequestOutcome.NotFound)
             return NotFound();
 
-        TempData["Success"] = result.Succeeded
-            ? "The request was marked as fulfilled."
-            : "That request can no longer be marked as fulfilled.";
-        return RedirectToAction(nameof(Dashboard));
+        if (result.Succeeded)
+            TempData["Success"] = "The request was marked as fulfilled.";
+        else
+            TempData["Warning"] = "That request can no longer be marked as fulfilled.";
+        // Admins have no requester dashboard; send them back to the request itself.
+        return RedirectBack(returnUrl, isAdmin ? nameof(Details) : nameof(Dashboard), id);
     }
+
+    private IActionResult RedirectBack(string? returnUrl, string fallbackAction, int id) =>
+        !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : fallbackAction == nameof(Details)
+                ? RedirectToAction(nameof(Details), new { id })
+                : RedirectToAction(fallbackAction);
 
     private void AddErrors(BloodRequestResult result)
     {

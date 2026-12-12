@@ -1,0 +1,21 @@
+/* Alerts page */
+.alert-feed { display: grid; gap: 0.75rem; margin: 0; padding: 0; }
+.alert-item.needs-attention { border-left: 4px solid var(--crimson); }
+.alert-item .min-w-0 { min-width: 0; }
+.alert-time { font-size: 0.875rem; }
+.alerts-tab-count {
+  display: inline-block;
+  min-width: 1.25rem;
+  margin-left: 0.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--ink-10);
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-align: center;
+}
+.dug-tabs .nav-link.active .alerts-tab-count { background: rgba(255, 255, 255, 0.25); }
+@media (max-width: 575.98px) {
+  .alert-item .card-body { flex-wrap: wrap; }
+  .alert-item .btn { margin-left: 3.5rem; }
+}

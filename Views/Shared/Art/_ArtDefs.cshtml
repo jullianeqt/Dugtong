@@ -1,0 +1,13 @@
+@* Shared SVG filters for the hand-drawn illustrations: "rough" wobbles the lines, "grain" adds print texture. Rendered once by the layout. *@
+<svg width="0" height="0" class="art-defs" aria-hidden="true" focusable="false">
+    <filter id="dug-rough">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" />
+        <feDisplacementMap in="SourceGraphic" scale="2.6" />
+    </filter>
+    <filter id="dug-grain">
+        <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="1" result="n" />
+        <feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0" result="g" />
+        <feComposite in="g" in2="SourceGraphic" operator="in" result="gg" />
+        <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="gg" /></feMerge>
+    </filter>
+</svg>

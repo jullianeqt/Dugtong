@@ -1,0 +1,152 @@
+/*
+ * Palette A — Clinical Trust
+ * Cool whites, slate typography and a true blood-red action colour make DUG+ONG
+ * feel like a dependable health service. Calm blue-teal accents and dark slate
+ * navy nights keep clinical clarity without changing the meaning of any status.
+ *
+ * WCAG contrast ratios (sRGB relative luminance; foreground / background):
+ * Pair                                          Light       Dark
+ * ink / paper                                   13.60:1     16.41:1
+ * ink / card                                    14.49:1     13.36:1
+ * on-navy / navy                                13.64:1     15.87:1
+ * white / crimson (primary button)               5.76:1      4.53:1
+ * white / crimson-dark (hover/active)             7.56:1      4.53:1
+ * white / maroon (danger button)                 11.08:1      4.53:1
+ * white / teal                                   6.17:1      4.56:1
+ * white / teal-dark                              8.42:1      4.56:1
+ * white / ok                                     5.87:1      4.52:1
+ * white / ok-dark                                8.55:1      4.52:1
+ * Bootstrap link / paper                         7.09:1     10.16:1
+ * Bootstrap link / card                          7.56:1      8.27:1
+ * Bootstrap link hover / card                    11.08:1      9.94:1
+ * maroon / link-hover-soft (outline hover)        9.51:1      3.35:1
+ * crimson-ink / paper                            7.09:1     10.16:1
+ * crimson-ink / crimson-soft                     6.48:1      8.49:1
+ * teal-dark / teal-soft                          7.24:1      4.52:1
+ * ok-dark / ok-soft                              7.40:1      4.52:1
+ * mango-ink / mango-soft                         7.28:1     11.54:1
+ * amber-dark / amber-soft                        7.28:1     11.54:1
+ * grey-ink / grey-soft                           6.51:1      7.88:1
+ * muted / paper                                 5.65:1      8.85:1
+ *
+ * Dark teal-soft and ok-soft intentionally relax soft/paper separation so their
+ * shared action colours meet 4.5:1 both as text and behind white button labels.
+ * Other dark soft tints contrast at least 1.15:1 against paper.
+ */
+:root[data-palette="a"] {
+  --paper: #f5f8fc;
+  --paper-2: #eaf0f6;
+  --paper-3: #dce6ef;
+  --card: #ffffff;
+  --ink: #182b3c;
+  --ink-80: rgba(24, 43, 60, .8);
+  --ink-70: rgba(24, 43, 60, .7);
+  --ink-35: rgba(24, 43, 60, .35);
+  --ink-20: rgba(24, 43, 60, .2);
+  --ink-10: rgba(24, 43, 60, .1);
+  --crimson: #c61f35;
+  --crimson-dark: #a6172b;
+  --crimson-soft: #fce9ed;
+  --crimson-ink: #a6172b;
+  --maroon: #780f26;
+  --mango: #eeb948;
+  --mango-soft: #fff3d7;
+  --mango-ink: #704800;
+  --teal: #146b78;
+  --teal-dark: #105561;
+  --teal-soft: #e0f1f4;
+  --ok: #247249;
+  --ok-dark: #185736;
+  --ok-soft: #e4f2e9;
+  --amber-dark: #704800;
+  --amber-soft: #fff3d7;
+  --muted: #526577;
+  --grey-soft: #eaf0f6;
+  --grey-ink: #43576a;
+  --grey-line: #97a9ba;
+  --link-hover-soft: #fce9ed;
+  --navy: #122b40;
+  --on-navy: #f5f8fc;
+  --shadow-ink: 3px 3px 0 rgba(24, 43, 60, .22);
+  --shadow-ink-sm: 2px 2px 0 rgba(24, 43, 60, .22);
+  --shadow-soft: 0 1px 2px rgba(24, 43, 60, .06), 0 6px 18px rgba(24, 43, 60, .08);
+  --focus-ring: 0 0 0 3px #146b78;
+  --bs-body-color: var(--ink);
+  --bs-body-bg: var(--paper);
+  --bs-emphasis-color: var(--ink);
+  --bs-secondary-color: var(--ink-70);
+  --bs-secondary-bg: var(--paper-2);
+  --bs-tertiary-bg: var(--paper-2);
+  --bs-border-color: var(--ink-20);
+  --bs-primary: #c61f35;
+  --bs-primary-rgb: 198, 31, 53;
+  --bs-danger: #c61f35;
+  --bs-danger-rgb: 198, 31, 53;
+  --bs-info-rgb: 20, 107, 120;
+  --bs-success-rgb: 36, 114, 73;
+  --bs-warning-rgb: 238, 185, 72;
+  --bs-link-color: #a6172b;
+  --bs-link-color-rgb: 166, 23, 43;
+  --bs-link-hover-color: #780f26;
+  --bs-link-hover-color-rgb: 120, 15, 38;
+  --bs-focus-ring-color: rgba(20, 107, 120, .6);
+}
+
+:root[data-palette="a"][data-theme="dark"] {
+  --paper: #0e1620;
+  --paper-2: #162330;
+  --paper-3: #203142;
+  --card: #1a2938;
+  --ink: #edf4fc;
+  --ink-80: rgba(237, 244, 252, .8);
+  --ink-70: rgba(237, 244, 252, .7);
+  --ink-35: rgba(237, 244, 252, .35);
+  --ink-20: rgba(237, 244, 252, .2);
+  --ink-10: rgba(237, 244, 252, .1);
+  --crimson: #cf4554;
+  --crimson-dark: #d04452;
+  --crimson-soft: #351f2a;
+  --crimson-ink: #ffabb3;
+  --maroon: #cf4554;
+  --mango: #eeb948;
+  --mango-soft: #302710;
+  --mango-ink: #ffe0a0;
+  --teal: #29818b;
+  --teal-dark: #29818b;
+  --teal-soft: #000405;
+  --ok: #2b8473;
+  --ok-dark: #2b8473;
+  --ok-soft: #010605;
+  --amber-dark: #ffe0a0;
+  --amber-soft: #302710;
+  --muted: #a5b7c9;
+  --grey-soft: #263746;
+  --grey-ink: #c4d1df;
+  --grey-line: #52687e;
+  --link-hover-soft: #351f2a;
+  --navy: #0a1a2a;
+  --on-navy: #edf4fc;
+  --shadow-ink: 3px 3px 0 rgba(0, 0, 0, .55);
+  --shadow-ink-sm: 2px 2px 0 rgba(0, 0, 0, .55);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .35);
+  --focus-ring: 0 0 0 3px #eeb948;
+  --bs-body-color: var(--ink);
+  --bs-body-bg: var(--paper);
+  --bs-emphasis-color: var(--ink);
+  --bs-secondary-color: var(--ink-70);
+  --bs-secondary-bg: var(--paper-2);
+  --bs-tertiary-bg: var(--paper-2);
+  --bs-border-color: var(--ink-20);
+  --bs-primary: #cf4554;
+  --bs-primary-rgb: 207, 69, 84;
+  --bs-danger: #cf4554;
+  --bs-danger-rgb: 207, 69, 84;
+  --bs-info-rgb: 41, 129, 139;
+  --bs-success-rgb: 43, 132, 115;
+  --bs-warning-rgb: 238, 185, 72;
+  --bs-link-color: #ffabb3;
+  --bs-link-color-rgb: 255, 171, 179;
+  --bs-link-hover-color: #ffc5cb;
+  --bs-link-hover-color-rgb: 255, 197, 203;
+  --bs-focus-ring-color: rgba(238, 185, 72, .6);
+}

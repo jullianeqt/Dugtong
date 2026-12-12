@@ -13,6 +13,9 @@ namespace Dugtong.Data
         public DbSet<BloodRequest> BloodRequests => Set<BloodRequest>();
         public DbSet<DonationResponse> DonationResponses => Set<DonationResponse>();
         public DbSet<DonationHistory> DonationHistories => Set<DonationHistory>();
+        public DbSet<BloodBank> BloodBanks => Set<BloodBank>();
+        public DbSet<BloodDrive> BloodDrives => Set<BloodDrive>();
+        public DbSet<Story> Stories => Set<Story>();
 
         protected override void OnModelCreating(ModelBuilder b)
         {
@@ -90,6 +93,38 @@ namespace Dugtong.Data
                  .HasForeignKey(x => x.DonorProfileId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.BloodRequest).WithMany(r => r.DonationHistories)
                  .HasForeignKey(x => x.BloodRequestId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            b.Entity<BloodBank>(e =>
+            {
+                e.HasIndex(x => x.City);
+                e.Property(x => x.Name).HasMaxLength(150).IsRequired();
+                e.Property(x => x.AddressLine).HasMaxLength(200);
+                e.Property(x => x.City).HasMaxLength(80).IsRequired();
+                e.Property(x => x.Latitude).HasPrecision(8, 5);
+                e.Property(x => x.Longitude).HasPrecision(8, 5);
+                e.Property(x => x.Phone).HasMaxLength(40);
+                e.Property(x => x.Hours).HasMaxLength(120);
+            });
+
+            b.Entity<BloodDrive>(e =>
+            {
+                e.HasIndex(x => x.EndsAt);
+                e.Property(x => x.Title).HasMaxLength(150).IsRequired();
+                e.Property(x => x.Organizer).HasMaxLength(150);
+                e.Property(x => x.Venue).HasMaxLength(200).IsRequired();
+                e.Property(x => x.City).HasMaxLength(80).IsRequired();
+                e.Property(x => x.Latitude).HasPrecision(8, 5);
+                e.Property(x => x.Longitude).HasPrecision(8, 5);
+                e.Property(x => x.Details).HasMaxLength(1000);
+            });
+
+            b.Entity<Story>(e =>
+            {
+                e.HasIndex(x => new { x.IsPublished, x.PublishedAt });
+                e.Property(x => x.Title).HasMaxLength(150).IsRequired();
+                e.Property(x => x.Body).HasMaxLength(1500).IsRequired();
+                e.Property(x => x.PhotoKey).HasMaxLength(40);
             });
         }
     }

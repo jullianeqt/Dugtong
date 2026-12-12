@@ -5,58 +5,73 @@
 @{
     ViewData["Title"] = "Requests";
 }
-<h1>Request moderation</h1>
+@section Head { <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /> }
 
-<ul class="nav nav-tabs mb-3">
-    <li class="nav-item"><a class="nav-link @(Model.Status is null ? "active" : "")" asp-action="Requests">All</a></li>
-    @foreach (var s in Enum.GetValues<RequestStatus>())
-    {
-        <li class="nav-item"><a class="nav-link @(Model.Status == s ? "active" : "")" asp-action="Requests" asp-route-status="@s">@s.GetDisplayName()</a></li>
-    }
-</ul>
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>Request moderation</h1>
+        <p class="lead">Remove spam or invalid requests. A reason is required and is kept on record.</p>
+    </div>
+</header>
+
+<nav aria-label="Request status">
+    <ul class="nav nav-pills dug-tabs mb-3">
+        <li class="nav-item"><a class="nav-link @(Model.Status is null ? "active" : "")" asp-action="Requests" aria-current="@(Model.Status is null ? "page" : null)">All</a></li>
+        @foreach (var s in Enum.GetValues<RequestStatus>())
+        {
+            <li class="nav-item"><a class="nav-link @(Model.Status == s ? "active" : "")" asp-action="Requests" asp-route-status="@s" aria-current="@(Model.Status == s ? "page" : null)">@s.GetDisplayName()</a></li>
+        }
+    </ul>
+</nav>
 
 @if (Model.Items.Count == 0)
 {
-    <p class="text-muted">No requests.</p>
+    <div class="empty-state">
+        @Html.Icon("clipboard-list", "empty-icon")
+        <h2>No requests</h2>
+        <p>@(Model.Status is null ? "Nobody has posted a request yet." : "No requests with this status.")</p>
+    </div>
 }
 else
 {
     <div class="table-responsive">
-        <table class="table table-hover align-middle">
+        <table class="table table-hover align-middle table-cards">
+            <caption class="visually-hidden">Blood requests</caption>
             <thead>
-                <tr><th>Requester</th><th>Blood type</th><th>Hospital</th><th>City</th><th>Urgency</th><th>Deadline</th><th>Status</th><th>Units</th><th></th></tr>
+                <tr><th>Requester</th><th>Blood type</th><th>Hospital</th><th>City</th><th>Urgency</th><th>Deadline</th><th>Status</th><th>Units</th><th><span class="visually-hidden">Actions</span></th></tr>
             </thead>
             <tbody>
                 @foreach (var x in Model.Items)
                 {
                     <tr>
-                        <td>@x.RequesterName</td>
-                        <td><partial name="_BloodTypeBadge" model="x.BloodType.GetDisplayName()" /></td>
-                        <td>@x.Hospital</td>
-                        <td>@x.City.GetDisplayName()</td>
-                        <td><partial name="_UrgencyBadge" model="x.Urgency" /></td>
-                        <td class="cell-date">@x.Deadline.PhDateTime()</td>
-                        <td><partial name="_StatusBadge" model="x.Status" /></td>
-                        <td class="text-nowrap">@x.CompletedUnits of @x.UnitsNeeded</td>
-                        <td class="text-nowrap">
+                        <td data-label="Requester">@x.RequesterName</td>
+                        <td data-label="Blood type"><partial name="_BloodTypeBadge" model="x.BloodType.GetDisplayName()" /></td>
+                        <td data-label="Hospital">@x.Hospital</td>
+                        <td data-label="City">@x.City.GetDisplayName()</td>
+                        <td data-label="Urgency"><partial name="_UrgencyBadge" model="x.Urgency" /></td>
+                        <td data-label="Deadline" class="cell-date">@x.Deadline.PhDateTime()</td>
+                        <td data-label="Status"><partial name="_StatusBadge" model="x.Status" /></td>
+                        <td data-label="Units" class="text-nowrap">@x.CompletedUnits of @x.UnitsNeeded</td>
+                        <td>
                             <div class="table-actions">
-                            <a class="btn btn-sm btn-outline-primary" asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Details</a>
-                            @if (x.CanRemove)
-                            {
-                                <form method="post" asp-action="Remove" asp-route-id="@x.BloodRequestId" asp-route-status="@Model.Status" class="d-inline-flex gap-1"
-                                      onsubmit="return confirm('Remove this request? Pending and accepted donor responses will be cancelled.');">
-                                    <input type="text" name="reason" class="form-control form-control-sm" maxlength="500" required
-                                           placeholder="Reason (required)" aria-label="Reason for removal" />
-                                    <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
-                                </form>
-                            }
-                            else if (x.Status == RequestStatus.Removed && x.RemovalReason is not null)
-                            {
-                                <div class="small text-muted text-wrap">
-                                    Reason: @x.RemovalReason<br />
-                                    Removed by @x.RemovedByName@(x.RemovedAt is { } at ? " on " + at.PhDateTime() : "")
-                                </div>
-                            }
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Details<span class="visually-hidden"> for the request at @x.Hospital</span></a>
+                                @if (x.CanRemove)
+                                {
+                                    <form method="post" asp-action="Remove" asp-route-id="@x.BloodRequestId" asp-route-status="@Model.Status" class="d-inline-flex gap-1"
+                                          onsubmit="return confirm('Remove this request? Pending and accepted donor responses will be cancelled.');">
+                                        <input type="text" name="reason" class="form-control form-control-sm reason-input" maxlength="500" required
+                                               placeholder="Reason (required)" aria-label="Reason for removing the request at @x.Hospital" />
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                                    </form>
+                                }
+                                else if (x.Status == RequestStatus.Removed && x.RemovalReason is not null)
+                                {
+                                    <div class="small text-muted text-wrap">
+                                        Reason: @x.RemovalReason<br />
+                                        Removed by @x.RemovedByName@(x.RemovedAt is { } at ? " on " + at.PhDateTime() : "")
+                                    </div>
+                                }
                             </div>
                         </td>
                     </tr>
