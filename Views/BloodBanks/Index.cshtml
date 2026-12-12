@@ -76,8 +76,9 @@ else
             @foreach (var b in Model.Banks)
             {
                 var dial = Dial(b.Phone);
-                <li class="dir-card" id="bank-@b.BloodBankId" data-marker-id="@b.BloodBankId" data-lat="@Coord(b.Latitude)" data-lng="@Coord(b.Longitude)">
-                    <div class="dir-card-head">
+                <li class="dir-card dir-entry" id="bank-@b.BloodBankId" data-marker-id="@b.BloodBankId" data-lat="@Coord(b.Latitude)" data-lng="@Coord(b.Longitude)">
+                    <div class="dir-entry-top">
+                        <span class="dir-badge" aria-hidden="true">@Html.Icon("droplet")</span>
                         <h2 class="dir-card-title">@b.Name</h2>
                         <span class="chip chip-teal dir-distance" data-distance hidden></span>
                     </div>
@@ -88,12 +89,12 @@ else
                             <li>@Html.Icon("clock")<span><span class="visually-hidden">Hours: </span>@b.Hours</span></li>
                         }
                     </ul>
-                    <div class="dir-actions">
+                    <div class="dir-actions dir-entry-actions">
                         <button type="button" class="btn btn-outline-secondary btn-sm" data-show-on-map="@b.BloodBankId" hidden>@Html.Icon("map-pin") View on map<span class="visually-hidden">: @b.Name</span></button>
-                        <a class="btn btn-outline-secondary btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=@Coord(b.Latitude),@Coord(b.Longitude)" target="_blank" rel="noopener">@Html.Icon("navigation") Get directions<span class="visually-hidden"> to @b.Name (opens Google Maps)</span></a>
+                        <a class="btn btn-outline-secondary btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=@Coord(b.Latitude),@Coord(b.Longitude)" target="_blank" rel="noopener">@Html.Icon("navigation") Directions<span class="visually-hidden"> to @b.Name (opens Google Maps)</span></a>
                         @if (dial.Any(char.IsAsciiDigit))
                         {
-                            <a class="btn btn-primary btn-sm" href="tel:@dial">@Html.Icon("phone") Call blood bank<span class="visually-hidden">: @b.Name</span></a>
+                            <a class="btn btn-outline-secondary btn-sm" href="tel:@dial">@Html.Icon("phone") Call<span class="visually-hidden"> @b.Name</span></a>
                         }
                     </div>
                 </li>

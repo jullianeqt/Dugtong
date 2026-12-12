@@ -45,8 +45,8 @@ else
         <ul class="dir-grid" aria-label="Upcoming blood drives" data-directory-list>
             @foreach (var d in Model.Drives)
             {
-                <li class="dir-card dir-drive" id="drive-@d.BloodDriveId" data-marker-id="@d.BloodDriveId">
-                    <div class="dir-drive-top">
+                <li class="dir-card dir-entry" id="drive-@d.BloodDriveId" data-marker-id="@d.BloodDriveId">
+                    <div class="dir-entry-top">
                         <partial name="_DateBadge" model="d" />
                         <h2 class="dir-card-title"><a asp-action="Details" asp-route-id="@d.BloodDriveId">@d.Title</a></h2>
                     </div>
@@ -54,7 +54,7 @@ else
                         <li>@Html.Icon("clock")<partial name="_DriveTime" model="(d, false)" /></li>
                         <li>@Html.Icon("map-pin")<span>@d.Venue, @d.City</span></li>
                     </ul>
-                    <div class="dir-actions dir-drive-actions">
+                    <div class="dir-actions dir-entry-actions">
                         <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@d.BloodDriveId">Details<span class="visually-hidden">: @d.Title</span></a>
                         <a class="btn btn-outline-secondary btn-sm" asp-action="Calendar" asp-route-id="@d.BloodDriveId" download>@Html.Icon("calendar") Add to calendar<span class="visually-hidden">: @d.Title</span></a>
                     </div>
