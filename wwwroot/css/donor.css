@@ -1,0 +1,186 @@
+/* =====================================================================
+   Donor mode pages: dashboard, requests near me, my donations, profile.
+   Uses the tokens from site.css only; no new colours.
+   ===================================================================== */
+
+/* ----- Profile summary ----- */
+.donor-hero { display: flex; gap: 1rem; align-items: center; }
+.donor-hero .type-badge { min-width: 4.5rem; height: 4.5rem; font-size: 1.85rem; border-radius: 18px; }
+.donor-hero h2 { font-size: 1.35rem; margin: 0 0 .15rem; }
+.donor-hero .meta { color: var(--ink-70); margin: 0; }
+.donor-hero .chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
+
+/* ----- Availability switch (a submit button styled as a switch) ----- */
+.avail-row { display: flex; align-items: center; gap: .9rem; }
+.avail-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 3.4rem;
+  height: 1.9rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper-2);
+  padding: 0;
+  transition: background-color .2s var(--ease-out);
+}
+.avail-switch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: .2rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  transform: translateY(-50%);
+  transition: left .2s var(--ease-out);
+}
+.avail-switch[aria-checked="true"] { background: var(--ok); }
+.avail-switch[aria-checked="true"]::after { left: calc(100% - 1.55rem); }
+.avail-switch:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.avail-switch:disabled { opacity: .6; }
+.avail-row .avail-label { font-weight: 800; margin: 0; }
+.avail-row .avail-help { color: var(--ink-70); margin: 0; font-size: .95rem; }
+@media (prefers-reduced-motion: reduce) {
+  .avail-switch, .avail-switch::after { transition: none; }
+}
+
+/* ----- Location card states ----- */
+.loc-state {
+  display: flex;
+  gap: .75rem;
+  align-items: flex-start;
+  border-radius: var(--radius);
+  border: 1.5px solid var(--ink-20);
+  background: var(--paper-2);
+  padding: .75rem .9rem;
+}
+.loc-state.is-on { background: var(--ok-soft); border-color: var(--ok); }
+.loc-state p { margin: 0; }
+.loc-state .loc-title { font-weight: 800; }
+.loc-status:empty { display: none; }
+.loc-status { margin-top: .75rem; }
+.loc-help summary { cursor: pointer; font-weight: 700; color: var(--bs-link-color); }
+.loc-help ol { margin: .5rem 0 0; padding-left: 1.2rem; }
+
+/* ----- Calendar date tile ----- */
+.cal-tile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 4.6rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-ink-sm);
+  overflow: hidden;
+  text-align: center;
+}
+.cal-tile .cal-month { display: block; width: 100%; background: var(--crimson); color: #fff; font-weight: 900; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; padding: .15rem .5rem; }
+.cal-tile .cal-day { font-size: 1.8rem; font-weight: 900; line-height: 1.1; padding-top: .2rem; }
+.cal-tile .cal-year { font-size: .75rem; font-weight: 800; color: var(--ink-70); padding-bottom: .3rem; }
+.cal-tile.is-ok .cal-month { background: var(--ok); }
+
+.cooldown-progress { height: .9rem; }
+.cooldown-progress .progress-bar { background-color: var(--mango); }
+
+/* ----- Numbered next steps ----- */
+.steps { list-style: none; padding: 0; margin: 0; counter-reset: step; display: grid; gap: .65rem; }
+.steps li { counter-increment: step; display: flex; gap: .7rem; align-items: flex-start; }
+.steps li::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 900;
+  font-size: .9rem;
+}
+
+/* ----- Compact request rows (dashboard preview) ----- */
+.req-row { display: flex; gap: .8rem; align-items: center; text-decoration: none; color: inherit; }
+.req-row + .req-row { border-top: 1.5px dashed var(--ink-20); }
+.req-row { padding: .75rem 0; }
+.req-row:hover .req-title { text-decoration: underline; }
+.req-row .req-title { font-weight: 800; margin: 0; }
+.req-row .req-meta { color: var(--ink-70); font-size: .92rem; margin: 0; }
+
+/* ----- Distance filter chips ----- */
+.filter-chips { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.filter-chips .filter-label { font-weight: 800; margin-right: .25rem; }
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: .3rem 1rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+.filter-chip:hover { background: var(--paper-2); color: var(--ink); }
+.filter-chip[aria-current="true"] { background: var(--ink); color: var(--paper); }
+.filter-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* ----- Donation timeline ----- */
+.timeline { list-style: none; margin: 0; padding: 0 0 0 1.4rem; border-left: 3px dashed var(--ink-20); margin-left: .6rem; }
+.timeline li { position: relative; padding-bottom: 1.25rem; }
+.timeline li:last-child { padding-bottom: 0; }
+.timeline li::before {
+  content: "";
+  position: absolute;
+  left: calc(-1.4rem - .6rem - 1.5px);
+  top: .2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--card);
+}
+.timeline li.is-milestone::before { background: var(--crimson); }
+.timeline .tl-date { font-size: .8rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-70); margin: 0; }
+.timeline .tl-title { font-weight: 800; margin: 0; }
+.timeline .tl-meta { color: var(--ink-70); margin: 0; font-size: .95rem; }
+
+/* ----- Milestones ----- */
+.milestones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; list-style: none; padding: 0; margin: 0; }
+@media (min-width: 576px) { .milestones { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.milestone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: .3rem;
+  padding: .9rem .5rem;
+  border-radius: var(--radius);
+  border: 1.5px dashed var(--ink-20);
+  background: var(--paper-2);
+  color: var(--ink-70);
+}
+.milestone .milestone-count { font-size: 1.6rem; font-weight: 900; line-height: 1; }
+.milestone .milestone-label { font-weight: 800; font-size: .9rem; }
+.milestone .milestone-date { font-size: .8rem; }
+.milestone.is-reached { border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); box-shadow: var(--shadow-ink-sm); }
+.milestone.is-reached .milestone-count { color: var(--crimson); }
+
+/* ----- Respond buttons ----- */
+.respond { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.respond form { margin: 0; }
+.respond-note { flex-basis: 100%; font-size: .85rem; color: var(--ink-70); margin: 0; }
+
+/* ----- Profile form sections ----- */
+.form-section + .form-section { margin-top: 1.5rem; }
+.form-section > h2 { font-size: 1.15rem; display: flex; align-items: center; gap: .5rem; margin-bottom: .35rem; }
+.form-section > .form-hint { margin-top: 0; margin-bottom: .9rem; }
+.form-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1.5rem; }
+@media (max-width: 575.98px) {
+  .form-actions .btn-primary { width: 100%; }
+}

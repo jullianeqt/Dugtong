@@ -1,0 +1,74 @@
+@using System.Globalization
+@model IReadOnlyList<BloodBank>
+@{
+    ViewData["Title"] = "Blood banks";
+}
+@section Head { <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /> }
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>Blood banks</h1>
+        <p class="lead">Manage all blood banks here. Only Metro Manila entries with no pin or a pin inside the Metro Manila bounds appear publicly; correct or remove legacy out-of-region entries.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="BloodBanks" asp-action="Index">@Html.Icon("eye") Public page</a>
+        <a class="btn btn-primary" asp-action="NewBloodBank">@Html.Icon("plus") Add blood bank</a>
+    </div>
+</header>
+
+<partial name="_ContentTabs" model="@("BloodBanks")" />
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">
+        @Html.Icon("building", "empty-icon")
+        <h2>No blood banks</h2>
+        <p>Add the first one so donors know where to go.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle table-cards">
+            <caption class="visually-hidden">Blood banks</caption>
+            <thead>
+                <tr><th>Name</th><th>City</th><th>Phone</th><th>Hours</th><th>Updated</th><th><span class="visually-hidden">Actions</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td data-label="Name">
+                            <strong>@b.Name</strong>
+                            @if (!string.IsNullOrEmpty(b.AddressLine)) { <span class="cell-sub">@b.AddressLine</span> }
+                        </td>
+                        <td data-label="City">
+                            @b.City
+                            @if (b.Latitude is { } latitude && b.Longitude is { } longitude)
+                            {
+                                <span class="cell-sub">@latitude.ToString(CultureInfo.InvariantCulture), @longitude.ToString(CultureInfo.InvariantCulture)</span>
+                            }
+                            else
+                            {
+                                <span class="cell-sub">No confirmed map pin</span>
+                            }
+                        </td>
+                        <td data-label="Phone" class="text-nowrap">@(b.Phone ?? "—")</td>
+                        <td data-label="Hours">@(b.Hours ?? "—")</td>
+                        <td data-label="Updated" class="cell-date">@b.UpdatedAt.PhDateTime()</td>
+                        <td>
+                            <div class="table-actions">
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="EditBloodBank" asp-route-id="@b.BloodBankId">@Html.Icon("pencil") Edit<span class="visually-hidden"> @b.Name</span></a>
+                                <form method="post" asp-action="DeleteBloodBank" asp-route-id="@b.BloodBankId" class="d-inline-flex"
+                                      onsubmit="return confirm('Delete this blood bank? It disappears from the public page.');">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">@Html.Icon("trash") Delete<span class="visually-hidden"> @b.Name</span></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

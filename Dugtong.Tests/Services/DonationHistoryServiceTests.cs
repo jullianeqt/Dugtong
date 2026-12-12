@@ -30,7 +30,7 @@ public sealed class DonationHistoryServiceTests : IDisposable
 
         var verification = new AccountVerificationService(_db, _clock);
         var cooldown = new DonationCooldownService(_db, _clock);
-        _sut = new DonationHistoryService(_db, cooldown);
+        _sut = new DonationHistoryService(_db, cooldown, _clock);
         _responses = new DonationResponseService(_db, new BloodCompatibilityService(), cooldown, verification,
             new BloodRequestService(_db, verification, new DistanceService(), _clock), _clock);
     }
@@ -124,6 +124,43 @@ public sealed class DonationHistoryServiceTests : IDisposable
         Assert.Equal(await cooldown.GetNextEligibleDateAsync(profile!.DonorProfileId), vm.NextEligibleDate);
         Assert.Equal(new DateOnly(2027, 1, 20), vm.NextEligibleDate);
         Assert.True(vm.InCooldown);
+    }
+
+    [Fact]
+    public async Task Mine_DerivesMilestonesAndCooldownProgress()
+    {
+        var (me, profile) = AddUser("Me Donor", BloodType.ONegative);
+        AddHistory(profile!, null, new DateOnly(2025, 2, 1));
+        AddHistory(profile!, null, new DateOnly(2025, 8, 1));
+        AddHistory(profile!, null, new DateOnly(2026, 10, 25));   // today is Nov 25, 2026 in Manila
+        _db.SaveChanges();
+
+        var vm = await _sut.GetMineAsync(me.Id);
+
+        Assert.Equal(3, vm.TotalDonations);
+        Assert.Equal(new DateOnly(2025, 2, 1), vm.Milestones.Single(m => m.Count == 1).ReachedOn);
+        Assert.Equal(new DateOnly(2026, 10, 25), vm.Milestones.Single(m => m.Count == 3).ReachedOn);
+        Assert.False(vm.Milestones.Single(m => m.Count == 5).Reached);
+        Assert.Equal(5, vm.NextMilestone);
+        Assert.Equal(new DateOnly(2027, 1, 25), vm.NextEligibleDate);
+        Assert.Equal(61, vm.DaysUntilEligible);                    // Nov 25 -> Jan 25
+        Assert.Equal(33, vm.CooldownPercent);                      // 31 of 92 days
+        Assert.Contains("DTSTART;VALUE=DATE:20270125", vm.EligibilityCalendar);
+    }
+
+    [Fact]
+    public async Task Mine_NotInCooldown_HasNoCalendarAndFullProgress()
+    {
+        var (me, profile) = AddUser("Me Donor", BloodType.ONegative);
+        AddHistory(profile!, null, new DateOnly(2026, 1, 1));
+        _db.SaveChanges();
+
+        var vm = await _sut.GetMineAsync(me.Id);
+
+        Assert.False(vm.InCooldown);
+        Assert.Equal(100, vm.CooldownPercent);
+        Assert.Equal(0, vm.DaysUntilEligible);
+        Assert.Null(vm.EligibilityCalendar);
     }
 
     [Fact]

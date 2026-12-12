@@ -1,0 +1,140 @@
+/*
+ * Palette C — Quiet Care
+ * Muted rose and blush surfaces pair with a steady wine red to make urgent
+ * information feel approachable. Sage greens and gentle amber accents bring
+ * a sense of calm and reassurance without losing their functional roles.
+ *
+ * WCAG contrast ratios (foreground / background):
+ *                              Light       Dark
+ * Ink / paper                  13.95:1     14.62:1
+ * Ink / card                   14.72:1     12.47:1
+ * White / primary button        7.20:1      7.20:1
+ * White / primary hover         9.53:1      9.53:1
+ * White on crimson-dark (hover)  9.53:1      9.70:1
+ * White / info button           5.65:1      5.65:1
+ * White / success button        5.70:1      5.70:1
+ * Link / paper                  9.04:1      9.97:1
+ * Crimson dark / paper          9.04:1      9.97:1
+ * Crimson ink / crimson soft    7.98:1      8.42:1
+ * Link hover / paper            9.04:1     12.41:1
+ * On-navy / navy               13.61:1     13.61:1
+ */
+:root[data-palette="c"] {
+  --paper: #fcf8f7;
+  --paper-2: #f5edec;
+  --paper-3: #ebe1e1;
+  --card: #ffffff;
+  --ink: #30252c;
+  --ink-80: rgba(48, 37, 44, .8);
+  --ink-70: rgba(48, 37, 44, .7);
+  --ink-35: rgba(48, 37, 44, .35);
+  --ink-20: rgba(48, 37, 44, .2);
+  --ink-10: rgba(48, 37, 44, .1);
+  --crimson: #8b3e55;
+  --crimson-dark: #703047;
+  --crimson-soft: #f7e7eb;
+  --crimson-ink: #703047;
+  --maroon: #703047;
+  --mango: #d5a75b;
+  --mango-soft: #fbf0da;
+  --mango-ink: #704a18;
+  --teal: #526d60;
+  --teal-dark: #465e52;
+  --teal-soft: #e9f1eb;
+  --ok: #526d57;
+  --ok-dark: #465e4a;
+  --ok-soft: #eaf2e9;
+  --amber-dark: #704a18;
+  --amber-soft: #fbf0da;
+  --muted: #6d6067;
+  --grey-soft: #eee9e9;
+  --grey-ink: #5e5259;
+  --grey-line: #c8bdbf;
+  --link-hover-soft: #f7e7eb;
+  --navy: #332734;
+  --on-navy: #fff9f8;
+  --shadow-ink: 3px 3px 0 var(--ink);
+  --shadow-ink-sm: 2px 2px 0 var(--ink);
+  --shadow-soft: 0 1px 2px rgba(48, 37, 44, .06), 0 6px 18px rgba(48, 37, 44, .07);
+  --focus-ring: 0 0 0 3px var(--mango);
+
+  --bs-body-color: var(--ink);
+  --bs-body-bg: var(--paper);
+  --bs-emphasis-color: var(--ink);
+  --bs-secondary-color: var(--ink-70);
+  --bs-secondary-bg: var(--paper-2);
+  --bs-tertiary-bg: var(--paper-2);
+  --bs-border-color: var(--ink-20);
+  --bs-primary: var(--crimson);
+  --bs-primary-rgb: 139, 62, 85;
+  --bs-danger: var(--crimson);
+  --bs-danger-rgb: 139, 62, 85;
+  --bs-info-rgb: 82, 109, 96;
+  --bs-success-rgb: 82, 109, 87;
+  --bs-warning-rgb: 213, 167, 91;
+  --bs-link-color: var(--crimson-dark);
+  --bs-link-color-rgb: 112, 48, 71;
+  --bs-link-hover-color: var(--maroon);
+  --bs-link-hover-color-rgb: 112, 48, 71;
+  --bs-focus-ring-color: rgba(213, 167, 91, .6);
+}
+
+:root[data-palette="c"][data-theme="dark"] {
+  --paper: #211c21;
+  --paper-2: #292229;
+  --paper-3: #362d34;
+  --card: #30282e;
+  --ink: #f7edef;
+  --ink-80: rgba(247, 237, 239, .86);
+  --ink-70: rgba(247, 237, 239, .72);
+  --ink-35: rgba(247, 237, 239, .35);
+  --ink-20: rgba(247, 237, 239, .22);
+  --ink-10: rgba(247, 237, 239, .1);
+  --crimson: #8b3e55;
+  --crimson-dark: #6f2f44;
+  --crimson-soft: #3f2230;
+  --crimson-ink: #f3b8c7;
+  --maroon: #703047;
+  --mango: #d5a75b;
+  --mango-soft: #fbf0da;
+  --mango-ink: #704a18;
+  --teal: #526d60;
+  --teal-dark: #465e52;
+  --teal-soft: #e9f1eb;
+  --ok: #526d57;
+  --ok-dark: #465e4a;
+  --ok-soft: #eaf2e9;
+  --amber-dark: #704a18;
+  --amber-soft: #fbf0da;
+  --muted: #c0afb6;
+  --grey-soft: #40373e;
+  --grey-ink: #ded1d5;
+  --grey-line: #83747c;
+  --link-hover-soft: #3f2230;
+  --navy: #332734;
+  --on-navy: #fff9f8;
+  --shadow-ink: 3px 3px 0 rgba(0, 0, 0, .55);
+  --shadow-ink-sm: 2px 2px 0 rgba(0, 0, 0, .55);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .35);
+  --focus-ring: 0 0 0 3px var(--mango);
+
+  --bs-body-color: var(--ink);
+  --bs-body-bg: var(--paper);
+  --bs-emphasis-color: var(--ink);
+  --bs-secondary-color: var(--ink-70);
+  --bs-secondary-bg: var(--paper-2);
+  --bs-tertiary-bg: var(--paper-2);
+  --bs-border-color: var(--ink-20);
+  --bs-primary: var(--crimson);
+  --bs-primary-rgb: 139, 62, 85;
+  --bs-danger: var(--crimson);
+  --bs-danger-rgb: 139, 62, 85;
+  --bs-info-rgb: 82, 109, 96;
+  --bs-success-rgb: 82, 109, 87;
+  --bs-warning-rgb: 213, 167, 91;
+  --bs-link-color: #f3b8c7;
+  --bs-link-color-rgb: 243, 184, 199;
+  --bs-link-hover-color: #f8d5dc;
+  --bs-link-hover-color-rgb: 248, 213, 220;
+  --bs-focus-ring-color: rgba(213, 167, 91, .6);
+}

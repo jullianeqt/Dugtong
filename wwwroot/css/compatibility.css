@@ -1,0 +1,206 @@
+/* Blood types page (/Home/Compatibility). Tokens only, so the dark theme carries over. */
+
+/* ---- Explorer ---- */
+.compat-page .compat-tool {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  scroll-margin-top: 6rem;
+}
+
+@media (min-width: 992px) {
+  .compat-page .compat-tool {
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+  }
+}
+
+.compat-page .compat-tool-label {
+  font-size: .8rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--ink-70);
+  margin-bottom: .6rem;
+}
+
+.compat-page .compat-tool-result {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .75rem 1.25rem;
+  align-items: center;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--paper-2);
+}
+
+.compat-page .compat-tool-current {
+  grid-row: span 2;
+  min-width: 4.5rem;
+  height: 4.5rem;
+  font-size: 1.75rem;
+}
+
+.compat-page .compat-flow-title {
+  font-size: .75rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--ink-70);
+  margin-bottom: .4rem;
+}
+
+.compat-page .compat-flow.is-give .compat-flow-title::before {
+  content: "→ ";
+  color: var(--crimson);
+}
+
+.compat-page .compat-flow.is-receive .compat-flow-title::before {
+  content: "← ";
+  color: var(--crimson);
+}
+
+.compat-page .compat-chips {
+  min-height: 2rem;
+}
+
+/* ---- Full chart ---- */
+.compat-page .compat-chart {
+  margin-top: 2.5rem;
+}
+
+.compat-page .compat-chart-wrap {
+  position: relative; /* contains the visually-hidden cell labels inside the scroll box */
+  overflow-x: auto;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-ink);
+  padding: 1rem;
+}
+
+.compat-page .compat-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 6px;
+  table-layout: fixed;
+  min-width: 560px;
+}
+
+.compat-page .compat-grid th,
+.compat-page .compat-grid td {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.compat-page .compat-grid thead th:first-child,
+.compat-page .compat-grid tbody th {
+  width: 7rem;
+}
+
+.compat-page .compat-grid thead th {
+  font-weight: 900;
+  font-size: .95rem;
+  padding: .4rem 0;
+}
+
+.compat-page .compat-grid .compat-grid-corner {
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--ink-70);
+  text-align: left;
+}
+
+.compat-page .compat-grid td {
+  height: 2.6rem;
+  border-radius: 10px;
+  outline: 2px solid transparent; /* lets the selected outline fade in */
+  outline-offset: -2px;
+}
+
+.compat-page .compat-grid td.is-yes {
+  background: var(--ok-soft);
+}
+
+.compat-page .compat-grid td.is-no {
+  background: transparent;
+}
+
+.compat-page .compat-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: .85rem;
+  height: .85rem;
+  border-radius: 999px;
+  vertical-align: middle;
+}
+
+.compat-page .compat-dot.is-yes {
+  background: var(--ok-dark);
+}
+
+.compat-page .compat-dot.is-no {
+  background: transparent;
+  border: 2px solid var(--ink-20);
+}
+
+/* Crosshair: selected type's row and column, plus hover row. */
+.compat-page .compat-grid tr.is-selected th .type-badge {
+  box-shadow: 0 0 0 3px var(--crimson-soft);
+}
+
+.compat-page .compat-grid thead th.is-selected {
+  color: var(--crimson);
+}
+
+.compat-page .compat-grid tr.is-selected td,
+.compat-page .compat-grid td.is-selected {
+  outline-color: var(--crimson);
+}
+
+.compat-page .compat-grid tbody tr:hover td {
+  filter: brightness(.97);
+}
+
+/* Stays a real table caption (display:flex would pull it into the grid in WebKit). */
+.compat-page .compat-grid-legend {
+  caption-side: bottom;
+  text-align: right;
+  padding: .75rem 0 0;
+  font-size: .85rem;
+  font-weight: 700;
+  color: var(--ink-70);
+}
+
+.compat-page .compat-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin-left: 1.25rem;
+}
+
+.compat-page .compat-note {
+  margin-top: .85rem;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--ink-70);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .compat-page .compat-grid td {
+    transition: outline-color .15s;
+  }
+}
+
+/* High-contrast mode repaints the transparent base outline, so only selected cells keep one. */
+@media (forced-colors: active) {
+  .compat-page .compat-grid td {
+    outline-style: none;
+  }
+
+  .compat-page .compat-grid tr.is-selected td,
+  .compat-page .compat-grid td.is-selected {
+    outline: 2px solid Highlight;
+  }
+}

@@ -1,0 +1,119 @@
+/*
+Palette: Bayanihan — Slug: b
+Sun-warm creams, heritage red, golden mango, and jeepney-inspired teal bring a hopeful, community-driven character with a refined finish.
+The dark mode deepens the same colors for comfortable nighttime use while preserving strong text, link, and chrome contrast.
+
+Contrast ratios (WCAG):
+| Mode  | Ink on paper | Ink on card | Primary button (white on crimson) | Link | on-navy on navy |
+|-------|--------------|-------------|-----------------------------------|------|-----------------|
+| Light | 13.4:1       | 16.8:1      | 6.4:1                             | 6.4:1| 13.4:1          |
+| Dark  | 14.5:1       | 13.1:1      | 6.4:1                             | 6.4:1| 14.5:1          |
+| White on crimson-dark (hover) | 9.65:1 (light) | 9.37:1 (dark) | | | |
+*/
+
+:root[data-palette="b"] {
+  --paper: #fff8eb;
+  --paper-2: #f4e7d0;
+  --paper-3: #ead8b8;
+  --card: #fffdf8;
+  --ink: #292116;
+  --ink-80: rgba(41, 33, 22, .8);
+  --ink-70: rgba(41, 33, 22, .7);
+  --ink-35: rgba(41, 33, 22, .35);
+  --ink-20: rgba(41, 33, 22, .2);
+  --ink-10: rgba(41, 33, 22, .1);
+  --crimson: #a91f32;
+  --crimson-dark: #861829;
+  --crimson-soft: #f8e2df;
+  --crimson-ink: #861829;
+  --maroon: #6c1824;
+  --mango: #e6a51a;
+  --mango-soft: #fff0c9;
+  --mango-ink: #654100;
+  --teal: #16766f;
+  --teal-dark: #105b55;
+  --teal-soft: #dcefeb;
+  --ok: #28764c;
+  --ok-dark: #205b3b;
+  --ok-soft: #e1f0e5;
+  --amber-dark: #704400;
+  --amber-soft: #faedcf;
+  --muted: #62594b;
+  --grey-soft: #f0e9dc;
+  --grey-ink: #51493d;
+  --grey-line: #988b75;
+  --link-hover-soft: #f5e8d9;
+  --navy: #202b32;
+  --on-navy: #fff8eb;
+  --shadow-ink: 3px 3px 0 #292116;
+  --shadow-ink-sm: 2px 2px 0 #292116;
+  --shadow-soft: 0 1px 2px rgba(41, 33, 22, .06), 0 6px 18px rgba(41, 33, 22, .07);
+  --focus-ring: 0 0 0 3px #e6a51a;
+
+  --bs-primary: #a91f32;
+  --bs-primary-rgb: 169, 31, 50;
+  --bs-danger: #a91f32;
+  --bs-danger-rgb: 169, 31, 50;
+  --bs-info-rgb: 22, 118, 111;
+  --bs-success-rgb: 40, 118, 76;
+  --bs-warning-rgb: 230, 165, 26;
+  --bs-link-color: #861829;
+  --bs-link-color-rgb: 134, 24, 41;
+  --bs-link-hover-color: #6c1824;
+  --bs-link-hover-color-rgb: 108, 24, 36;
+  --bs-focus-ring-color: rgba(230, 165, 26, .6);
+}
+
+:root[data-palette="b"][data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #191812;
+  --paper-2: #25231b;
+  --paper-3: #302c22;
+  --card: #211f18;
+  --ink: #f7edd9;
+  --ink-80: rgba(247, 237, 217, .86);
+  --ink-70: rgba(247, 237, 217, .72);
+  --ink-35: rgba(247, 237, 217, .35);
+  --ink-20: rgba(247, 237, 217, .22);
+  --ink-10: rgba(247, 237, 217, .1);
+  --crimson: #a91f32;
+  --crimson-dark: #8a1828;
+  --crimson-soft: #3d2022;
+  --crimson-ink: #ffaaa9;
+  --maroon: #f18a91;
+  --mango: #f3c45b;
+  --mango-soft: #3b301a;
+  --mango-ink: #ffdc91;
+  --teal: #58b8ac;
+  --teal-dark: #79d2c6;
+  --teal-soft: #193531;
+  --ok: #65b985;
+  --ok-dark: #8bd5a5;
+  --ok-soft: #1d3525;
+  --amber-dark: #ffd27c;
+  --amber-soft: #3a301c;
+  --muted: #c1b7a5;
+  --grey-soft: #302e26;
+  --grey-ink: #d5cbb9;
+  --grey-line: #817866;
+  --link-hover-soft: #3d2920;
+  --navy: #111b20;
+  --on-navy: #fff8eb;
+  --shadow-ink: 3px 3px 0 rgba(0, 0, 0, .55);
+  --shadow-ink-sm: 2px 2px 0 rgba(0, 0, 0, .55);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .35);
+  --focus-ring: 0 0 0 3px #f3c45b;
+
+  --bs-primary: #a91f32;
+  --bs-primary-rgb: 169, 31, 50;
+  --bs-danger: #a91f32;
+  --bs-danger-rgb: 169, 31, 50;
+  --bs-info-rgb: 88, 184, 172;
+  --bs-success-rgb: 101, 185, 133;
+  --bs-warning-rgb: 243, 196, 91;
+  --bs-link-color: #f18a91;
+  --bs-link-color-rgb: 241, 138, 145;
+  --bs-link-hover-color: #f3c45b;
+  --bs-link-hover-color-rgb: 243, 196, 91;
+  --bs-focus-ring-color: rgba(243, 196, 91, .6);
+}
