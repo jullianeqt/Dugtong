@@ -1,6 +1,6 @@
 # Google Maps Setup
 
-DUG+ONG uses **Google Maps Platform** for maps and the request form's hospital search when an API key is configured (decision D-25 in [decisions.md](decisions.md)). The hospital finder (`/Hospitals`) does not use Google at all (D-26).
+DUG+ONG uses **Google Maps Platform** for maps and the request form's hospital search when an API key is configured (decision D-25 in [decisions.md](decisions.md)). The blood bank and blood drive maps do not use Google at all (D-30).
 
 > **The request form's hospital search only works with a configured key.** Without a key, the "Find the hospital on Google Maps" box on the request form is hidden. The app never shows made-up hospitals.
 
@@ -10,7 +10,7 @@ DUG+ONG uses **Google Maps Platform** for maps and the request form's hospital s
 |---|---|---|
 | Request form map (drop/drag a pin, "Use my current location", city recentre) | Leaflet + OpenStreetMap | Google Maps (advanced markers) |
 | Request details / donor request list maps | Leaflet + OpenStreetMap | Google Maps |
-| Hospital finder (`/Hospitals`) | Leaflet + bundled OpenStreetMap list (D-26) | Same: always Leaflet, no Google calls |
+| Blood bank and blood drive maps (`/BloodBanks`, `/BloodDrives`) | Leaflet + OpenStreetMap, Philippine bounds (D-30) | Same: always Leaflet, no Google calls |
 | Hospital search on the request form | Hidden (type the name, drop a pin) | Picks a hospital and fills name, city, and pin |
 | Distance sorting of matches (server) | Unchanged (Haversine, D-11) | Unchanged |
 
@@ -53,7 +53,7 @@ Maps__GoogleMapId=<your-map-id>          (optional)
 
 | Key | Default | Purpose |
 |---|---|---|
-| `Maps:GoogleApiKey` | empty | Turns Google Maps on. Empty = Leaflet fallback, no hospital search box on the request form (`/Hospitals` needs no key) |
+| `Maps:GoogleApiKey` | empty | Turns Google Maps on. Empty = Leaflet fallback, no hospital search box on the request form (the blood bank and blood drive maps need no key) |
 | `Maps:GoogleMapId` | empty → `DEMO_MAP_ID` | Map ID, required for advanced markers. `DEMO_MAP_ID` is fine for testing. For production create one under **Google Maps Platform → Map management** (JavaScript, Vector) |
 | `Maps:TileUrl` | OpenStreetMap | Leaflet tiles, used only when there is no key |
 
@@ -63,7 +63,7 @@ Restart the app after changing secrets. The key is only written into the page's 
 
 - `Views/Shared/_GoogleMapsLoader.cshtml` renders `window.dugtongMaps` and Google's **dynamic library import** bootstrap (`v: "weekly"`, `language: "en"`, `region: "PH"`) once per page, then `wwwroot/js/map.js`.
 - `wwwroot/js/map.js` (`DugMap`) wraps Google (`importLibrary("maps" | "marker" | "core")`, `AdvancedMarkerElement`) and Leaflet behind one small API, plus Haversine, Metro Manila bounds and nearest-city helpers.
-- `/Hospitals` (`HospitalsController`, `wwwroot/js/hospitals.js`) sets `ViewData["ForceLeaflet"]`, so it stays on Leaflet even with a key. It searches the bundled `wwwroot/data/hospitals-metro-manila.json` in the browser (D-26).
+- `/BloodBanks` and `/BloodDrives` (`wwwroot/js/directory-map.js`) set `ViewData["ForceLeaflet"]`, so they stay on Leaflet even with a key, limited to the Philippine bounds (D-30).
 - The request form's hospital box (`_HospitalSearch.cshtml`, `wwwroot/js/hospital-search.js`) uses **Text Search** on demand (Search button or Enter), not the Place Autocomplete widget. This sends one request per search instead of one per keystroke, and keeps the form's own inputs.
 - Results outside the Metro Manila box and permanently closed places are dropped. Distances are straight-line estimates computed in the browser.
 
