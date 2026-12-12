@@ -73,7 +73,7 @@
 }
 else
 {
-    <div class="dir-layout" data-directory>
+    <div class="dir-layout dir-layout-bloodbanks @(hasPins ? "has-map" : "no-map")" data-directory>
         <ol class="dir-list" aria-label="Blood banks" data-directory-list>
             @foreach (var b in Model.Banks)
             {
