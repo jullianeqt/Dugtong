@@ -66,7 +66,7 @@
     }
 
     function defaultPinText(kind) {
-        return kind === 'hospital' ? 'H' : kind === 'bloodbank' ? 'B' : kind === 'me' ? 'Me' : kind === 'donor' ? 'D' : '';
+        return kind === 'hospital' ? 'H' : kind === 'bloodbank' ? 'B' : kind === 'me' ? 'Me' : kind === 'donor' ? 'D' : kind === 'drive' ? 'D' : '';
     }
 
     // ----- Google provider -----
@@ -364,14 +364,14 @@
                 const h = map.addMarker({ lat: lat, lng: lng, kind: 'hospital', title: 'Hospital', onClick: function () { map.openInfo(h, label); } });
                 points.push({ lat: lat, lng: lng });
             }
-            // Extra pins (accepted donors, or hospitals on the donor list). The server only renders
-            // data-markers for viewers allowed to see them.
+            // Extra pins (accepted donors, hospitals on the donor list, blood banks, blood drives). The server only
+            // renders data-markers for viewers allowed to see them.
             let extra = [];
             try { extra = JSON.parse(el.dataset.markers || '[]'); } catch (e) { extra = []; }
             if (!Array.isArray(extra)) extra = [];
             extra.forEach(function (m) {
                 if (!m || typeof m.lat !== 'number' || typeof m.lng !== 'number') return;
-                const kind = m.kind === 'donor' ? 'donor' : 'hospital';
+                const kind = m.kind === 'donor' || m.kind === 'bloodbank' || m.kind === 'drive' ? m.kind : 'hospital';
                 let content;
                 if (typeof m.href === 'string' && m.href) {
                     content = document.createElement('a');

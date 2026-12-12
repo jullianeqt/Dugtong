@@ -43,30 +43,6 @@ public class BloodRequestService(
 
     public BloodRequestViewModel NewForm() => new() { Deadline = RoundToMinute(ManilaTime.ToManila(Now.AddDays(1))) };
 
-    public BloodRequestViewModel NewForm(string? hospital, decimal? lat, decimal? lng, string? city)
-    {
-        var vm = NewForm();
-
-        var name = hospital?.Trim() ?? "";
-        if (name.Length > BloodRequestViewModel.HospitalMaxLength)
-            name = name[..BloodRequestViewModel.HospitalMaxLength].TrimEnd();
-        vm.Hospital = name;
-
-        // Only a complete pin inside Metro Manila is kept; anything else falls back to the city centroid later.
-        if (lat is { } la && lng is { } ln && distance.IsInsideMetroManila((double)la, (double)ln))
-        {
-            vm.Latitude = Math.Round(la, 6);
-            vm.Longitude = Math.Round(ln, 6);
-        }
-
-        if (!string.IsNullOrWhiteSpace(city)
-            && Enum.TryParse<MetroManilaCity>(city.Trim(), ignoreCase: true, out var parsed)
-            && Enum.IsDefined(parsed))
-            vm.City = parsed;
-
-        return vm;
-    }
-
     public async Task<BloodRequestResult> CreateAsync(string userId, BloodRequestViewModel vm)
     {
         if (!await verification.IsVerifiedAsync(userId))

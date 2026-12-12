@@ -1,0 +1,13 @@
+@* A drive's start and end in Philippine time, e.g. "Sat, Jul 12 · 8:00 AM – 2:00 PM". WithYear adds the year. *@
+@using System.Globalization
+@model (Dugtong.Models.BloodDrive Drive, bool WithYear)
+@{
+    var inv = CultureInfo.InvariantCulture;
+    var start = ManilaTime.ToManila(Model.Drive.StartsAt);
+    var end = ManilaTime.ToManila(Model.Drive.EndsAt);
+    var dayFormat = Model.WithYear ? "ddd, MMM d, yyyy" : "ddd, MMM d";
+    var text = start.Date == end.Date
+        ? $"{start.ToString(dayFormat, inv)} · {start.ToString("h:mm tt", inv)} – {end.ToString("h:mm tt", inv)}"
+        : $"{start.ToString(dayFormat, inv)}, {start.ToString("h:mm tt", inv)} – {end.ToString(dayFormat, inv)}, {end.ToString("h:mm tt", inv)}";
+}
+<time datetime="@start.ToString("yyyy-MM-dd'T'HH:mm", inv)+08:00">@text</time>

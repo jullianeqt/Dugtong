@@ -31,7 +31,7 @@
         {
             <a asp-controller="Donor" asp-action="Requests" aria-current="@Current("Donor/Requests")">@Html.Icon("droplet") Nearby</a>
         }
-        <a asp-controller="Hospitals" asp-action="Index" aria-current="@Current("Hospitals/*")">@Html.Icon("hospital") Hospitals</a>
+        <a asp-controller="BloodBanks" asp-action="Index" aria-current="@Current("BloodBanks/*")">@Html.Icon("map-pin") Blood banks</a>
         <a asp-controller="Alerts" asp-action="Index" aria-current="@Current("Alerts/*")">@Html.Icon("bell") Alerts</a>
         <a asp-controller="Donor" asp-action="EditProfile" aria-current="@Current("Donor/EditProfile", "Verification/*")">@Html.Icon("user") Me</a>
     }

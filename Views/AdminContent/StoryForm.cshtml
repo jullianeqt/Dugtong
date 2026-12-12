@@ -1,0 +1,60 @@
+@model Dugtong.ViewModels.Directory.StoryFormViewModel
+@{
+    var id = ViewData["EntityId"] as int?;
+    var editing = id is not null;
+    var heading = editing ? "Edit story" : "Write story";
+    ViewData["Title"] = heading;
+    var photos = Photos.All.Select(p => new SelectListItem(p.Title, p.Key));
+}
+@section Head { <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /> }
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>@heading</h1>
+    </div>
+</header>
+
+<div class="row">
+    <div class="col-lg-8">
+        <form method="post" asp-action="@(editing ? "EditStory" : "NewStory")" asp-route-id="@id" novalidate class="card">
+            <div class="card-body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label">Title</label>
+                    <input asp-for="Title" class="form-control" maxlength="150" autocomplete="off" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Body" class="form-label">Story</label>
+                    <textarea asp-for="Body" class="form-control" rows="8" maxlength="1500" aria-describedby="body-hint"></textarea>
+                    <div id="body-hint" class="form-hint">Up to 1,500 characters. Use only names and details people agreed to share.</div>
+                    <span asp-validation-for="Body" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="PhotoKey" class="form-label">Photo (optional)</label>
+                    <select asp-for="PhotoKey" asp-items="photos" class="form-select" aria-describedby="photo-hint">
+                        <option value="">No photo</option>
+                    </select>
+                    <div id="photo-hint" class="form-hint">Choose from the site's credited photos. See them all on <a asp-controller="Home" asp-action="Credits" target="_blank" rel="noopener">Photo credits</a>.</div>
+                    <span asp-validation-for="PhotoKey" class="text-danger"></span>
+                </div>
+                <div class="form-check">
+                    <input asp-for="IsPublished" class="form-check-input" aria-describedby="publish-hint" />
+                    <label asp-for="IsPublished" class="form-check-label">Published</label>
+                    <div id="publish-hint" class="form-hint">Published stories appear on the public Stories page. Unpublish to hide one without deleting it.</div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" data-loading-text="Saving…">@Html.Icon("check") @(editing ? "Save changes" : "Save story")</button>
+                    <a asp-action="Stories" class="btn btn-link">Cancel</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

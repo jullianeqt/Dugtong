@@ -85,7 +85,7 @@
                         <h2>@Html.Icon("heart") You're likely ready</h2>
                         <p>Based on your answers, you can probably donate. The blood bank will still do a quick health check and the final screening.</p>
                         <div class="form-actions">
-                            <a class="btn btn-primary" href="~/Hospitals">@Html.Icon("hospital") Find a hospital</a>
+                            <a class="btn btn-primary" asp-controller="BloodBanks" asp-action="Index">@Html.Icon("hospital") Find a blood bank</a>
                             <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Compatibility">Who can I help?</a>
                         </div>
                     </div>
