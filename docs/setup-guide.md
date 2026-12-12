@@ -50,7 +50,7 @@ On a fresh clone, restore packages first (otherwise `dotnet ef` fails with NETSD
 dotnet restore
 ```
 
-Create or update the database (applies `CreateIdentitySchema`, `InitialBloodDonationSchema` and `AddRequestRemovalAudit`):
+Create or update the database (including the Metro Manila blood bank import):
 
 ```powershell
 dotnet ef database update
@@ -91,7 +91,11 @@ Environment variables work too (`Seed__AdminPassword`, `Seed__DemoPassword`), wh
 |---|---|---|
 | `Storage:UploadRoot` | `App_Data/uploads` | Where verification files are saved (outside `wwwroot`, git-ignored) |
 | `Storage:MaxFileBytes` | `5242880` | Max size per uploaded file (5 MB) |
-| `Maps:TileUrl` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Leaflet tile layer |
+| `Maps:TileUrl` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Leaflet tile layer (used when there is no Google key) |
+| `Maps:GoogleApiKey` | empty | Google Maps browser key. **Set it with User Secrets** (`dotnet user-secrets set "Maps:GoogleApiKey" "..."`) or the `Maps__GoogleApiKey` environment variable, never in `appsettings.json`. Empty = Leaflet maps and no hospital search box on the request form |
+| `Maps:GoogleMapId` | empty (→ `DEMO_MAP_ID`) | Google map ID for advanced markers |
+
+The hospital search box on the request form **only works with a Google key**. See [google-maps-setup.md](google-maps-setup.md) for the APIs to enable and how to restrict the key. The blood bank and blood drive maps need no key: they always use Leaflet (D-30).
 
 Uploads are saved as `{yyyy}/{MM}/{guid}.{ext}` under the upload root. Seed documents are written to `App_Data/uploads/seed/` as "SAMPLE ID — NOT REAL" images. Make sure `.gitignore` contains `App_Data/uploads/`. Never commit real IDs.
 
@@ -99,7 +103,8 @@ Uploads are saved as `{yyyy}/{MM}/{guid}.{ext}` under the upload root. Seed docu
 
 - The browser Geolocation API works on `https://localhost` and `http://localhost`. For HTTPS, trust the dev certificate once: `dotnet dev-certs https --trust`.
 - To test other locations: Chrome/Edge DevTools → **⋮ → More tools → Sensors → Location**. Enter Metro Manila coordinates (e.g. `14.5764, 121.0851` for Pasig). Enter `14.20, 121.00` to test the "outside Metro Manila" rejection.
-- Maps (Leaflet) need internet access to load OpenStreetMap tiles.
+- Maps need internet access: OpenStreetMap tiles (Leaflet, no key) or Google Maps (key configured).
+- With a Google key, add your dev origins (`https://localhost:7179/*`, `http://localhost:5081/*`) to the key's website restrictions, or the map shows `RefererNotAllowedMapError`.
 
 ## 7. Run
 
@@ -109,7 +114,7 @@ dotnet run --launch-profile https      # https://localhost:7179 and http://local
 
 or press **F5** in Visual Studio. With `ASPNETCORE_ENVIRONMENT=Development` (the launch profiles set it), startup:
 - seeds the roles `User` and `Admin`;
-- creates `admin@dugtong.test` and the demo accounts, requests, responses and history (all fake; `.test` emails skip the Gmail rule that applies to real registrations);
+- creates `admin@dugtong.test` and the demo accounts, requests, responses, history, blood drives and stories (all fake; `.test` emails skip the Gmail rule that applies to real registrations);
 - shows the EF migrations page if the database is behind.
 
 Seeding is idempotent, so restarting never duplicates rows.
@@ -153,6 +158,8 @@ The suite (518 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQL
 | Upload fails with 400 / "request body too large" | The form limit is 11 MB total (`FormOptions.MultipartBodyLengthLimit`); each file is limited to `Storage:MaxFileBytes`. The form needs `enctype="multipart/form-data"` |
 | "Share my location" does nothing | Use `localhost`/HTTPS, allow location in the browser site settings, check the console |
 | Map is grey / has no tiles | No internet, or `Maps:TileUrl` is wrong |
+| `/BloodBanks` shows no blood banks | Clear the city filter, then check that the database is up to date and that **Admin → Content** has listings in Metro Manila |
+| Google map shows an error or "For development purposes only" | Key restrictions, disabled APIs or billing. See the troubleshooting table in [google-maps-setup.md](google-maps-setup.md) |
 | Unverified user is redirected to `/Verification` | Expected: posting and accepting need an Approved verification. Approve the account as admin |
 | Migration fails: "multiple cascade paths" | Use `DeleteBehavior.Restrict` (see `database-design.md` §5) |
 | `The term 'Add-Migration' is not recognized` | `Microsoft.EntityFrameworkCore.Tools` is already referenced. Restart VS, or use `dotnet ef migrations add <Name>` |

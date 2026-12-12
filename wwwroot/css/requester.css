@@ -1,0 +1,172 @@
+/* Requester mode pages: dashboard, request form, request details, received donations.
+   Builds on the tokens and components in site.css. */
+
+/* ----- Dashboard ----- */
+.req-cta-icon { width: 3.25rem; height: 3.25rem; }
+.req-cta-icon svg { width: 1.6rem; height: 1.6rem; }
+
+.req-tabs { flex-wrap: wrap; gap: .35rem; }
+.req-tab-count {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-left: .3rem;
+  padding: 0 .4em;
+  border-radius: 999px;
+  background: var(--ink-10);
+  font-size: .8em;
+  text-align: center;
+}
+.req-tabs .nav-link.active .req-tab-count { background: rgba(255, 255, 255, .25); }
+
+.req-card.is-closed { background: var(--paper-2); }
+.req-card.is-closed .type-badge { filter: saturate(.55); }
+.req-card-link { color: inherit; text-decoration: none; }
+.req-card-link:hover, .req-card-link:focus-visible { text-decoration: underline; }
+.req-card .kv { grid-template-columns: max-content 1fr; }
+
+.req-ended {
+  display: flex;
+  gap: .5rem;
+  align-items: flex-start;
+  padding: .6rem .8rem;
+  border-radius: var(--radius-sm);
+  background: var(--grey-soft);
+  border: 1.5px dashed var(--grey-line);
+  font-size: .92rem;
+  font-weight: 700;
+  color: var(--grey-ink);
+}
+
+.units-progress .progress-bar.is-complete { background-color: var(--ok); }
+
+.req-received li {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  padding: .55rem 0;
+  border-bottom: 1px solid var(--ink-10);
+}
+.req-received li:last-child { border-bottom: 0; }
+
+/* ----- Request form ----- */
+fieldset.req-step { min-width: 0; }
+.req-step-title { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; }
+.req-step-title:focus { outline: none; }
+.req-step-title:focus-visible { box-shadow: var(--focus-ring); border-radius: 6px; }
+.req-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--teal-soft);
+  border: 1.5px solid var(--ink);
+  color: var(--teal-dark);
+  font-size: 1rem;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+/* Steps: without JS every section shows; with JS only the active one does. */
+.is-stepped .req-step:not(.is-active) { display: none; }
+.req-stepper-bar { background-color: var(--teal); width: 25%; transition: width .25s var(--ease-out); }
+
+.req-initials { max-width: 12rem; text-transform: uppercase; }
+
+.req-type-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+.req-type-tile {
+  display: grid;
+  place-items: center;
+  min-height: 3.75rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: 1.35rem;
+  font-weight: 900;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color .15s, transform .15s var(--ease-out);
+}
+.req-type-tile:hover { background: var(--paper-2); }
+.btn-check:checked + .req-type-tile {
+  background: var(--crimson);
+  color: #fff;
+  box-shadow: var(--shadow-ink);
+}
+.btn-check:focus-visible + .req-type-tile,
+.btn-check:focus-visible + .req-choice { box-shadow: var(--focus-ring); }
+.input-validation-error + .req-type-tile { border-color: var(--crimson); }
+
+.req-compat { padding: .75rem 1rem; border-radius: var(--radius); background: var(--paper-2); }
+
+.req-choice {
+  display: block;
+  padding: .75rem 1rem;
+  border: 1.5px solid var(--ink-20);
+  border-radius: var(--radius);
+  background: var(--card);
+  cursor: pointer;
+}
+.req-choice:hover { border-color: var(--ink); }
+.req-choice-title { display: block; font-weight: 900; }
+.req-choice-help { display: block; font-size: .92rem; color: var(--ink-70); }
+.btn-check:checked + .req-choice { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.btn-check:checked + .req-choice .req-choice-help { color: color-mix(in srgb, var(--on-navy) 85%, transparent); }
+
+.req-units { display: flex; gap: .5rem; align-items: stretch; max-width: 14rem; }
+.req-units .form-control { font-size: 1.25rem; font-weight: 900; }
+.req-units .btn { min-width: 2.75rem; font-size: 1.25rem; padding-inline: .6rem; }
+.req-deadline { max-width: 18rem; }
+
+.req-review { margin: 0; border: 1.5px solid var(--ink); border-radius: var(--radius); background: var(--paper); }
+.req-review > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 .75rem;
+  padding: .6rem .9rem;
+  border-bottom: 1px solid var(--ink-10);
+}
+.req-review > div:last-child { border-bottom: 0; }
+.req-review dt { grid-column: 1; font-size: .78rem; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-70); }
+.req-review dd { grid-column: 1; margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.req-review dd.is-missing { color: var(--crimson-ink); }
+.req-review .btn-link { grid-column: 2; grid-row: 1 / span 2; }
+
+.req-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+@media (max-width: 575.98px) {
+  /* Keep the step buttons in reach above the bottom nav on phones. */
+  .is-stepped .req-actions {
+    position: sticky;
+    bottom: 4.5rem;
+    z-index: 5;
+    padding: .6rem;
+    margin-inline: -.6rem;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--paper) 95%, transparent);
+    backdrop-filter: blur(4px);
+  }
+  .req-actions .btn:not(.btn-link) { flex: 1 1 auto; }
+  .req-type-tile { min-height: 3.25rem; font-size: 1.15rem; }
+}
+
+/* ----- Request details ----- */
+.req-summary .tracker li { font-size: .85rem; }
+.req-map #map { border: 1.5px solid var(--ink) !important; border-radius: var(--radius-lg) !important; }
+.req-contact { padding: .75rem 1rem; border-radius: var(--radius); background: var(--paper-2); }
+.req-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: 1.4rem;
+  font-weight: 900;
+  letter-spacing: .02em;
+  color: var(--ink);
+  text-decoration: none;
+}
+.req-phone:hover, .req-phone:focus-visible { color: var(--crimson-dark); text-decoration: underline; }
+.req-complete { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; }
+
+@media (prefers-reduced-motion: reduce) {
+  .req-stepper-bar, .req-type-tile { transition: none; }
+}

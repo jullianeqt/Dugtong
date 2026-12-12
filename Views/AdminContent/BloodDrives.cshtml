@@ -1,0 +1,69 @@
+@model IReadOnlyList<BloodDrive>
+@inject Dugtong.Services.IBloodDriveService Drives
+@{
+    ViewData["Title"] = "Blood drives";
+}
+@section Head { <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /> }
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>Blood drives</h1>
+        <p class="lead">Upcoming drives appear on the public Blood drives page until they end. Times are Manila time.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="BloodDrives" asp-action="Index">@Html.Icon("eye") Public page</a>
+        <a class="btn btn-primary" asp-action="NewBloodDrive">@Html.Icon("plus") Post blood drive</a>
+    </div>
+</header>
+
+<partial name="_ContentTabs" model="@("BloodDrives")" />
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">
+        @Html.Icon("calendar", "empty-icon")
+        <h2>No blood drives</h2>
+        <p>Post a drive so donors can find it and add it to their calendar.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle table-cards">
+            <caption class="visually-hidden">Blood drives</caption>
+            <thead>
+                <tr><th>Drive</th><th>Venue</th><th>Starts</th><th>Ends</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    var ended = Drives.HasEnded(d);
+                    <tr>
+                        <td data-label="Drive">
+                            <strong>@d.Title</strong>
+                            @if (!string.IsNullOrEmpty(d.Organizer)) { <span class="cell-sub">@d.Organizer</span> }
+                        </td>
+                        <td data-label="Venue">
+                            @d.Venue
+                            <span class="cell-sub">@d.City</span>
+                        </td>
+                        <td data-label="Starts" class="cell-date">@d.StartsAt.PhDateTime()</td>
+                        <td data-label="Ends" class="cell-date">@d.EndsAt.PhDateTime()</td>
+                        <td data-label="Status"><span class="badge @(ended ? "text-bg-secondary" : "text-bg-info")">@(ended ? "Ended" : "Upcoming")</span></td>
+                        <td>
+                            <div class="table-actions">
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="BloodDrives" asp-action="Details" asp-route-id="@d.BloodDriveId">@Html.Icon("eye") View<span class="visually-hidden"> @d.Title</span></a>
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="EditBloodDrive" asp-route-id="@d.BloodDriveId">@Html.Icon("pencil") Edit<span class="visually-hidden"> @d.Title</span></a>
+                                <form method="post" asp-action="DeleteBloodDrive" asp-route-id="@d.BloodDriveId" class="d-inline-flex"
+                                      onsubmit="return confirm('Delete this blood drive? Its page and calendar link stop working.');">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">@Html.Icon("trash") Delete<span class="visually-hidden"> @d.Title</span></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

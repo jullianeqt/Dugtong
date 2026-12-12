@@ -1,0 +1,22 @@
+@* Progress of a blood request: Open -> Matched -> Fulfilled. Expired and Removed requests left the flow,
+   so they get a short note instead of a half-finished tracker. *@
+@model RequestStatus
+@if (Model is RequestStatus.Expired or RequestStatus.Removed)
+{
+    <p class="req-ended mb-0">
+        @Html.Icon(Model == RequestStatus.Expired ? "clock" : "x")
+        @(Model == RequestStatus.Expired
+            ? "This request expired. Its deadline passed before it was marked fulfilled."
+            : "This request was cancelled or removed. Donors no longer see it.")
+    </p>
+}
+else
+{
+    var step = Model switch { RequestStatus.Open => 0, RequestStatus.Matched => 1, _ => 3 };
+    string Css(int i) => i < step ? "is-done" : i == step ? "is-current" : "";
+    <ol class="tracker" aria-label="Request progress">
+        <li class="@Css(0)" aria-current="@(step == 0 ? "step" : null)">Open</li>
+        <li class="@Css(1)" aria-current="@(step == 1 ? "step" : null)">Matched</li>
+        <li class="@(step == 3 ? "is-done" : "")">Fulfilled</li>
+    </ol>
+}

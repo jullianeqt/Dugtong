@@ -1,0 +1,64 @@
+/* A single donation journey, with three illustrated stops. */
+.hiw-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem 1.5rem; }
+.hiw-hand { color: var(--crimson-ink); font-family: var(--font-hand); font-size: 1.65rem; font-weight: 700; }
+.hiw-journey { position: relative; isolation: isolate; padding-top: 3.5rem; }
+.hiw-route { position: absolute; z-index: -1; top: .5rem; left: 0; width: 100%; height: 6rem; overflow: visible; }
+.hiw-route { -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%); mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%); }
+.hiw-route path { fill: none; stroke: var(--crimson); stroke-width: 3; stroke-dasharray: 7 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.hiw-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; list-style: none; padding: 0; margin: 0; }
+.hiw-step { min-width: 0; display: flex; padding-top: 1.25rem; }
+.hiw-match { --hiw-tint: var(--mango-soft); padding-top: 3rem; }
+.hiw-request { --hiw-tint: var(--crimson-soft); }
+.hiw-confirm { --hiw-tint: var(--teal-soft); }
+.hiw-card { position: relative; display: flex; flex-direction: column; width: 100%; background: var(--hiw-tint); border: 1.5px solid var(--ink); border-radius: 1.5rem .6rem 1.5rem .6rem; box-shadow: var(--shadow-ink); padding: 0 1.4rem 1.25rem; transition: transform .2s ease, box-shadow .2s ease; }
+.hiw-number { position: absolute; z-index: 1; top: -2.5rem; left: 1rem; width: 3.6rem; height: 4.3rem; }
+.hiw-number svg { display: block; width: 100%; height: 100%; fill: var(--crimson); stroke: var(--ink); stroke-width: 1.5; }
+.hiw-number > span { position: absolute; inset: 1.1rem 0 0; text-align: center; font: 700 2.6rem/1 var(--font-hand); color: #fff; }
+.hiw-art { width: 100%; height: 10rem; margin-top: -2.1rem; margin-bottom: .5rem; }
+.hiw-art > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.hiw-copy { flex: 1; }
+.hiw-title { margin: 0 0 .85rem; font-size: clamp(1.4rem, 1.8vw, 1.7rem); line-height: 1.15; overflow-wrap: anywhere; }
+.hiw-en { display: block; margin-top: .3rem; color: var(--ink-70); font-size: .78rem; letter-spacing: .13em; text-transform: uppercase; font-weight: 800; }
+.hiw-copy > p { color: var(--ink-80); line-height: 1.65; margin: 0 0 1.4rem; }
+.hiw-note { position: relative; display: flex; align-items: flex-start; gap: .6rem; padding: 1rem .85rem; margin: auto -.35rem 0; background: var(--card); border: 1.5px dashed var(--ink-35); border-radius: .2rem; font-size: .88rem; line-height: 1.5; font-weight: 700; color: var(--ink); }
+.hiw-art [stroke="#182b3c"] { stroke: var(--ink); }
+.hiw-art [fill="#f5f8fc"] { fill: var(--card); }
+.hiw-art [fill="#fff3d7"] { fill: var(--mango-soft); }
+.hiw-art [fill="#e0f1f4"] { fill: var(--teal-soft); }
+.hiw-art [fill="#c61f35"] { fill: var(--crimson); }
+.hiw-art [fill="#146b78"] { fill: var(--teal); }
+.hiw-note::before { content: ""; position: absolute; top: -.3rem; right: 1rem; width: 2.4rem; height: .6rem; background: var(--mango); opacity: .7; transform: rotate(-5deg); }
+.hiw-note .icon { flex: 0 0 1.1rem; width: 1.1rem; height: 1.1rem; margin-top: .15rem; color: var(--crimson-ink); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .hiw-card:hover { transform: translateY(-6px) rotate(-.6deg); box-shadow: 5px 8px 0 var(--ink-20); }
+    .hiw-match .hiw-card:hover { transform: translateY(-6px) rotate(.6deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .hiw-route path { animation: hiw-flow 24s linear infinite; }
+}
+@keyframes hiw-flow { to { stroke-dashoffset: -160; } }
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .hiw-steps { gap: 1.1rem; }
+    .hiw-card { padding-inline: 1rem; }
+    .hiw-art { height: 8rem; }
+    .hiw-copy > p { font-size: .94rem; line-height: 1.6; }
+    .hiw-note { padding: .8rem .6rem; font-size: .8rem; gap: .4rem; }
+}
+@media (max-width: 767.98px) {
+    .hiw-heading { gap: .25rem; }
+    .hiw-hand { font-size: 1.45rem; }
+    .hiw-journey { padding-top: 2.5rem; }
+    .hiw-route { display: none; }
+    .hiw-journey::before { content: ""; position: absolute; z-index: -1; top: 3rem; bottom: 2rem; left: 1rem; border-left: 3px dashed var(--crimson); }
+    .hiw-journey::before { -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%); }
+    .hiw-steps { grid-template-columns: minmax(0, 1fr); gap: 3.5rem; padding-left: 2.6rem; }
+    .hiw-step, .hiw-match { padding-top: 0; }
+    .hiw-card { padding-inline: 1.2rem; }
+    .hiw-number { top: 1rem; left: -3.2rem; width: 3.1rem; height: 3.7rem; }
+    .hiw-number > span { font-size: 2.2rem; inset-block-start: 1rem; }
+    .hiw-art { height: 9rem; margin-top: -2rem; }
+    .hiw-title { font-size: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hiw-section *, .hiw-section *::before, .hiw-section *::after { animation: none !important; transition: none !important; }
+}

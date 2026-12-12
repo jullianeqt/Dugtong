@@ -1,0 +1,93 @@
+@using System.Globalization
+@using Dugtong.Data
+@using Dugtong.Models.Enums
+@model Dugtong.ViewModels.Directory.BloodBankFormViewModel
+@{
+    var id = ViewData["EntityId"] as int?;
+    var editing = id is not null;
+    var heading = editing ? "Edit blood bank" : "Add blood bank";
+    ViewData["Title"] = heading;
+    var inv = CultureInfo.InvariantCulture;
+}
+@section Head { <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /> }
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>@heading</h1>
+    </div>
+</header>
+
+<div class="row">
+    <div class="col-lg-8">
+        <form method="post" asp-action="@(editing ? "EditBloodBank" : "NewBloodBank")" asp-route-id="@id" novalidate class="card">
+            <div class="card-body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label">Name</label>
+                    <input asp-for="Name" class="form-control" maxlength="150" autocomplete="off" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="AddressLine" class="form-label">Address (optional)</label>
+                    <input asp-for="AddressLine" class="form-control" maxlength="200" autocomplete="off" />
+                    <span asp-validation-for="AddressLine" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="City" class="form-label">City or municipality</label>
+                    <select asp-for="City" class="form-select">
+                        <option value="">Select a Metro Manila city or municipality</option>
+                        @foreach (var city in Enum.GetValues<MetroManilaCity>().Select(c => c.GetDisplayName()).OrderBy(c => c))
+                        {
+                            <option value="@city">@city</option>
+                        }
+                    </select>
+                    <span asp-validation-for="City" class="text-danger"></span>
+                </div>
+
+                <fieldset class="mb-3" aria-describedby="coords-hint">
+                    <legend class="form-label fs-6">Map pin (optional)</legend>
+                    <div class="field-pair">
+                        <div>
+                            <label asp-for="Latitude" class="form-label">Latitude</label>
+                            <input asp-for="Latitude" type="number" step="any" inputmode="decimal" class="form-control"
+                                   min="@MetroManilaCities.MinLatitude.ToString(inv)" max="@MetroManilaCities.MaxLatitude.ToString(inv)"
+                                   value="@Model.Latitude?.ToString(inv)" />
+                            <span asp-validation-for="Latitude" class="text-danger"></span>
+                        </div>
+                        <div>
+                            <label asp-for="Longitude" class="form-label">Longitude</label>
+                            <input asp-for="Longitude" type="number" step="any" inputmode="decimal" class="form-control"
+                                   min="@MetroManilaCities.MinLongitude.ToString(inv)" max="@MetroManilaCities.MaxLongitude.ToString(inv)"
+                                   value="@Model.Longitude?.ToString(inv)" />
+                            <span asp-validation-for="Longitude" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <p id="coords-hint" class="form-hint mb-0">Leave both coordinates blank if the pin is unconfirmed; the address will still be listed. Otherwise, copy the entrance coordinates from an online map: latitude first, longitude second. The pin must be in Metro Manila.</p>
+                </fieldset>
+
+                <div class="mb-3">
+                    <label asp-for="Phone" class="form-label">Phone (optional)</label>
+                    <input asp-for="Phone" type="tel" class="form-control" maxlength="40" inputmode="tel" autocomplete="off" />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </div>
+                <div>
+                    <label asp-for="Hours" class="form-label">Hours (optional)</label>
+                    <input asp-for="Hours" class="form-control" maxlength="120" autocomplete="off" aria-describedby="hours-hint" />
+                    <div id="hours-hint" class="form-hint">For example: Mon–Sat 8:00 AM–5:00 PM. Leave blank if you have not confirmed them.</div>
+                    <span asp-validation-for="Hours" class="text-danger"></span>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" data-loading-text="Saving…">@Html.Icon("check") @(editing ? "Save changes" : "Add blood bank")</button>
+                    <a asp-action="BloodBanks" class="btn btn-link">Cancel</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

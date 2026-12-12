@@ -1,0 +1,48 @@
+/* A community keepsake and a connected, three-part donation note. */
+.lb-band { background: var(--paper-2); color: var(--ink); border-bottom: var(--border); }
+.lb-band > .banig { border-top: 0; }
+.lb-inner { padding-block: clamp(3.5rem, 7vw, 6rem); }
+.lb-story { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-items: center; }
+.lb-copy, .lb-keepsake { min-width: 0; }
+.lb-eyebrow { margin: 0 0 .8rem; color: var(--crimson-ink); }
+.lb-title { margin: 0; font-size: clamp(1.8rem, 1.2rem + 1.6vw, 2.65rem); font-weight: 900; line-height: 1.2; letter-spacing: -.035em; text-wrap: pretty; }
+.lb-title > span { color: var(--teal-dark); }
+.lb-lead { max-width: 43ch; margin: 1.35rem 0 0; color: var(--ink-80); font-size: 1.05rem; line-height: 1.7; }
+.lb-keepsake { position: relative; padding: .8rem; border: var(--border); border-radius: 1.25rem; background: var(--card); box-shadow: var(--shadow-ink); }
+.lb-keepsake::before { content: ""; position: absolute; z-index: 1; top: -.55rem; left: 37%; width: 26%; height: 1.1rem; border: 1px solid var(--mango-ink); background: var(--mango-soft); transform: rotate(-4deg); }
+.lb-keepsake .photo-frame { overflow: visible; aspect-ratio: auto; background: transparent; border: 0; box-shadow: none; }
+.lb-keepsake .photo-credit { position: relative; inset: auto; display: block; width: fit-content; max-width: 100%; min-height: 32px; padding: .4rem .65rem; margin: .55rem 0 0; border: 1px solid var(--ink-20); border-radius: .45rem; background: var(--card); color: var(--ink); font-size: .75rem; }
+.lb-keepsake .photo-credit:hover, .lb-keepsake .photo-credit:focus-visible { background: var(--navy); color: var(--on-navy); }
+.lb-keepsake .photo-frame img { position: static; display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border: var(--border); border-radius: .7rem; }
+.lb-keepsake .photo:hover .photo-frame img { transform: none; }
+.lb-keepsake .photo-caption { margin: .5rem 0 .25rem; text-align: center; color: var(--ink); font-size: 1.8rem; }
+.lb-fact { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 1.5rem; margin-top: 2.5rem; padding: clamp(1.2rem, 3vw, 2rem); border: var(--border); border-radius: 1.25rem; background: var(--card); box-shadow: var(--shadow-ink); }
+.lb-fact-copy { min-width: 0; }
+.lb-claim { margin: 0 0 1rem; color: var(--ink-80); font-size: .98rem; line-height: 1.65; }
+.lb-claim strong { display: block; margin-bottom: .6rem; color: var(--crimson-ink); font-size: 2rem; font-weight: 900; line-height: 1; }
+.lb-claim strong > span { display: inline-block; font-family: var(--font-hand); font-size: 3.5rem; transform: rotate(-6deg); }
+.lb-link { min-height: 44px; }
+.lb-components { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; min-width: 0; }
+.lb-source { grid-column: 1 / -1; justify-self: center; width: 3.4rem; height: 4rem; color: var(--crimson-ink); }
+.lb-components svg { display: block; width: 100%; height: 100%; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lb-source svg { fill: var(--crimson-soft); }
+.lb-branches { grid-column: 1 / -1; color: var(--ink-35); }
+.lb-components .lb-branches { height: 1.75rem; }
+.lb-component { display: flex; flex-direction: column; align-items: center; gap: .45rem; margin-inline: .25rem; padding: .8rem .25rem; border: 1.5px solid var(--ink-20); border-radius: .8rem; font-size: .8rem; font-weight: 800; text-align: center; }
+.lb-component svg { width: 3.6rem; max-width: 100%; height: 2.8rem; }
+.lb-cells { background: var(--crimson-soft); color: var(--crimson-ink); }
+.lb-plasma { background: var(--mango-soft); color: var(--mango-ink); }
+.lb-platelets { background: var(--teal-soft); color: var(--teal-dark); }
+[data-theme="dark"] .lb-title > span, [data-theme="dark"] .lb-component { color: var(--ink); }
+@media (min-width: 768px) {
+    .lb-fact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; }
+    .lb-components { padding-left: 1.5rem; border-left: 1.5px dashed var(--ink-35); }
+}
+@media (min-width: 992px) {
+    .lb-story { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 3.5rem; }
+    .lb-keepsake { margin-inline: .5rem; transform: rotate(1.5deg); }
+    .lb-fact { margin-top: 3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lb-band *, .lb-band *::before, .lb-band *::after { animation: none !important; transition: none !important; }
+}

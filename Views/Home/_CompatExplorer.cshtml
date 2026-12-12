@@ -1,0 +1,50 @@
+@model Dugtong.ViewModels.CompatExplorerViewModel
+@*
+    "Who can donate?" explorer. Each type is a real link (?type=...), so it works without JavaScript.
+    public.js upgrades it in place from data-compat, which the server builds from IBloodCompatibilityService.
+*@
+@{
+    var selected = Model.SelectedEntry;
+    var action = ViewContext.RouteData.Values["action"] as string;
+}
+<div class="compat-explorer" id="compat-explorer" data-compat="@Model.ToJson()">
+    <p class="compat-explorer-hint" id="compat-explorer-label">Pick a blood type</p>
+    <ul class="type-picker list-unstyled" aria-labelledby="compat-explorer-label">
+        @foreach (var e in Model.Entries)
+        {
+            var current = e.Type == Model.Selected;
+            <li>
+                <a class="type-pick" href="@Url.Action(action, "Home", new { type = e.Type })#compat-explorer"
+                   data-type="@e.Type" aria-current="@(current ? "true" : null)">@e.Label</a>
+            </li>
+        }
+    </ul>
+
+    <div class="row g-3 mt-1" aria-live="polite">
+        <div class="col-12 col-md-6">
+            <div class="compat-panel is-receive">
+                <h3 class="compat-panel-title"><span data-compat-label>@selected.Label</span> can receive from</h3>
+                <ul class="compat-chips list-unstyled" data-compat-list="receivesFrom">
+                    @foreach (var t in selected.ReceivesFrom)
+                    {
+                        <li><span class="type-badge type-badge-sm">@t</span></li>
+                    }
+                </ul>
+            </div>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="compat-panel is-give">
+                <h3 class="compat-panel-title"><span data-compat-label>@selected.Label</span> can give to</h3>
+                <ul class="compat-chips list-unstyled" data-compat-list="givesTo">
+                    @foreach (var t in selected.GivesTo)
+                    {
+                        <li><span class="type-chip">@t</span></li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+    <p class="compat-explorer-note mb-0">
+        @Html.Icon("info") Red blood cell donation. The hospital or blood bank always does the final crossmatch.
+    </p>
+</div>

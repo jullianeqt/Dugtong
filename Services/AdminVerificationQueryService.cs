@@ -13,9 +13,14 @@ public class AdminVerificationQueryService(ApplicationDbContext db) : IAdminVeri
             (o.SubmittedAt > v.SubmittedAt ||
              (o.SubmittedAt == v.SubmittedAt && o.AccountVerificationId > v.AccountVerificationId))));
 
-    public async Task<IReadOnlyList<VerificationQueueItem>> ListLatestAsync(VerificationStatus status)
+    public async Task<IReadOnlyList<VerificationQueueItem>> ListLatestAsync(VerificationStatus status, string? q = null)
     {
         var query = LatestPerUser().Where(v => v.Status == status);
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = q.Trim();
+            query = query.Where(v => v.User.FullName.Contains(term) || (v.User.Email != null && v.User.Email.Contains(term)));
+        }
         query = status == VerificationStatus.Pending
             ? query.OrderBy(v => v.SubmittedAt).ThenBy(v => v.AccountVerificationId)
             : query.OrderByDescending(v => v.SubmittedAt).ThenByDescending(v => v.AccountVerificationId);

@@ -1,19 +1,27 @@
 @model Dugtong.ViewModels.BloodRequestViewModel
 @{
     ViewData["Title"] = "Edit blood request";
+    ViewData["SubmitLabel"] = "Save changes";
+    ViewData["LoadingText"] = "Saving…";
+    ViewData["CancelUrl"] = Url.Action("Details", "BloodRequest", new { id = Model.BloodRequestId });
 }
-<h1>Edit blood request</h1>
-<p class="text-muted">Only open requests can be edited.</p>
+@section Head {
+    <link rel="stylesheet" href="~/css/requester.css" asp-append-version="true" />
+}
 
-<form asp-action="Edit" asp-route-id="@Model.BloodRequestId" method="post" novalidate>
-    <partial name="_RequestForm" model="Model" />
-    <div class="mt-4">
-        <button type="submit" class="btn btn-danger">Save changes</button>
-        <a asp-action="Dashboard" class="btn btn-link">Back</a>
+<header class="page-head">
+    <div>
+        <h1>Edit blood request</h1>
+        <p class="lead">Only open requests can be edited. Donors see your changes right away.</p>
     </div>
-</form>
+    <a asp-action="Details" asp-route-id="@Model.BloodRequestId" class="btn btn-outline-secondary">@Html.Icon("arrow-left") Back to request</a>
+</header>
 
+<form asp-action="Edit" asp-route-id="@Model.BloodRequestId" method="post" novalidate data-request-form>
+    <partial name="_RequestForm" model="Model" />
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/request-form.js" asp-append-version="true"></script>
 }
