@@ -48,13 +48,20 @@
 .dir-distance { flex-shrink: 0; }
 
 /* ----- Blood drives ----- */
-.dir-drive { display: flex; flex-direction: column; gap: .9rem; }
-.dir-drive-top { display: flex; align-items: center; gap: .9rem; min-width: 0; }
-.dir-drive-top .dir-card-title { flex: 1 1 auto; min-width: 0; }
-.dir-drive .dir-facts { margin: 0; }
-.dir-drive-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; margin-top: auto; padding-top: .9rem; border-top: 1.5px dashed var(--ink-20); }
-.dir-drive-actions .btn { justify-content: center; white-space: nowrap; }
-.dir-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.75rem; height: 3.75rem; border: var(--border); border-radius: var(--radius); background: var(--mango); color: var(--navy); box-shadow: var(--shadow-ink-sm); line-height: 1; flex-shrink: 0; }
+.dir-entry { display: flex; flex-direction: column; gap: .9rem; }
+.dir-entry-top { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.dir-entry-top .dir-card-title { flex: 1 1 auto; min-width: 0; }
+.dir-entry-top .dir-distance { margin-left: auto; align-self: center; }
+.dir-entry .dir-facts { margin: 0; }
+.dir-entry-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; margin-top: auto; padding-top: .9rem; border-top: 1.5px dashed var(--ink-20); }
+/* Three visible buttons (a blood bank with a phone, JS on): two up, the last one full width. */
+.dir-entry-actions:has(> :nth-child(3)):not(:has(> [hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dir-entry-actions:has(> :nth-child(3)):not(:has(> [hidden])) > :last-child { grid-column: 1 / -1; }
+.dir-entry-actions .btn { justify-content: center; white-space: nowrap; }
+.dir-date, .dir-badge { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.75rem; height: 3.75rem; border: var(--border); border-radius: var(--radius); box-shadow: var(--shadow-ink-sm); line-height: 1; flex-shrink: 0; }
+.dir-date { background: var(--mango); color: var(--navy); }
+.dir-badge { background: var(--crimson-soft); color: var(--crimson-ink); }
+.dir-badge svg { width: 1.6rem; height: 1.6rem; }
 .dir-date-month { font-size: .75rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
 .dir-date-day { margin-top: .15rem; font-size: 1.55rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 .dir-drive-head { justify-content: flex-start; align-items: center; flex-wrap: nowrap; }
@@ -87,10 +94,14 @@
 
 @media (max-width: 575.98px) {
     .dir-card { padding: 1rem; }
-    .dir-drive { gap: .85rem; }
-    .dir-date { width: 3.25rem; height: 3.25rem; }
+    .dir-entry { gap: .85rem; }
+    .dir-date, .dir-badge { width: 3.25rem; height: 3.25rem; }
+    .dir-badge svg { width: 1.35rem; height: 1.35rem; }
     .dir-date-day { font-size: 1.35rem; }
     .dir-locate { width: 100%; }
+}
+@media (max-width: 374.98px) {
+    .dir-entry-actions:has(> :nth-child(3)):not(:has(> [hidden])) { grid-template-columns: minmax(0, 1fr); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .dir-chip { transition: background-color .15s ease; }
