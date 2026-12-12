@@ -646,6 +646,8 @@ textarea.form-control { min-height: 6rem; }
   font-size: .78rem;
   font-weight: 800;
   color: var(--ink-80);
+  text-align: center;
+  line-height: 1.15;
   text-decoration: none;
 }
 .bottom-nav a svg { width: 22px; height: 22px; }
@@ -756,12 +758,30 @@ textarea.form-control { min-height: 6rem; }
 .site-footer .banig { border: 0; height: 10px; }
 .site-footer a { color: color-mix(in srgb, var(--on-navy) 85%, transparent); text-decoration: none; }
 .site-footer a:hover { color: #fff; text-decoration: underline; }
-.site-footer h2 { color: var(--on-navy); font-size: 1rem; font-weight: 900; margin-bottom: .6rem; }
+.site-footer h2 { color: var(--on-navy); font-size: 1rem; font-weight: 900; margin-bottom: .75rem; }
+.site-footer .footer-main { padding-block: 3rem; }
 .site-footer .footer-brand { font-size: 1.6rem; font-weight: 900; color: var(--on-navy); }
 .site-footer .footer-tagline { font-family: var(--font-hand); color: var(--mango); font-size: 1.45rem; }
-.site-footer .footer-bottom { border-top: 1px solid rgba(255, 255, 255, .15); color: color-mix(in srgb, var(--on-navy) 70%, transparent); font-size: .85rem; }
+.site-footer .footer-desc { max-width: 38ch; margin-bottom: 1.25rem; color: color-mix(in srgb, var(--on-navy) 80%, transparent); }
+.site-footer .footer-icon-link {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--on-navy) 35%, transparent);
+  color: var(--on-navy);
+  transition: background-color .15s var(--ease-out), border-color .15s var(--ease-out);
+}
+.site-footer .footer-icon-link svg { width: 20px; height: 20px; }
+.site-footer .footer-icon-link:hover { background: color-mix(in srgb, var(--on-navy) 12%, transparent); border-color: var(--on-navy); color: #fff; text-decoration: none; }
+.site-footer .footer-icon-link:focus-visible { outline: 3px solid var(--mango); outline-offset: 2px; }
+.site-footer .footer-bottom { border-top: 1px solid color-mix(in srgb, var(--on-navy) 18%, transparent); color: color-mix(in srgb, var(--on-navy) 70%, transparent); font-size: .85rem; }
 .site-footer .footer-bottom > .container { padding-inline-end: calc(5.5rem + env(safe-area-inset-right)); }
 .site-footer .disclaimer { color: var(--on-navy); }
+@media (min-width: 992px) {
+  .site-footer .footer-main { padding-block: 4rem 3.5rem; }
+}
 
 /* ----- 5. Components ----- */
 
@@ -1015,9 +1035,13 @@ a.stat-card:hover { background: var(--paper-2); }
   box-shadow: var(--shadow-ink-sm);
 }
 .dug-pin.is-hospital { background: var(--ink); color: var(--paper); width: 34px; height: 34px; }
+.dug-pin.is-bloodbank { background: var(--crimson); width: 34px; height: 34px; }
+.dug-pin.is-drive { background: var(--mango); color: var(--navy); } /* navy stays dark in both themes; --ink flips light in dark mode */
 .dug-pin.is-donor { background: var(--ok); }
 .dug-pin.is-me { background: var(--teal); }
 .dug-pin.is-selected { outline: 3px solid var(--mango); outline-offset: 2px; }
+/* Leaflet wraps marker content in this class; keep it transparent. */
+.dug-pin-wrap { background: none; border: 0; }
 
 /* ----- 8. Identity pages (scaffolded or default UI) ----- */
 .identity-area .site-main .container > main > h1,

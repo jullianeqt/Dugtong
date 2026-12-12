@@ -4,36 +4,9 @@ using Dugtong.Tests.Infrastructure;
 
 namespace Dugtong.Tests.Integration;
 
-/// <summary>Requester pages over HTTP: create-form prefill, dashboard status tabs, details redirects.</summary>
+/// <summary>Requester pages over HTTP: dashboard status tabs, details redirects.</summary>
 public sealed class RequesterPagesHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
 {
-    [Fact]
-    public async Task Create_PrefillsHospitalPinAndCity_FromQuery()
-    {
-        var client = await factory.LoginAsync(await factory.CreateUserAsync());
-
-        var html = await client.GetStringAsync(
-            "/BloodRequest/Create?hospital=%20Prefill%20Sample%20Hospital%20&lat=14.5547&lng=121.0244&city=Makati");
-
-        Assert.Contains("value=\"Prefill Sample Hospital\"", html);
-        Assert.Contains("value=\"14.5547\"", html);
-        Assert.Contains("value=\"121.0244\"", html);
-        Assert.Contains($"<option selected=\"selected\" value=\"{(int)MetroManilaCity.Makati}\">", html);
-    }
-
-    [Fact]
-    public async Task Create_IgnoresInvalidPrefill()
-    {
-        var client = await factory.LoginAsync(await factory.CreateUserAsync());
-
-        var html = await client.GetStringAsync("/BloodRequest/Create?lat=10.3157&lng=123.8854&city=Cebu&hospital=");
-
-        Assert.DoesNotContain("10.3157", html);
-        Assert.DoesNotContain("123.8854", html);
-        Assert.DoesNotContain("Cebu", html);
-        Assert.DoesNotContain("<option selected=\"selected\"", html.Split("id=\"City\"")[1].Split("</select>")[0]);
-    }
-
     [Fact]
     public async Task Dashboard_Tabs_FilterByStatus()
     {

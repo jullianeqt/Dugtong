@@ -33,7 +33,7 @@
         }
         else if (mode is not null)
         {
-            <span class="mode-chip @(mode == AccountMode.Donor ? "is-donor" : "is-requester") ms-2 d-none d-sm-inline-flex">@(mode == AccountMode.Donor ? "Donor mode" : "Requester mode")</span>
+            <span class="mode-chip @(mode == AccountMode.Donor ? "is-donor" : "is-requester") ms-2 d-none d-sm-inline-flex d-lg-none">@(mode == AccountMode.Donor ? "Donor mode" : "Requester mode")</span>
         }
 
         <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#site-nav" aria-controls="site-nav" aria-expanded="false" aria-label="Toggle navigation">
@@ -54,6 +54,7 @@
                     <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Users" aria-current="@Current("Admin/Users")">Users</a></li>
                     <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Requests" aria-current="@Current("Admin/Requests")">Requests</a></li>
                     <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Donations" aria-current="@Current("Admin/Donations")">Donations</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="AdminContent" asp-action="BloodBanks" aria-current="@Current("AdminContent/*")">Content</a></li>
                 }
                 else if (signedIn)
                 {
@@ -68,13 +69,14 @@
                         <li class="nav-item"><a class="nav-link" asp-controller="Donor" asp-action="Requests" aria-current="@Current("Donor/Requests")">Requests near me</a></li>
                         <li class="nav-item"><a class="nav-link" asp-controller="DonationHistory" asp-action="Mine" aria-current="@Current("DonationHistory/Mine")">My donations</a></li>
                     }
-                    <li class="nav-item"><a class="nav-link" asp-controller="Hospitals" asp-action="Index" aria-current="@Current("Hospitals/*")">Hospitals</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="BloodBanks" asp-action="Index" aria-current="@Current("BloodBanks/*")">Blood banks</a></li>
                     <li class="nav-item"><partial name="_AlertsBell" /></li>
                 }
                 else
                 {
                     <li class="nav-item"><a class="nav-link" href="@Url.Action("Index", "Home")#how-it-works">How it works</a></li>
-                    <li class="nav-item"><a class="nav-link" asp-controller="Hospitals" asp-action="Index" aria-current="@Current("Hospitals/*")">Find hospitals</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="BloodBanks" asp-action="Index" aria-current="@Current("BloodBanks/*")">Blood banks</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="BloodDrives" asp-action="Index" aria-current="@Current("BloodDrives/*")">Blood drives</a></li>
                     <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Compatibility" aria-current="@Current("Home/Compatibility")">Blood types</a></li>
                     <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Help" aria-current="@Current("Home/Help")">Help</a></li>
                 }
@@ -100,6 +102,7 @@
                                 <li><a class="dropdown-item" asp-controller="Verification" asp-action="Index">@Html.Icon("shield-check") Verification status</a></li>
                                 <li><a class="dropdown-item" asp-controller="DonationHistory" asp-action="Mine">@Html.Icon("droplet") My donations</a></li>
                                 <li><a class="dropdown-item" asp-controller="DonationHistory" asp-action="Received">@Html.Icon("heart") Received donations</a></li>
+                                <li><a class="dropdown-item" asp-controller="BloodDrives" asp-action="Index">@Html.Icon("calendar") Blood drives</a></li>
                             }
                             <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">@Html.Icon("lock") Password &amp; security</a></li>
                             <li><a class="dropdown-item" asp-controller="Home" asp-action="Help">@Html.Icon("help") Help Center</a></li>

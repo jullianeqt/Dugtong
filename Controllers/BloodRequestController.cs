@@ -30,13 +30,7 @@ public class BloodRequestController(IBloodRequestService requests, IRequestDetai
 
     [Authorize(Policy = Policies.VerifiedAccount)]
     [HttpGet]
-    public IActionResult Create(string? hospital, decimal? lat, decimal? lng, string? city)
-    {
-        // Prefill from the hospital finder. The service ignores invalid values; the query values must not leak into
-        // the form through ModelState (Hospital/City keys match case-insensitively), so the form shows the model.
-        ModelState.Clear();
-        return View(requests.NewForm(hospital, lat, lng, city));
-    }
+    public IActionResult Create() => View(requests.NewForm());
 
     [Authorize(Policy = Policies.VerifiedAccount)]
     [HttpPost]

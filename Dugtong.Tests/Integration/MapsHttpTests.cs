@@ -1,7 +1,5 @@
 using System.Net;
-using System.Text.Json;
 using System.Text.RegularExpressions;
-using Dugtong.Data;
 using Dugtong.Tests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -10,9 +8,9 @@ using Microsoft.Extensions.Configuration;
 namespace Dugtong.Tests.Integration;
 
 /// <summary>
-/// Maps (D-25). The hospital finder is public and always uses Leaflet with the bundled OpenStreetMap data file,
-/// even when a Google key is configured. The request form uses Google with a key (loader rendered once with the
-/// configured key and map ID) and Leaflet without one. No real key is used: the tests configure "test-key".
+/// Maps (D-25). The request form uses Google with a key (loader rendered once with the configured key and map ID)
+/// and Leaflet without one. The public directory pages always use Leaflet, even with a key. No real key is used:
+/// the tests configure "test-key".
 /// </summary>
 public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
 {
@@ -43,64 +41,6 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
 
     private static int Count(string html, string value) => Regex.Matches(html, Regex.Escape(value)).Count;
 
-    // ----- without a key -----
-
-    [Fact]
-    public async Task Hospitals_IsAnonymous_RendersLeafletFinder_WithoutKey()
-    {
-        var response = await factory.NewClient().GetAsync("/Hospitals");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("Find a hospital", html);
-        Assert.Contains("id=\"hospital-finder\"", html);
-        Assert.Contains("leaflet.js", html);
-        Assert.Contains("\"provider\":\"leaflet\"", html);
-        Assert.Contains("hospitals.js", html);
-        Assert.Contains("maps.css", html);
-        Assert.Contains("data-data-url=\"/data/hospitals-metro-manila.json\"", html);
-        Assert.DoesNotContain(BootstrapMarker, html);
-        Assert.DoesNotContain("Maps:GoogleApiKey", html);
-        Assert.DoesNotContain("data-request-url=\"/BloodRequest/Create\"", html);   // anonymous: no request link
-        Assert.DoesNotContain("data-f=\"request\"", html);
-        Assert.Equal(1, Count(html, "/js/map.js"));
-    }
-
-    [Fact]
-    public async Task Hospitals_SignedInMember_GetsRequestBloodLink()
-    {
-        var client = await factory.LoginAsync(await factory.CreateUserAsync());
-
-        var html = await client.GetStringAsync("/Hospitals");
-
-        Assert.Contains("data-request-url=\"/BloodRequest/Create\"", html);
-        Assert.Contains("data-f=\"request\"", html);
-        Assert.Contains("QuezonCity", html);   // city names for the request link's city parameter
-    }
-
-    [Fact]
-    public async Task HospitalData_IsServed_AndCoversOnlyMetroManila()
-    {
-        var response = await factory.NewClient().GetAsync("/data/hospitals-metro-manila.json");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var places = doc.RootElement.GetProperty("places");
-        Assert.True(places.GetArrayLength() >= 100, $"only {places.GetArrayLength()} places");
-        var bloodBanks = 0;
-        foreach (var row in places.EnumerateArray())
-        {
-            Assert.False(string.IsNullOrWhiteSpace(row[0].GetString()));
-            Assert.InRange(row[1].GetDouble(), MetroManilaCities.MinLatitude, MetroManilaCities.MaxLatitude);
-            Assert.InRange(row[2].GetDouble(), MetroManilaCities.MinLongitude, MetroManilaCities.MaxLongitude);
-            var kind = row[3].GetString();
-            Assert.True(kind is "h" or "b", $"unexpected kind '{kind}'");
-            if (kind == "b") bloodBanks++;
-        }
-        Assert.True(bloodBanks >= 1, "no blood banks");
-    }
-
     [Fact]
     public async Task RequestForm_WithoutKey_UsesLeafletPicker()
     {
@@ -121,11 +61,20 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
     // ----- with a (fake) key -----
 
     [Fact]
-    public async Task Hospitals_WithKey_StillUsesLeaflet()
+    public async Task BloodBanks_WithKey_StillUsesLeaflet()
     {
+        await factory.WithDbAsync(db =>
+        {
+            db.BloodBanks.Add(new Dugtong.Models.BloodBank
+            {
+                Name = "Maps Test Blood Bank", City = "Maps Test City", Latitude = 10.31570m, Longitude = 123.88540m,
+                CreatedAt = factory.LocalNow, UpdatedAt = factory.LocalNow,
+            });
+            return db.SaveChangesAsync();
+        });
         await using var app = WithMaps("test-key", "test-map-id");
 
-        var html = await Client(app).GetStringAsync("/Hospitals");
+        var html = await Client(app).GetStringAsync("/BloodBanks");
 
         Assert.DoesNotContain(BootstrapMarker, html);
         Assert.DoesNotContain("test-key", html);

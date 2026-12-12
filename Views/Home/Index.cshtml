@@ -21,7 +21,7 @@
             <p class="lead mt-3">Find verified blood donors near the hospital, anywhere in Metro Manila. Compatible matches, closest first.</p>
             <div class="d-flex flex-column flex-sm-row gap-3 mt-4 hero-actions">
                 <a class="btn btn-primary btn-lg" asp-area="Identity" asp-page="/Account/Register">@Html.Icon("user-plus") Create account</a>
-                <a class="btn btn-secondary btn-lg" href="~/Hospitals">@Html.Icon("hospital") Find a hospital</a>
+                <a class="btn btn-secondary btn-lg" asp-controller="BloodBanks" asp-action="Index">@Html.Icon("hospital") Find a blood bank</a>
             </div>
         </div>
         <figure class="ambulance-showcase" data-ambulance-showcase>
