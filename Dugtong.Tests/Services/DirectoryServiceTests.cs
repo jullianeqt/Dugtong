@@ -40,12 +40,12 @@ public sealed class DirectoryServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private static BloodBankFormViewModel ValidBank(string name = "Test Blood Bank", string city = "Cebu City") => new()
+    private static BloodBankFormViewModel ValidBank(string name = "Test Blood Bank", string city = "Manila") => new()
     {
         Name = name,
         City = city,
-        Latitude = 10.3157m,
-        Longitude = 123.8854m,
+        Latitude = 14.59951m,
+        Longitude = 120.98422m,
     };
 
     /// <summary>A drive tomorrow 9 AM to 3 PM, Manila time.</summary>
@@ -104,11 +104,12 @@ public sealed class DirectoryServiceTests : IDisposable
     // ---- Blood banks ----
 
     [Theory]
-    [InlineData(4.4, 122.0)]     // south of the Philippines
-    [InlineData(21.3, 122.0)]    // north
-    [InlineData(12.0, 115.9)]    // west
-    [InlineData(12.0, 127.1)]    // east
-    public async Task BankCreate_OutsideThePhilippines_IsInvalid_OnLatitude(double lat, double lng)
+    [InlineData(14.33999, 121.0)]
+    [InlineData(14.79001, 121.0)]
+    [InlineData(14.6, 120.89999)]
+    [InlineData(14.6, 121.14001)]
+    [InlineData(10.3157, 123.8854)] // Cebu remains outside even though it is in the Philippines
+    public async Task BankCreate_OutsideMetroManila_IsInvalid_OnLatitude(double lat, double lng)
     {
         var vm = ValidBank();
         vm.Latitude = (decimal)lat;
@@ -124,7 +125,7 @@ public sealed class DirectoryServiceTests : IDisposable
     [Fact]
     public async Task BankCreate_TrimsText_AndStoresEmptyOptionalFieldsAsNull()
     {
-        var vm = ValidBank(name: "  Test Blood Bank  ", city: " Cebu City ");
+        var vm = ValidBank(name: "  Test Blood Bank  ", city: " Manila ");
         vm.AddressLine = "   ";
         vm.Phone = "";
         vm.Hours = "  Mon–Fri 8 AM–5 PM  ";
@@ -135,7 +136,7 @@ public sealed class DirectoryServiceTests : IDisposable
         var bank = await _banks.FindAsync(result.Id!.Value);
         Assert.NotNull(bank);
         Assert.Equal("Test Blood Bank", bank.Name);
-        Assert.Equal("Cebu City", bank.City);
+        Assert.Equal("Manila", bank.City);
         Assert.Null(bank.AddressLine);
         Assert.Null(bank.Phone);
         Assert.Equal("Mon–Fri 8 AM–5 PM", bank.Hours);
@@ -144,17 +145,17 @@ public sealed class DirectoryServiceTests : IDisposable
     [Fact]
     public async Task BankList_FiltersByCity_AndSortsByCityThenName()
     {
-        foreach (var (name, city) in new[] { ("Zeta Bank", "Iloilo City"), ("Beta Bank", "Cebu City"), ("Alpha Bank", "Iloilo City"), ("Alpha Bank", "Cebu City") })
+        foreach (var (name, city) in new[] { ("Zeta Bank", "Pasig"), ("Beta Bank", "Manila"), ("Alpha Bank", "Pasig"), ("Alpha Bank", "Manila") })
             Assert.Equal(DirectoryOutcome.Ok, (await _banks.CreateAsync(ValidBank(name, city))).Outcome);
 
         var all = await _banks.ListAsync(null);
         Assert.Equal(
-            ["Cebu City/Alpha Bank", "Cebu City/Beta Bank", "Iloilo City/Alpha Bank", "Iloilo City/Zeta Bank"],
+            ["Manila/Alpha Bank", "Manila/Beta Bank", "Pasig/Alpha Bank", "Pasig/Zeta Bank"],
             all.Select(b => $"{b.City}/{b.Name}"));
 
-        var iloilo = await _banks.ListAsync("Iloilo City");
-        Assert.Equal(["Alpha Bank", "Zeta Bank"], iloilo.Select(b => b.Name));
-        Assert.All(iloilo, b => Assert.Equal("Iloilo City", b.City));
+        var pasig = await _banks.ListAsync("Pasig");
+        Assert.Equal(["Alpha Bank", "Zeta Bank"], pasig.Select(b => b.Name));
+        Assert.All(pasig, b => Assert.Equal("Pasig", b.City));
 
         Assert.Equal(4, (await _banks.ListAsync("  ")).Count);
     }
@@ -162,10 +163,121 @@ public sealed class DirectoryServiceTests : IDisposable
     [Fact]
     public async Task BankCities_AreDistinctAndSorted()
     {
-        foreach (var (name, city) in new[] { ("A", "Iloilo City"), ("B", "Cebu City"), ("C", "Iloilo City"), ("D", "Davao City") })
+        foreach (var (name, city) in new[] { ("A", "Pasig"), ("B", "Manila"), ("C", "Pasig"), ("D", "Quezon City") })
             await _banks.CreateAsync(ValidBank(name, city));
 
-        Assert.Equal(["Cebu City", "Davao City", "Iloilo City"], await _banks.CitiesAsync());
+        Assert.Equal(["Manila", "Pasig", "Quezon City"], await _banks.CitiesAsync());
+    }
+
+    [Theory]
+    [InlineData("Bangkok")]
+    [InlineData("Cebu City")]
+    [InlineData("Manila City")]
+    public async Task BankCreate_NoncanonicalCity_IsInvalid_EvenWithoutPin(string city)
+    {
+        var vm = ValidBank(city: city);
+        vm.Latitude = null;
+        vm.Longitude = null;
+
+        var result = await _banks.CreateAsync(vm);
+
+        Assert.Equal(DirectoryOutcome.Invalid, result.Outcome);
+        Assert.Contains(result.Errors, e => e.Field == nameof(vm.City));
+        Assert.False(await _db.BloodBanks.AnyAsync());
+    }
+
+    [Fact]
+    public async Task BankCreate_AddressOnly_IsPublic_AndPinUpdatesRoundOrClear()
+    {
+        var vm = ValidBank();
+        vm.AddressLine = "1 Test Street";
+        vm.Latitude = null;
+        vm.Longitude = null;
+
+        var created = await _banks.CreateAsync(vm);
+        Assert.Equal(DirectoryOutcome.Ok, created.Outcome);
+        var bank = Assert.Single(await _banks.ListAsync(null));
+        Assert.Equal("1 Test Street", bank.AddressLine);
+        Assert.Null(bank.Latitude);
+        Assert.Null(bank.Longitude);
+
+        vm.Latitude = 14.599516m;
+        vm.Longitude = 120.984224m;
+        Assert.Equal(DirectoryOutcome.Ok, (await _banks.UpdateAsync(bank.BloodBankId, vm)).Outcome);
+        var pinned = await _banks.FindAsync(bank.BloodBankId);
+        Assert.Equal(14.59952m, pinned!.Latitude);
+        Assert.Equal(120.98422m, pinned.Longitude);
+
+        vm.Latitude = null;
+        vm.Longitude = null;
+        Assert.Equal(DirectoryOutcome.Ok, (await _banks.UpdateAsync(bank.BloodBankId, vm)).Outcome);
+        var cleared = await _banks.FindAsync(bank.BloodBankId);
+        Assert.Null(cleared!.Latitude);
+        Assert.Null(cleared.Longitude);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BankCreate_PartialPin_IsInvalid(bool missingLatitude)
+    {
+        var vm = ValidBank();
+        if (missingLatitude) vm.Latitude = null;
+        else vm.Longitude = null;
+
+        var result = await _banks.CreateAsync(vm);
+
+        Assert.Equal(DirectoryOutcome.Invalid, result.Outcome);
+        Assert.Contains(result.Errors, e => e.Field == nameof(vm.Latitude));
+        Assert.False(await _db.BloodBanks.AnyAsync());
+    }
+
+    [Theory]
+    [InlineData("Bangkok", 14.6, 121.0)]
+    [InlineData("Manila", 10.3157, 123.8854)]
+    public async Task BankUpdate_InvalidLocation_LeavesExistingRowUnchanged(string city, double lat, double lng)
+    {
+        var created = await _banks.CreateAsync(ValidBank());
+        var vm = ValidBank("Rejected edit", city);
+        vm.Latitude = (decimal)lat;
+        vm.Longitude = (decimal)lng;
+
+        var result = await _banks.UpdateAsync(created.Id!.Value, vm);
+
+        Assert.Equal(DirectoryOutcome.Invalid, result.Outcome);
+        var bank = await _banks.FindAsync(created.Id.Value);
+        Assert.Equal("Test Blood Bank", bank!.Name);
+        Assert.Equal("Manila", bank.City);
+        Assert.Equal(14.59951m, bank.Latitude);
+        Assert.Equal(120.98422m, bank.Longitude);
+    }
+
+    [Fact]
+    public async Task BankPublicLists_ExcludeInvalidLegacyLocations_AdminCanManageThem()
+    {
+        var publicBank = await _banks.CreateAsync(ValidBank());
+        var legacy = new[]
+        {
+            new BloodBank { Name = "Wrong city", City = "Bangkok", Latitude = 14.6m, Longitude = 121m },
+            new BloodBank { Name = "Outside pin", City = "Pasig", Latitude = 10.3157m, Longitude = 123.8854m },
+            new BloodBank { Name = "Partial pin", City = "Makati", Latitude = 14.6m },
+            new BloodBank { Name = "Outside without pin", City = "Cebu City" },
+        };
+        _db.BloodBanks.AddRange(legacy);
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(publicBank.Id, Assert.Single(await _banks.ListAsync(null)).BloodBankId);
+        Assert.Empty(await _banks.ListAsync("Bangkok"));
+        Assert.Equal(["Manila"], await _banks.CitiesAsync());
+        var adminBanks = await _banks.ListAllAsync();
+        Assert.All(legacy, bank => Assert.Contains(adminBanks, b => b.BloodBankId == bank.BloodBankId));
+
+        var outside = legacy[1];
+        Assert.NotNull(await _banks.FindAsync(outside.BloodBankId));
+        Assert.Equal(DirectoryOutcome.Ok,
+            (await _banks.UpdateAsync(outside.BloodBankId, ValidBank("Corrected bank", "Pasig"))).Outcome);
+        Assert.Equal("Corrected bank", Assert.Single(await _banks.ListAsync("Pasig")).Name);
+        Assert.True(await _banks.DeleteAsync(legacy[0].BloodBankId));
     }
 
     [Fact]
@@ -215,6 +327,9 @@ public sealed class DirectoryServiceTests : IDisposable
         Assert.Equal(DirectoryOutcome.Ok, result.Outcome);
         var drive = await _drives.FindAsync(result.Id!.Value);
         Assert.NotNull(drive);
+        Assert.Equal("Iloilo City", drive.City);
+        Assert.Equal(10.7202m, drive.Latitude);
+        Assert.Equal(122.5621m, drive.Longitude);
         Assert.Equal(new DateTime(2026, 11, 26, 1, 0, 0), drive.StartsAt);
         Assert.Equal(new DateTime(2026, 11, 26, 7, 0, 0), drive.EndsAt);
         Assert.Equal(new DateTime(2026, 11, 26, 9, 0, 0), BloodDriveFormViewModel.FromEntity(drive).StartsAt);

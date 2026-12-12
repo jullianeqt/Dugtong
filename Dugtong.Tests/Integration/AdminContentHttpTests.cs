@@ -16,7 +16,7 @@ public sealed class AdminContentHttpTests(DugtongWebFactory factory) : IClassFix
     {
         ["Name"] = name,
         ["AddressLine"] = "1 Sample Street",
-        ["City"] = "Sample City",
+        ["City"] = "Manila",
         ["Latitude"] = lat,
         ["Longitude"] = lng,
         ["Phone"] = "(02) 8000 0000",
@@ -51,7 +51,7 @@ public sealed class AdminContentHttpTests(DugtongWebFactory factory) : IClassFix
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/Admin/BloodBanks", response.Headers.Location!.OriginalString);
         var bank = await factory.WithDbAsync(db => db.BloodBanks.SingleAsync(b => b.Name == "Create Sample Blood Bank"));
-        Assert.Equal("Sample City", bank.City);
+        Assert.Equal("Manila", bank.City);
         Assert.Equal(14.59951m, bank.Latitude);
         Assert.Equal(120.98422m, bank.Longitude);
         Assert.Equal("(02) 8000 0000", bank.Phone);
@@ -59,16 +59,71 @@ public sealed class AdminContentHttpTests(DugtongWebFactory factory) : IClassFix
     }
 
     [Fact]
-    public async Task BloodBank_Create_OutsidePhilippines_RerendersFormWithErrorAndSavesNothing()
+    public async Task BloodBank_Create_OutsideMetroManila_RerendersFormWithErrorAndSavesNothing()
     {
         var admin = await AdminAsync();
 
         var response = await DugtongWebFactory.PostAsync(admin, "/Admin/BloodBanks/New",
-            BankForm("Tokyo Sample Blood Bank", lat: "35.68950", lng: "139.69170"), tokenPage: "/Admin");
+            BankForm("Cebu Sample Blood Bank", lat: "10.31570", lng: "123.88540"), tokenPage: "/Admin");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("The location must be inside the Philippines.", await response.Content.ReadAsStringAsync());
-        Assert.Equal(0, await CountBanksAsync("Tokyo Sample Blood Bank"));
+        Assert.Contains("The location must be inside Metro Manila.", await response.Content.ReadAsStringAsync());
+        Assert.Equal(0, await CountBanksAsync("Cebu Sample Blood Bank"));
+    }
+
+    [Fact]
+    public async Task BloodBank_Create_AddressOnly_SavesAndAppearsInAdmin()
+    {
+        var admin = await AdminAsync();
+        var response = await DugtongWebFactory.PostAsync(admin, "/Admin/BloodBanks/New",
+            BankForm("Address Only Sample Blood Bank", lat: "", lng: ""), tokenPage: "/Admin");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var bank = await factory.WithDbAsync(db =>
+            db.BloodBanks.SingleAsync(b => b.Name == "Address Only Sample Blood Bank"));
+        Assert.Null(bank.Latitude);
+        Assert.Null(bank.Longitude);
+        Assert.Equal("1 Sample Street", bank.AddressLine);
+        Assert.Contains(bank.Name, await admin.GetStringAsync("/Admin/BloodBanks"));
+    }
+
+    [Theory]
+    [InlineData("Bangkok", "", "", "Select a Metro Manila city or municipality.")]
+    [InlineData("Cebu City", "", "", "Select a Metro Manila city or municipality.")]
+    [InlineData("Manila", "14.59951", "", "Enter both coordinates or leave both blank.")]
+    [InlineData("Manila", "", "120.98422", "Enter both coordinates or leave both blank.")]
+    public async Task BloodBank_Create_InvalidCityOrPartialPin_IsRejected(
+        string city, string lat, string lng, string error)
+    {
+        var admin = await AdminAsync();
+        var name = $"Invalid {city} {lat} {lng} Bank";
+        var form = BankForm(name, lat, lng);
+        form["City"] = city;
+
+        var response = await DugtongWebFactory.PostAsync(admin, "/Admin/BloodBanks/New", form, tokenPage: "/Admin");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(error, await response.Content.ReadAsStringAsync());
+        Assert.Equal(0, await CountBanksAsync(name));
+    }
+
+    [Fact]
+    public async Task BloodBank_LegacyOutsideCity_RemainsVisibleAndCorrectableInAdmin()
+    {
+        var id = await AddBankAsync("Legacy Outside Sample Blood Bank");
+        var admin = await AdminAsync();
+
+        Assert.Contains("Legacy Outside Sample Blood Bank", await admin.GetStringAsync("/Admin/BloodBanks"));
+        Assert.Contains("Legacy Outside Sample Blood Bank", await admin.GetStringAsync($"/Admin/BloodBanks/{id}/Edit"));
+
+        var corrected = await DugtongWebFactory.PostAsync(admin, $"/Admin/BloodBanks/{id}/Edit",
+            BankForm("Corrected Address Only Sample Blood Bank", lat: "", lng: ""), tokenPage: "/Admin");
+
+        Assert.Equal(HttpStatusCode.Redirect, corrected.StatusCode);
+        var bank = await factory.WithDbAsync(db => db.BloodBanks.SingleAsync(b => b.BloodBankId == id));
+        Assert.Equal("Manila", bank.City);
+        Assert.Null(bank.Latitude);
+        Assert.Null(bank.Longitude);
     }
 
     [Fact]
@@ -76,8 +131,8 @@ public sealed class AdminContentHttpTests(DugtongWebFactory factory) : IClassFix
     {
         var id = await AddBankAsync("Edit Sample Blood Bank");
         var admin = await AdminAsync();
-        var form = BankForm("Edited Sample Blood Bank", lat: "10.31570", lng: "123.88540");
-        form["City"] = "Cebu City";
+        var form = BankForm("Edited Sample Blood Bank", lat: "14.57640", lng: "121.08510");
+        form["City"] = "Pasig";
 
         var response = await DugtongWebFactory.PostAsync(admin, $"/Admin/BloodBanks/{id}/Edit", form, tokenPage: "/Admin");
 
@@ -85,9 +140,9 @@ public sealed class AdminContentHttpTests(DugtongWebFactory factory) : IClassFix
         Assert.Equal("/Admin/BloodBanks", response.Headers.Location!.OriginalString);
         var bank = await factory.WithDbAsync(db => db.BloodBanks.SingleAsync(b => b.BloodBankId == id));
         Assert.Equal("Edited Sample Blood Bank", bank.Name);
-        Assert.Equal("Cebu City", bank.City);
-        Assert.Equal(10.3157m, bank.Latitude);
-        Assert.Equal(123.8854m, bank.Longitude);
+        Assert.Equal("Pasig", bank.City);
+        Assert.Equal(14.5764m, bank.Latitude);
+        Assert.Equal(121.0851m, bank.Longitude);
     }
 
     [Fact]

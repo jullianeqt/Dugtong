@@ -9,7 +9,7 @@
     <div>
         <p class="eyebrow">Admin</p>
         <h1>Blood banks</h1>
-        <p class="lead">Places where people can donate, shown on the public Blood banks page.</p>
+        <p class="lead">Manage all blood banks here. Only Metro Manila entries with no pin or a pin inside the Metro Manila bounds appear publicly; correct or remove legacy out-of-region entries.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-outline-secondary" asp-controller="BloodBanks" asp-action="Index">@Html.Icon("eye") Public page</a>
@@ -45,7 +45,14 @@ else
                         </td>
                         <td data-label="City">
                             @b.City
-                            <span class="cell-sub">@b.Latitude.ToString(CultureInfo.InvariantCulture), @b.Longitude.ToString(CultureInfo.InvariantCulture)</span>
+                            @if (b.Latitude is { } latitude && b.Longitude is { } longitude)
+                            {
+                                <span class="cell-sub">@latitude.ToString(CultureInfo.InvariantCulture), @longitude.ToString(CultureInfo.InvariantCulture)</span>
+                            }
+                            else
+                            {
+                                <span class="cell-sub">No confirmed map pin</span>
+                            }
                         </td>
                         <td data-label="Phone" class="text-nowrap">@(b.Phone ?? "—")</td>
                         <td data-label="Hours">@(b.Hours ?? "—")</td>

@@ -20,7 +20,7 @@ public class AdminContentController(
     // ---- Blood banks ----
 
     [HttpGet("Admin/BloodBanks")]
-    public async Task<IActionResult> BloodBanks() => View(await bloodBanks.ListAsync(null));
+    public async Task<IActionResult> BloodBanks() => View(await bloodBanks.ListAllAsync());
 
     [HttpGet("Admin/BloodBanks/New")]
     public IActionResult NewBloodBank() => FormView(BloodBankForm, new BloodBankFormViewModel(), null);

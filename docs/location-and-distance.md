@@ -47,7 +47,7 @@ document.getElementById('shareLocationBtn')?.addEventListener('click', () => {
 
 ### Directory maps (`/BloodBanks`, `/BloodDrives`, Leaflet only)
 
-- Public pages (D-30). Always Leaflet + OpenStreetMap, even with a Google key. The map stays inside the Philippine bounds (§3).
+- Public pages (D-30, D-32). Always Leaflet + OpenStreetMap, even with a Google key. Blood bank maps use Metro Manila bounds; blood drive maps use Philippine bounds (§3).
 - Pins come from the admin-managed `BloodBanks` and `BloodDrives` tables (D-27). Nothing about the visitor is stored.
 
 ---
@@ -134,7 +134,7 @@ The box is a rough rectangle, so it also includes slivers of Cavite, Rizal, and 
 
 ### Philippine bounds (directories)
 
-Blood bank and blood drive coordinates may be anywhere in the Philippines (`Data/PhilippinesBounds.cs`): **lat 4.5 – 21.2, lng 116.0 – 127.0**. The server rejects a pin outside this box. The Metro Manila box above still applies to user addresses and request locations (rule 3).
+Blood drive coordinates may be anywhere in the Philippines (`Data/PhilippinesBounds.cs`): **lat 4.5 – 21.2, lng 116.0 – 127.0**. Blood banks must be in one of the 17 Metro Manila LGUs. If a bank has a pin, the server checks it against the Metro Manila box above; address-only entries remain listed without a pin or distance.
 
 ---
 

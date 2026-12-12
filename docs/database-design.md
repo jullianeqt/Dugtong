@@ -238,8 +238,8 @@ Unchanged from Revision 1. `DonationResponses` has a unique index on (`DonorProf
 | `BloodBankId` | `int` identity | PK |
 | `Name` | `nvarchar(150)` | Required |
 | `AddressLine` | `nvarchar(200)` | Nullable |
-| `City` | `nvarchar(80)` | Required. Free text, anywhere in the Philippines (not `MetroManilaCity`) |
-| `Latitude`, `Longitude` | `decimal(8,5)` | Required, inside the Philippine bounds |
+| `City` | `nvarchar(80)` | Required. Display name of a Metro Manila LGU |
+| `Latitude`, `Longitude` | `decimal(8,5)` | Both null or both inside the Metro Manila bounds |
 | `Phone` | `nvarchar(40)` | Nullable. Never invented for a real place |
 | `Hours` | `nvarchar(120)` | Nullable. Never invented for a real place |
 | `CreatedAt`, `UpdatedAt` | `datetime2` | **UTC** |
@@ -448,4 +448,4 @@ Rules: never edit pushed migrations, commit the migration and snapshot together,
 
 Seeding runs only in the Development environment. See [setup-guide.md](setup-guide.md) for the account list.
 
-**Starter blood banks (every environment).** The `AddDirectories` migration inserts 4 real blood banks taken from the old OpenStreetMap extract (© OpenStreetMap contributors, ODbL 1.0). They are not seed data: they are real places, so their phone and hours stay empty until an admin enters confirmed values (D-27). Admins can edit or delete them like any other entry.
+**Starter blood banks (every environment).** `AddDirectories` inserts four listings from the former OpenStreetMap extract (© OpenStreetMap contributors, ODbL 1.0). `ScopeBloodBanksToMetroManila` imports the supplied Metro Manila directory without replacing existing records. Imported listings have no phone or pin unless one was already present on a matching record. Hours come from the supplied directory; visitors should confirm with the facility. Admins can maintain these listings like any other entry.

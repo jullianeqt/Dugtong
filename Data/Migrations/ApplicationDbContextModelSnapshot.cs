@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212031447_AddDirectories";
+    public override string LastMigrationId => "20261212062639_ScopeBloodBanksToMetroManila";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -190,11 +190,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(120)
                     .HasColumnType("nvarchar(120)");
 
-                b.Property<decimal>("Latitude")
+                b.Property<decimal?>("Latitude")
                     .HasPrecision(8, 5)
                     .HasColumnType("decimal(8,5)");
 
-                b.Property<decimal>("Longitude")
+                b.Property<decimal?>("Longitude")
                     .HasPrecision(8, 5)
                     .HasColumnType("decimal(8,5)");
 
