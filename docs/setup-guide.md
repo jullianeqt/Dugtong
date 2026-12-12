@@ -95,7 +95,7 @@ Environment variables work too (`Seed__AdminPassword`, `Seed__DemoPassword`), wh
 | `Maps:GoogleApiKey` | empty | Google Maps browser key. **Set it with User Secrets** (`dotnet user-secrets set "Maps:GoogleApiKey" "..."`) or the `Maps__GoogleApiKey` environment variable, never in `appsettings.json`. Empty = Leaflet maps and no hospital search box on the request form |
 | `Maps:GoogleMapId` | empty (→ `DEMO_MAP_ID`) | Google map ID for advanced markers |
 
-The hospital search box on the request form **only works with a Google key**. See [google-maps-setup.md](google-maps-setup.md) for the APIs to enable and how to restrict the key. The hospital finder (`/Hospitals`) needs no key: it uses Leaflet and the bundled `wwwroot/data/hospitals-metro-manila.json` (D-26).
+The hospital search box on the request form **only works with a Google key**. See [google-maps-setup.md](google-maps-setup.md) for the APIs to enable and how to restrict the key. The blood bank and blood drive maps need no key: they always use Leaflet (D-30).
 
 Uploads are saved as `{yyyy}/{MM}/{guid}.{ext}` under the upload root. Seed documents are written to `App_Data/uploads/seed/` as "SAMPLE ID — NOT REAL" images. Make sure `.gitignore` contains `App_Data/uploads/`. Never commit real IDs.
 
@@ -114,7 +114,7 @@ dotnet run --launch-profile https      # https://localhost:7179 and http://local
 
 or press **F5** in Visual Studio. With `ASPNETCORE_ENVIRONMENT=Development` (the launch profiles set it), startup:
 - seeds the roles `User` and `Admin`;
-- creates `admin@dugtong.test` and the demo accounts, requests, responses and history (all fake; `.test` emails skip the Gmail rule that applies to real registrations);
+- creates `admin@dugtong.test` and the demo accounts, requests, responses, history, blood drives and stories (all fake; `.test` emails skip the Gmail rule that applies to real registrations);
 - shows the EF migrations page if the database is behind.
 
 Seeding is idempotent, so restarting never duplicates rows.
@@ -158,7 +158,7 @@ The suite (518 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQL
 | Upload fails with 400 / "request body too large" | The form limit is 11 MB total (`FormOptions.MultipartBodyLengthLimit`); each file is limited to `Storage:MaxFileBytes`. The form needs `enctype="multipart/form-data"` |
 | "Share my location" does nothing | Use `localhost`/HTTPS, allow location in the browser site settings, check the console |
 | Map is grey / has no tiles | No internet, or `Maps:TileUrl` is wrong |
-| `/Hospitals` says "The hospital list couldn't load" | `wwwroot/data/hospitals-metro-manila.json` is missing or blocked. Rebuild it with `tools/Update-HospitalData.ps1` |
+| `/BloodBanks` shows no blood banks | An admin has deleted every blood bank (the `AddDirectories` migration inserts 4). Add them again under **Admin → Content** |
 | Google map shows an error or "For development purposes only" | Key restrictions, disabled APIs or billing. See the troubleshooting table in [google-maps-setup.md](google-maps-setup.md) |
 | Unverified user is redirected to `/Verification` | Expected: posting and accepting need an Approved verification. Approve the account as admin |
 | Migration fails: "multiple cascade paths" | Use `DeleteBehavior.Restrict` (see `database-design.md` §5) |

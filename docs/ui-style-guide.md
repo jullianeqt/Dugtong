@@ -49,6 +49,9 @@ Fonts: **Nunito** (body, 400–900) and **Caveat** (`.font-hand`, `.eyebrow`, `.
   respectively; `public.css` styles the hero and other public sections.
 - Landing colours use **flat fills only**, never smooth colour gradients. Hard-stop stripe patterns and
   an alpha `mask-image` fade on decorative lines are allowed.
+- Directory pages (Blood banks, Blood drives, Stories) load `directory.css`. Their maps use `DugMap` with the pin kinds
+  `bloodbank` and `drive` (`.dug-pin.is-bloodbank`, `.dug-pin.is-drive` in `site.css`).
+- The footer has a round mail icon link: `mailto:` when `Support:Email` is set, otherwise `/Home/Help#contact`.
 
 ## Page header
 
@@ -108,6 +111,6 @@ Buttons that submit long operations can add `data-loading-text="Working…"` (ha
 ## Copy
 
 - Plain, warm, short. A Filipino accent line is fine (`.eyebrow`), but every instruction is in English.
-- Say "Metro Manila", never "nationwide".
+- Say "Metro Manila" for accounts and requests, never "nationwide". The blood bank and blood drive directories cover the Philippines.
 - Keep the footer disclaimer: *"For coordination only. Always confirm with the hospital or blood bank."*
 - Never show seed/demo data as if it were real, and never hardcode lists that come from the database.
