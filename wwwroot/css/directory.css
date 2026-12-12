@@ -1,0 +1,90 @@
+/* Blood banks, blood drives and stories: card lists beside a map. Tokens from site.css; both themes; mobile first. */
+
+/* ----- City chips and "Use my location" ----- */
+.dir-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-bottom: .5rem; }
+.dir-toolbar nav { min-width: 0; }
+.dir-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.dir-chip { display: inline-flex; align-items: center; min-height: 2.5rem; padding: .35rem 1rem; border: var(--border); border-radius: 999px; background: var(--card); color: var(--ink); font-size: .92rem; font-weight: 800; line-height: 1.2; text-decoration: none; }
+.dir-chip:hover { background: var(--paper-2); color: var(--ink); }
+.dir-chip[aria-current="page"] { background: var(--ink); color: var(--paper); box-shadow: var(--shadow-ink-sm); }
+.dir-locate { flex-shrink: 0; }
+.dir-status { min-height: 1.5rem; margin: 0 0 .75rem; color: var(--ink-70); font-size: .9rem; font-weight: 700; }
+.dir-status:empty { min-height: .25rem; }
+
+/* ----- List + map ----- */
+.dir-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.dir-list, .dir-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.dir-aside { min-width: 0; }
+.dir-map { position: relative; height: 320px; min-height: 0; }
+.dir-map-notice { display: grid; place-items: center; height: 100%; margin: 0; padding: 1.5rem; color: var(--ink-70); font-size: .95rem; font-weight: 700; text-align: center; }
+.dir-note { display: flex; align-items: center; gap: .5rem; margin: .75rem 0 0; color: var(--ink-70); font-size: .9rem; font-weight: 700; }
+.dir-note svg { width: 1rem; height: 1rem; color: var(--crimson); flex-shrink: 0; }
+
+@media (min-width: 576px) {
+    .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 992px) {
+    .dir-layout { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem; }
+    .dir-layout.is-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+    .dir-aside { position: sticky; top: 6rem; }
+    .dir-map { height: min(70vh, 580px); }
+}
+
+/* ----- Cards ----- */
+.dir-card { min-width: 0; padding: 1.1rem 1.25rem; border: var(--border); border-radius: var(--radius-lg); background: var(--card); color: var(--ink); box-shadow: var(--shadow-ink); scroll-margin-top: 6rem; }
+.dir-card.is-selected { outline: 3px solid var(--mango); outline-offset: 2px; }
+.dir-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem .75rem; flex-wrap: wrap; }
+.dir-card-title { margin: 0; font-size: 1.1rem; font-weight: 900; line-height: 1.3; overflow-wrap: anywhere; }
+.dir-card-title a { color: inherit; text-decoration: none; }
+.dir-card-title a:hover { color: var(--crimson-ink); text-decoration: underline; }
+.dir-facts { display: grid; gap: .35rem; margin: .65rem 0 0; padding: 0; list-style: none; color: var(--ink-80); font-size: .95rem; }
+.dir-facts li { display: flex; align-items: flex-start; gap: .5rem; min-width: 0; overflow-wrap: anywhere; }
+.dir-facts svg { width: 1rem; height: 1rem; margin-top: .2rem; color: var(--crimson); flex-shrink: 0; }
+.dir-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.dir-actions .btn { display: inline-flex; align-items: center; gap: .4rem; }
+.dir-distance { flex-shrink: 0; }
+
+/* ----- Blood drives ----- */
+.dir-drive { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; }
+.dir-drive-body { min-width: 0; }
+.dir-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.75rem; height: 3.75rem; border: var(--border); border-radius: var(--radius); background: var(--mango); color: var(--navy); box-shadow: var(--shadow-ink-sm); line-height: 1; flex-shrink: 0; }
+.dir-date-month { font-size: .75rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+.dir-date-day { margin-top: .15rem; font-size: 1.55rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.dir-drive-head { justify-content: flex-start; align-items: center; flex-wrap: nowrap; }
+.dir-drive-head > div { min-width: 0; }
+.dir-drive-head h1 { overflow-wrap: anywhere; }
+.dir-back { margin: 0 0 1rem; }
+.dir-back a { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.5rem; font-weight: 800; }
+.dir-back svg { width: 1rem; height: 1rem; }
+.dir-detail .kv { overflow-wrap: anywhere; }
+.dir-body { margin: 1rem 0 0; color: var(--ink-80); line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ----- Map popups ----- */
+.dir-popup { display: grid; gap: .2rem; max-width: 15rem; font-family: inherit; font-size: .9rem; line-height: 1.35; }
+.dir-popup strong { font-weight: 900; }
+.dir-popup a { font-weight: 800; }
+
+/* ----- Stories ----- */
+.dir-stories { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin: 0; padding: 0; list-style: none; }
+.dir-stories > li { min-width: 0; }
+.dir-story { height: 100%; }
+.dir-story .photo { margin-bottom: 1rem !important; }
+.dir-story .photo-frame { box-shadow: none; }
+.dir-story-date { margin: .3rem 0 0; color: var(--ink-70); font-size: .88rem; font-weight: 800; }
+@media (min-width: 768px) {
+    .dir-stories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+    .dir-stories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 575.98px) {
+    .dir-card { padding: 1rem; }
+    .dir-drive { gap: .85rem; }
+    .dir-date { width: 3.25rem; height: 3.25rem; }
+    .dir-date-day { font-size: 1.35rem; }
+    .dir-locate { width: 100%; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .dir-chip { transition: background-color .15s ease; }
+}
