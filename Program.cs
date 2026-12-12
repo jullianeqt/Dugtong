@@ -16,6 +16,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection("Storage"));
+builder.Services.Configure<MapsOptions>(builder.Configuration.GetSection(MapsOptions.SectionName));
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 11 * 1024 * 1024);
 builder.Services.AddSingleton<IFileStorageService, FileStorageService>();
 
@@ -51,6 +52,12 @@ builder.Services.AddScoped<IDonationResponseService, DonationResponseService>();
 builder.Services.AddScoped<IDonationHistoryService, DonationHistoryService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+builder.Services.AddScoped<IAlertService, AlertService>();
+builder.Services.AddScoped<IAdminDonationsService, AdminDonationsService>();
+builder.Services.AddScoped<IPublicStatsService, PublicStatsService>();
+builder.Services.AddScoped<IBloodBankService, BloodBankService>();
+builder.Services.AddScoped<IBloodDriveService, BloodDriveService>();
+builder.Services.AddScoped<IStoryService, StoryService>();
 
 var app = builder.Build();
 

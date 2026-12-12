@@ -11,7 +11,7 @@ Reference for **Milestone 05** (donor location) and **Milestone 07** (distance s
 | Who | Location | How it's captured | Fallback |
 |---|---|---|---|
 | **Donor** | Their current/home location | "📍 Share my location" button → browser **Geolocation API** (user must allow). P1: drag a pin on a map. | Centroid of their registered **city** |
-| **Requester** | The **hospital** in the request | Pin on a **Leaflet** map on the Create Request form, or "Use my current location" if they're at the hospital | Centroid of the request's **city** (required field) |
+| **Requester** | The **hospital** in the request | Pin on the map on the Create Request form (Google Maps with a key, Leaflet without), a Google hospital search (key only), or "Use my current location" if they're at the hospital | Centroid of the request's **city** (required field) |
 
 Rules:
 - Location is captured **only when the user presses the button**. No background tracking, no `watchPosition`.
@@ -40,10 +40,16 @@ document.getElementById('shareLocationBtn')?.addEventListener('click', () => {
 
 ### Map (P1, `wwwroot/js/map.js`)
 
-- Leaflet (via CDN or LibMan, in `wwwroot/lib/leaflet`) with **OpenStreetMap** tiles.
-- Create Request form: click the map to place a pin. This fills the hidden `Latitude`/`Longitude` fields.
+- Provider (D-25): **Google Maps** (advanced markers) when `Maps:GoogleApiKey` is set, otherwise **Leaflet** (CDN) with **OpenStreetMap** tiles. `DugMap` in `map.js` hides the difference. See [google-maps-setup.md](google-maps-setup.md).
+- Request and donor location maps use the configured Metro Manila rectangle (§3). Leaflet masks the map outside that box; Google Maps uses a strict viewport restriction.
+- Create Request form: click the map to place a pin (drag to adjust). This fills the hidden `Latitude`/`Longitude` fields. With a Google key, a "Find the hospital on Google Maps" search above the map fills the hospital name, pin, and city (nearest centroid inside Metro Manila).
 - Request details (after accept): show the hospital pin and the accepted donor's pin.
-- Respect the OSM tile usage policy: show the attribution and keep traffic light (fine for a class project).
+- Respect the OSM tile usage policy when on Leaflet: show the attribution and keep traffic light (fine for a class project).
+
+### Directory maps (`/BloodBanks`, `/BloodDrives`, Leaflet only)
+
+- Public pages (D-30, D-32). Always Leaflet + OpenStreetMap, even with a Google key. Blood bank maps use the same Metro Manila mask as request and donor maps; blood drive maps use Philippine bounds (§3), without that mask.
+- Pins come from the admin-managed `BloodBanks` and `BloodDrives` tables (D-27). Nothing about the visitor is stored.
 
 ---
 
@@ -123,9 +129,13 @@ Caloocan is split into two parts (South and North). For North Caloocan users, th
 
 ### Bounding box check
 
-Approximate Metro Manila bounds: **lat 14.34 – 14.79, lng 120.90 – 121.14**. A coordinate outside this box is rejected with *"DUG+ONG currently covers Metro Manila only."*
+The configured Metro Manila rectangle is approximately **lat 14.34 – 14.79, lng 120.90 – 121.14**. A coordinate outside this box is rejected with *"DUG+ONG currently covers Metro Manila only."*
 
 The box is a rough rectangle, so it also includes slivers of Cavite, Rizal, and Bulacan near the borders. That's acceptable for MVP. The registered **city** dropdown is the real Metro Manila restriction.
+
+### Philippine bounds (directories)
+
+Blood drive coordinates may be anywhere in the Philippines (`Data/PhilippinesBounds.cs`): **lat 4.5 – 21.2, lng 116.0 – 127.0**. Blood banks must be in one of the 17 Metro Manila LGUs. If a bank has a pin, the server checks it against the Metro Manila box above; address-only entries remain listed without a pin or distance.
 
 ---
 

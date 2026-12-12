@@ -1,98 +1,209 @@
 @page
 @model RegisterModel
 @{
-    ViewData["Title"] = "Register";
+    ViewData["Title"] = "Create account";
+    var selectedBlood = Model.Input.BloodType?.ToString();
+    var selectedProof = Model.Input.ProofType?.ToString();
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
 }
 
-<h1>@ViewData["Title"]</h1>
+<div class="auth-wrap auth-register">
+    <header class="auth-hero">
+        <p class="eyebrow" lang="fil">Tara na!</p>
+        <h1>Create account</h1>
+        <p class="lead">Donate or request blood in Metro Manila. We’ll review your documents first.</p>
+        <p class="auth-switch">Already have an account? <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Log in</a></p>
+        <div class="auth-prep" aria-label="Before you start">
+            <strong>Have these ready</strong>
+            <ul>
+                <li>A Gmail address</li>
+                <li>A government ID</li>
+                <li>Your blood type and a document that proves it</li>
+            </ul>
+        </div>
+    </header>
 
-<div class="row">
-    <div class="col-md-7 col-lg-6">
-        <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" enctype="multipart/form-data">
-            <h2>Create your account</h2>
-            <p class="text-muted">Your account is reviewed by an admin before you can donate or request blood.</p>
-            <hr />
-            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="auth-register-grid">
+        <div class="auth-panel card">
+            <div class="auth-panel-body">
+                <nav class="auth-section-nav" aria-label="Registration sections">
+                    <a href="#register-about">About you</a>
+                    <a href="#register-address">Address</a>
+                    <a href="#register-blood">Blood type</a>
+                    <a href="#register-documents">Documents</a>
+                    <a href="#register-password">Password</a>
+                </nav>
+                <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" enctype="multipart/form-data">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.FullName" class="form-control" autocomplete="name" placeholder="Full name" />
-                <label asp-for="Input.FullName"></label>
-                <span asp-validation-for="Input.FullName" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Email" class="form-control" autocomplete="username" placeholder="name@gmail.com" />
-                <label asp-for="Input.Email">Email (Gmail)</label>
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.PhoneNumber" class="form-control" type="tel" autocomplete="tel" placeholder="09XXXXXXXXX" />
-                <label asp-for="Input.PhoneNumber"></label>
-                <span asp-validation-for="Input.PhoneNumber" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.AddressLine" class="form-control" autocomplete="street-address" placeholder="Address" />
-                <label asp-for="Input.AddressLine"></label>
-                <span asp-validation-for="Input.AddressLine" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <select asp-for="Input.City" asp-items="Model.Cities" class="form-select">
-                    <option value="">Select a city...</option>
-                </select>
-                <label asp-for="Input.City"></label>
-                <span asp-validation-for="Input.City" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <select asp-for="Input.BloodType" asp-items="Model.BloodTypes" class="form-select">
-                    <option value="">Select your blood type...</option>
-                </select>
-                <label asp-for="Input.BloodType"></label>
-                <span asp-validation-for="Input.BloodType" class="text-danger"></span>
-            </div>
+                        <fieldset class="form-section" id="register-about" tabindex="-1">
+                            <legend><span class="legend-num" aria-hidden="true">1</span> About you</legend>
+                            <div class="mb-3">
+                                <label asp-for="Input.FullName" class="form-label"></label>
+                                <input asp-for="Input.FullName" class="form-control" autocomplete="name" placeholder="Maria Santos" aria-describedby="why-name" />
+                                <p class="why" id="why-name">@Html.Icon("info") It must match your government ID so the admin can verify you.</p>
+                                <span asp-validation-for="Input.FullName" class="text-danger"></span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-12 col-md-6">
+                                    <label asp-for="Input.Email" class="form-label">Email (Gmail)</label>
+                                    <input asp-for="Input.Email" class="form-control" autocomplete="username" placeholder="name@gmail.com" aria-describedby="why-email" />
+                                    <p class="why" id="why-email">@Html.Icon("info") A Gmail address (@@gmail.com). You log in with it.</p>
+                                    <span asp-validation-for="Input.Email" class="text-danger"></span>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label asp-for="Input.PhoneNumber" class="form-label"></label>
+                                    <input asp-for="Input.PhoneNumber" class="form-control" type="tel" inputmode="numeric" autocomplete="tel" placeholder="09XXXXXXXXX" aria-describedby="why-phone" />
+                                    <p class="why" id="why-phone">@Html.Icon("lock") Shared only with a requester whose request you accept.</p>
+                                    <span asp-validation-for="Input.PhoneNumber" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </fieldset>
 
-            <h3 class="h5 mt-4">Verification documents</h3>
-            <p class="text-muted small">JPG, PNG or PDF, up to 5 MB each. Only admins can view them.</p>
-            <div class="mb-3">
-                <label asp-for="Input.GovernmentId" class="form-label"></label>
-                <input asp-for="Input.GovernmentId" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
-                <span asp-validation-for="Input.GovernmentId" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <select asp-for="Input.ProofType" asp-items="Model.ProofTypes" class="form-select">
-                    <option value="">Select a document type...</option>
-                </select>
-                <label asp-for="Input.ProofType"></label>
-                <span asp-validation-for="Input.ProofType" class="text-danger"></span>
-            </div>
-            <div class="mb-3">
-                <label asp-for="Input.BloodTypeProof" class="form-label"></label>
-                <input asp-for="Input.BloodTypeProof" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
-                <span asp-validation-for="Input.BloodTypeProof" class="text-danger"></span>
-            </div>
+                        <fieldset class="form-section" id="register-address" tabindex="-1">
+                            <legend><span class="legend-num" aria-hidden="true">2</span> Address in Metro Manila</legend>
+                            <div class="row g-3">
+                                <div class="col-12 col-md-7">
+                                    <label asp-for="Input.AddressLine" class="form-label"></label>
+                                    <input asp-for="Input.AddressLine" class="form-control" autocomplete="street-address" placeholder="House no., street, barangay" />
+                                    <span asp-validation-for="Input.AddressLine" class="text-danger"></span>
+                                </div>
+                                <div class="col-12 col-md-5">
+                                    <label asp-for="Input.City" class="form-label"></label>
+                                    <select asp-for="Input.City" asp-items="Model.Cities" class="form-select" aria-describedby="why-city">
+                                        <option value="">Select a city...</option>
+                                    </select>
+                                    <span asp-validation-for="Input.City" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <p class="why" id="why-city">@Html.Icon("map-pin") DUG+ONG covers Metro Manila only. If you don't share your location, your city is used as an approximate location. Others only ever see your city, never your street.</p>
+                        </fieldset>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Password" class="form-control" autocomplete="new-password" placeholder="At least 8 characters" />
-                <label asp-for="Input.Password"></label>
-                <span asp-validation-for="Input.Password" class="text-danger"></span>
-            </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" placeholder="Type your password again" />
-                <label asp-for="Input.ConfirmPassword"></label>
-                <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
-            </div>
+                        <fieldset class="form-section" id="register-blood" aria-describedby="why-blood" tabindex="-1">
+                            <legend><span class="legend-num" aria-hidden="true">3</span> Blood type</legend>
+                            <div class="choice-grid" role="radiogroup" aria-label="Blood type">
+                                @for (var i = 0; i < Model.BloodTypes.Count; i++)
+                                {
+                                    var item = Model.BloodTypes[i];
+                                    var id = $"blood-{item.Value}";
+                                    <div class="choice">
+                                        @if (i == 0)
+                                        {
+                                            <input type="radio" asp-for="Input.BloodType" value="@item.Value" id="@id" />
+                                        }
+                                        else
+                                        {
+                                            <input type="radio" name="Input.BloodType" value="@item.Value" id="@id" checked="@(item.Value == selectedBlood)" />
+                                        }
+                                        <label for="@id">@item.Text</label>
+                                    </div>
+                                }
+                            </div>
+                            <p class="why" id="why-blood">@Html.Icon("info") It decides which patients you can safely help. You'll prove it with a document below.</p>
+                            <span asp-validation-for="Input.BloodType" class="text-danger"></span>
+                        </fieldset>
 
-            <div class="form-check mb-3">
-                <input asp-for="Input.AgreeToPrivacyNotice" class="form-check-input" />
-                <label asp-for="Input.AgreeToPrivacyNotice" class="form-check-label">
-                    I agree to the <a href="/Home/Privacy" target="_blank" rel="noopener">privacy notice</a>.
-                </label>
-                <span asp-validation-for="Input.AgreeToPrivacyNotice" class="text-danger d-block"></span>
-            </div>
+                        <fieldset class="form-section" id="register-documents" tabindex="-1">
+                            <legend><span class="legend-num" aria-hidden="true">4</span> Verification documents</legend>
+                            <p class="mb-3">JPG, PNG or PDF, up to 5 MB each. Only you and DUG+ONG admins can view them.</p>
 
-            <button id="registerSubmit" type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
-        </form>
+                            <div class="upload-box mb-3">
+                                <label asp-for="Input.GovernmentId" class="form-label"></label>
+                                <input asp-for="Input.GovernmentId" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" aria-describedby="why-id" />
+                                <p class="why" id="why-id">@Html.Icon("info") One clear photo or scan with your name and photo, all four corners showing. For example:</p>
+                                <ul class="id-list" aria-label="Examples of government IDs">
+                                    <li class="chip chip-mango">PhilSys National ID</li>
+                                    <li class="chip chip-mango">Driver's license</li>
+                                    <li class="chip chip-mango">Passport</li>
+                                    <li class="chip chip-mango">UMID</li>
+                                    <li class="chip chip-mango">Voter's ID</li>
+                                </ul>
+                                <span asp-validation-for="Input.GovernmentId" class="text-danger"></span>
+                            </div>
+
+                            <div class="upload-box">
+                                <p class="form-label mb-2" id="proof-type-label">@Html.DisplayNameFor(m => m.Input.ProofType)</p>
+                                <div class="choice-grid is-3 is-ink mb-2" role="radiogroup" aria-labelledby="proof-type-label">
+                                    @for (var i = 0; i < Model.ProofTypes.Count; i++)
+                                    {
+                                        var item = Model.ProofTypes[i];
+                                        var id = $"proof-{item.Value}";
+                                        <div class="choice">
+                                            @if (i == 0)
+                                            {
+                                                <input type="radio" asp-for="Input.ProofType" value="@item.Value" id="@id" />
+                                            }
+                                            else
+                                            {
+                                                <input type="radio" name="Input.ProofType" value="@item.Value" id="@id" checked="@(item.Value == selectedProof)" />
+                                            }
+                                            <label for="@id">@item.Text</label>
+                                        </div>
+                                    }
+                                </div>
+                                <span asp-validation-for="Input.ProofType" class="text-danger d-block mb-2"></span>
+
+                                <label asp-for="Input.BloodTypeProof" class="form-label"></label>
+                                <input asp-for="Input.BloodTypeProof" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" aria-describedby="why-proof" />
+                                <p class="why" id="why-proof">@Html.Icon("info") It must show your name and the blood type you chose above.</p>
+                                <span asp-validation-for="Input.BloodTypeProof" class="text-danger"></span>
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="form-section" id="register-password" tabindex="-1">
+                            <legend><span class="legend-num" aria-hidden="true">5</span> Password</legend>
+                            <div class="row g-3">
+                                <div class="col-12 col-md-6">
+                                    <label asp-for="Input.Password" class="form-label"></label>
+                                    <div class="pw-wrap">
+                                        <input asp-for="Input.Password" class="form-control" autocomplete="new-password" placeholder="At least 8 characters" aria-describedby="why-pw" />
+                                        <button type="button" class="pw-toggle" data-pw-toggle aria-controls="Input_Password" aria-pressed="false" hidden>Show</button>
+                                    </div>
+                                    <span asp-validation-for="Input.Password" class="text-danger"></span>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label asp-for="Input.ConfirmPassword" class="form-label"></label>
+                                    <div class="pw-wrap">
+                                        <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" placeholder="Type it again" />
+                                        <button type="button" class="pw-toggle" data-pw-toggle aria-controls="Input_ConfirmPassword" aria-pressed="false" hidden>Show</button>
+                                    </div>
+                                    <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <p class="why" id="why-pw">@Html.Icon("lock") At least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol. Use one you don't use anywhere else.</p>
+                        </fieldset>
+
+                        <div class="form-check privacy-check mb-4">
+                            <input asp-for="Input.AgreeToPrivacyNotice" class="form-check-input" />
+                            <label asp-for="Input.AgreeToPrivacyNotice" class="form-check-label">
+                                I agree to the <a href="/Home/Privacy" target="_blank" rel="noopener">privacy notice</a>.
+                                I have also read the <a href="/Home/Terms" target="_blank" rel="noopener">terms of use</a>.
+                            </label>
+                            <span asp-validation-for="Input.AgreeToPrivacyNotice" class="text-danger d-block"></span>
+                        </div>
+
+                        <div class="form-actions">
+                            <button id="registerSubmit" type="submit" class="btn btn-lg btn-primary auth-primary" data-loading-text="Creating your account…">@Html.Icon("user-plus") Create account</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <aside class="auth-guide" aria-label="What happens next">
+            <h2 class="h5">What happens next</h2>
+            <ol class="guide-steps">
+                <li><span>Log in to see your verification status.</span></li>
+                <li><span>An admin checks your ID and blood type proof.</span></li>
+                <li><span>After approval, you can donate, request blood and appear in matches.</span></li>
+            </ol>
+        </aside>
     </div>
 </div>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <partial name="/Views/Shared/_ValidationScriptsPartial.cshtml" />
+    <script src="~/js/public.js" asp-append-version="true"></script>
 }

@@ -1,0 +1,147 @@
+@using System.Globalization
+@using System.Text.RegularExpressions
+@using Dugtong.Data
+@model Dugtong.ViewModels.Directory.BloodBankFinderViewModel
+@{
+    ViewData["Title"] = "Blood banks";
+    ViewData["ForceLeaflet"] = true;
+    var inv = CultureInfo.InvariantCulture;
+    var hasAny = Model.Banks.Count > 0;
+    var pinnedBanks = Model.Banks.Where(b => b.Latitude.HasValue && b.Longitude.HasValue).ToList();
+    var hasPins = pinnedBanks.Count > 0;
+    string Coord(decimal v) => v.ToString(inv);
+    string Dial(string? phone) => phone is null ? "" : Regex.Replace(phone, "[^0-9+]", "");
+    // System.Text.Json output; Razor encodes it again for the attribute.
+    var markers = System.Text.Json.JsonSerializer.Serialize(pinnedBanks.Select(b => new
+    {
+        id = b.BloodBankId,
+        lat = b.Latitude,
+        lng = b.Longitude,
+        kind = "bloodbank",
+        label = b.Name,
+        sub = string.IsNullOrEmpty(b.AddressLine) ? b.City : b.AddressLine + ", " + b.City,
+    }));
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/directory.css" asp-append-version="true" />
+}
+
+<header class="page-head">
+    <div>
+        <h1>Blood banks</h1>
+        <p class="lead">Find a blood bank in Metro Manila, get directions, or call before you go.</p>
+    </div>
+</header>
+
+@if (Model.Cities.Count > 0)
+{
+    <div class="dir-toolbar">
+        <nav aria-label="Filter by city">
+            <ul class="dir-chips">
+                <li><a class="dir-chip" asp-action="Index" aria-current="@(Model.City is null ? "page" : null)">All cities</a></li>
+                @foreach (var c in Model.Cities)
+                {
+                    <li><a class="dir-chip" asp-action="Index" asp-route-city="@c" aria-current="@(string.Equals(c, Model.City, StringComparison.OrdinalIgnoreCase) ? "page" : null)">@c</a></li>
+                }
+            </ul>
+        </nav>
+        @if (hasPins)
+        {
+            <button type="button" class="btn btn-outline-secondary dir-locate" data-locate hidden>@Html.Icon("locate") Use my location</button>
+        }
+    </div>
+}
+<p class="dir-status" role="status" aria-live="polite" data-directory-status></p>
+
+@if (!hasAny)
+{
+    <div class="empty-state">
+        @Html.Icon("map-pin", "empty-icon")
+        @if (Model.City is not null)
+        {
+            <h2>No blood banks listed in @Model.City</h2>
+            <p>Try another city.</p>
+            <a class="btn btn-outline-secondary" asp-action="Index">Show all cities</a>
+        }
+        else
+        {
+            <h2>No blood banks listed yet</h2>
+            <p>Check back soon.</p>
+        }
+    </div>
+}
+else
+{
+    <div class="dir-layout dir-layout-bloodbanks @(hasPins ? "has-map" : "no-map")" data-directory>
+        <ol class="dir-list" aria-label="Blood banks" data-directory-list>
+            @foreach (var b in Model.Banks)
+            {
+                var dial = Dial(b.Phone);
+                var hasCoordinates = b.Latitude.HasValue && b.Longitude.HasValue;
+                var address = string.IsNullOrEmpty(b.AddressLine) ? b.City : $"{b.AddressLine}, {b.City}";
+                var destination = hasCoordinates
+                    ? $"{Coord(b.Latitude!.Value)},{Coord(b.Longitude!.Value)}"
+                    : Uri.EscapeDataString($"{b.Name}, {address}");
+                <li class="dir-card dir-entry" id="bank-@b.BloodBankId" data-marker-id="@(hasCoordinates ? b.BloodBankId.ToString(inv) : null)" data-lat="@(hasCoordinates ? Coord(b.Latitude!.Value) : null)" data-lng="@(hasCoordinates ? Coord(b.Longitude!.Value) : null)">
+                    <div class="dir-entry-top">
+                        <span class="dir-badge" aria-hidden="true">@Html.Icon("droplet")</span>
+                        <h2 class="dir-card-title">@b.Name</h2>
+                        @if (hasCoordinates)
+                        {
+                            <span class="chip chip-teal dir-distance" data-distance hidden></span>
+                        }
+                    </div>
+                    <ul class="dir-facts">
+                        <li>@Html.Icon("map-pin")<span>@address</span></li>
+                        @if (!string.IsNullOrEmpty(b.Hours))
+                        {
+                            <li>@Html.Icon("clock")<span><span class="visually-hidden">Hours: </span>@b.Hours</span></li>
+                        }
+                    </ul>
+                    <div class="dir-actions dir-entry-actions">
+                        @if (hasCoordinates)
+                        {
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-show-on-map="@b.BloodBankId" hidden>@Html.Icon("map-pin") View on map<span class="visually-hidden">: @b.Name</span></button>
+                        }
+                        <a class="btn btn-outline-secondary btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=@destination" target="_blank" rel="noopener">@Html.Icon("navigation") Directions<span class="visually-hidden"> to @b.Name (opens Google Maps)</span></a>
+                        @if (dial.Any(char.IsAsciiDigit))
+                        {
+                            <a class="btn btn-outline-secondary btn-sm" href="tel:@dial">@Html.Icon("phone") Call<span class="visually-hidden"> @b.Name</span></a>
+                        }
+                    </div>
+                </li>
+            }
+        </ol>
+
+        <aside class="dir-aside" aria-label="Map">
+            @if (hasPins)
+            {
+                <div class="map-frame dir-map" id="directory-map" role="region" aria-label="Map of blood banks in Metro Manila"
+                     data-directory-map
+                     data-markers="@markers"
+                     data-region-name="Metro Manila" data-default-zoom="11" data-strict-bounds="true"
+                     data-min-lat="@MetroManilaCities.MinLatitude.ToString(inv)" data-max-lat="@MetroManilaCities.MaxLatitude.ToString(inv)"
+                     data-min-lng="@MetroManilaCities.MinLongitude.ToString(inv)" data-max-lng="@MetroManilaCities.MaxLongitude.ToString(inv)"
+                     data-center-lat="@((MetroManilaCities.MinLatitude + (MetroManilaCities.MaxLatitude - MetroManilaCities.MinLatitude) / 2).ToString(inv))"
+                     data-center-lng="@((MetroManilaCities.MinLongitude + (MetroManilaCities.MaxLongitude - MetroManilaCities.MinLongitude) / 2).ToString(inv))">
+                    <p class="dir-map-notice">The map isn't available. Every blood bank is in the list.</p>
+                </div>
+            }
+            else
+            {
+                <p class="dir-map-notice">Map pins are not available for these blood banks yet. Use the addresses and Directions links in the list.</p>
+            }
+            <p class="dir-note">@Html.Icon("phone") Call ahead before you go.</p>
+        </aside>
+    </div>
+}
+
+@section Scripts {
+    @if (hasPins)
+    {
+        <partial name="_LeafletAssets" />
+        <partial name="_GoogleMapsLoader" />
+        <script src="~/js/directory-map.js" asp-append-version="true"></script>
+    }
+}

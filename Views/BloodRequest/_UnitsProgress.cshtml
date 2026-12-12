@@ -1,0 +1,15 @@
+@* "X of Y units completed" with a progress bar. Model: (completed, needed). *@
+@model (int Completed, int Needed)
+@{
+    var pct = Model.Needed <= 0 ? 0 : Math.Min(100, (int)Math.Round(100.0 * Model.Completed / Model.Needed));
+}
+<div class="units-progress">
+    <div class="d-flex justify-content-between small fw-bold mb-1">
+        <span>@Model.Completed of @Model.Needed units completed</span>
+        <span class="text-muted">@pct%</span>
+    </div>
+    <div class="progress" role="progressbar" aria-label="Units completed"
+         aria-valuenow="@Model.Completed" aria-valuemin="0" aria-valuemax="@Model.Needed">
+        <div class="progress-bar @(pct >= 100 ? "is-complete" : "")" style="width: @pct%"></div>
+    </div>
+</div>

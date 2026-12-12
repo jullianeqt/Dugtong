@@ -37,6 +37,7 @@ public class VerificationController(
         if (latest is null || latest.Status != VerificationStatus.Rejected)
             return RedirectToAction(nameof(Index));
 
+        ViewData["Remarks"] = latest.Remarks;
         return View(BuildForm(new ResubmitDocumentsViewModel { DeclaredBloodType = latest.DeclaredBloodType }, isAttach: false));
     }
 
@@ -49,6 +50,7 @@ public class VerificationController(
         if (latest is null || latest.Status != VerificationStatus.Rejected)
             return RedirectToAction(nameof(Index));
 
+        ViewData["Remarks"] = latest.Remarks;   // shown again if the form is re-displayed
         ValidateUploads(model);
         if (!ModelState.IsValid)
             return View(BuildForm(model, isAttach: false));

@@ -1,0 +1,44 @@
+@model IReadOnlyList<Dugtong.ViewModels.LegalSection>
+@* Renders a legal page: an "On this page" list and one card per section. ViewData["LegalIcon"] = icon for the first heading. *@
+@{
+    var icon = ViewData["LegalIcon"] as string ?? "file-text";
+}
+<div class="legal-layout">
+    <nav class="toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <ul>
+            @foreach (var s in Model)
+            {
+                <li><a href="#@s.Id">@s.Heading</a></li>
+            }
+        </ul>
+    </nav>
+    <div class="legal-doc">
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var s = Model[i];
+            <section class="card scroll-target" id="@s.Id" aria-labelledby="@s.Id-h">
+                <div class="card-body">
+                    <h2 id="@s.Id-h">@if (i == 0) { @Html.Icon(icon) } @s.Heading</h2>
+                    @foreach (var p in s.Paragraphs)
+                    {
+                        <p>@p</p>
+                    }
+                    @if (s.Bullets is { Count: > 0 })
+                    {
+                        <ul>
+                            @foreach (var b in s.Bullets)
+                            {
+                                <li>@b</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </section>
+        }
+        <div class="lock-note">
+            @Html.Icon("help")
+            <span>Questions about this page? <a href="@Url.Action("Help", "Home")#contact">Contact us</a> through the Help Center.</span>
+        </div>
+    </div>
+</div>

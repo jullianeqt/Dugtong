@@ -17,7 +17,8 @@ public sealed record VerificationReviewDetails(
 public interface IAdminVerificationQueryService
 {
     /// <summary>Accounts whose latest submission has the given status. Pending is oldest first, others newest first.</summary>
-    Task<IReadOnlyList<VerificationQueueItem>> ListLatestAsync(VerificationStatus status);
+    /// <param name="q">Optional name or email search.</param>
+    Task<IReadOnlyList<VerificationQueueItem>> ListLatestAsync(VerificationStatus status, string? q = null);
 
     /// <summary>Number of accounts whose latest submission is Pending.</summary>
     Task<int> CountPendingAsync();

@@ -2,43 +2,107 @@
 @model Dugtong.ViewModels.CompatibilityMatrixViewModel
 @{
     ViewData["Title"] = "Blood Type Compatibility";
+    var selectedType = Model.Explorer?.Selected;
+    string Cls(params string?[] c) => string.Join(" ", c.Where(x => !string.IsNullOrEmpty(x)));
 }
-<h1>@ViewData["Title"]</h1>
-<p>Red blood cell donation. A check mark means the donor (row) can give to the recipient (column).</p>
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/compatibility.css" asp-append-version="true" />
+}
 
-<div class="table-responsive">
-    <table class="table table-bordered text-center align-middle">
-        <thead class="table-light">
-            <tr>
-                <th scope="col">Donor &darr; / Recipient &rarr;</th>
-                @foreach (var recipient in Model.BloodTypes)
-                {
-                    <th scope="col">@recipient.GetDisplayName()</th>
-                }
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var donor in Model.BloodTypes)
-            {
-                <tr>
-                    <th scope="row">@donor.GetDisplayName()</th>
-                    @foreach (var recipient in Model.BloodTypes)
+<div class="compat-page">
+    <header class="page-head">
+        <div>
+            <p class="eyebrow" lang="fil">Alamin ang iyong dugo</p>
+            <h1>Blood type compatibility</h1>
+            <p class="lead">Who can give red blood cells to whom.</p>
+        </div>
+    </header>
+
+    @if (Model.Explorer is not null)
+    {
+        var ex = Model.Explorer;
+        var sel = ex.SelectedEntry;
+        <section class="card compat-tool" id="compat-explorer" data-compat="@ex.ToJson()" aria-label="Compatibility explorer">
+            <div class="compat-tool-pick">
+                <h2 class="compat-tool-label" id="compat-pick-label">Choose a blood type</h2>
+                <ul class="type-picker list-unstyled" aria-labelledby="compat-pick-label">
+                    @foreach (var e in ex.Entries)
                     {
-                        if (Model.Cells[(donor, recipient)])
-                        {
-                            <td class="table-success"><span aria-label="Compatible">&#10004;</span></td>
-                        }
-                        else
-                        {
-                            <td class="text-muted"><span aria-label="Not compatible">&mdash;</span></td>
-                        }
+                        <li>
+                            <a class="type-pick" href="@Url.Action("Compatibility", "Home", new { type = e.Type })#compat-explorer"
+                               data-type="@e.Type" aria-current="@(e.Type == ex.Selected ? "true" : null)">@e.Label</a>
+                        </li>
                     }
-                </tr>
-            }
-        </tbody>
-    </table>
+                </ul>
+            </div>
+            <div class="compat-tool-result" aria-live="polite">
+                <span class="type-badge type-badge-lg compat-tool-current" data-compat-label>@sel.Label</span>
+                <div class="compat-flow is-receive">
+                    <h3 class="compat-flow-title">Receives from</h3>
+                    <ul class="compat-chips list-unstyled" data-compat-list="receivesFrom">
+                        @foreach (var t in sel.ReceivesFrom)
+                        {
+                            <li><span class="type-badge type-badge-sm">@t</span></li>
+                        }
+                    </ul>
+                </div>
+                <div class="compat-flow is-give">
+                    <h3 class="compat-flow-title">Gives to</h3>
+                    <ul class="compat-chips list-unstyled" data-compat-list="givesTo">
+                        @foreach (var t in sel.GivesTo)
+                        {
+                            <li><span class="type-chip">@t</span></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </section>
+    }
+
+    <section class="compat-chart" aria-labelledby="matrix-title">
+        <div class="section-title">
+            <h2 id="matrix-title">Full chart</h2>
+        </div>
+        <div class="compat-chart-wrap">
+            <table class="compat-grid">
+                <caption class="compat-grid-legend">
+                    <span class="visually-hidden">Red blood cell compatibility. Rows are donors, columns are patients.</span>
+                    <span class="compat-legend-item"><span class="compat-dot is-yes" aria-hidden="true"></span> Can give</span>
+                    <span class="compat-legend-item"><span class="compat-dot is-no" aria-hidden="true"></span> Cannot give</span>
+                </caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="compat-grid-corner"><span>Donor</span> <span aria-hidden="true">&darr;</span> <span class="compat-grid-corner-sep">/</span> <span>Patient</span> <span aria-hidden="true">&rarr;</span></th>
+                        @foreach (var r in Model.BloodTypes)
+                        {
+                            <th scope="col" data-col="@r" class="@(r == selectedType ? "is-selected" : null)">@r.GetDisplayName()</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Model.BloodTypes)
+                    {
+                        <tr data-row="@d" class="@(d == selectedType ? "is-selected" : null)">
+                            <th scope="row"><span class="type-badge type-badge-sm">@d.GetDisplayName()</span></th>
+                            @foreach (var r in Model.BloodTypes)
+                            {
+                                var ok = Model.Cells[(d, r)];
+                                <td data-col="@r" class="@Cls(ok ? "is-yes" : "is-no", r == selectedType ? "is-selected" : null)">
+                                    <span class="compat-dot @(ok ? "is-yes" : "is-no")" aria-hidden="true"></span>
+                                    <span class="visually-hidden">@d.GetDisplayName() @(ok ? "can" : "cannot") give to @r.GetDisplayName()</span>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="compat-note">@Html.Icon("info") Red cells only. The hospital or blood bank always does the final crossmatch.</p>
+    </section>
 </div>
 
-<div class="alert alert-warning" role="note">
-    Compatibility shown by DUG+ONG is not a substitute for hospital or blood bank screening and crossmatching.
-</div>
+@section Scripts {
+    <script src="~/js/public.js" asp-append-version="true"></script>
+    <script src="~/js/compatibility.js" asp-append-version="true"></script>
+}

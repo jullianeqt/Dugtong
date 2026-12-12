@@ -1,26 +1,30 @@
 @using Dugtong.Models.Enums
 @model Dugtong.ViewModels.MatchResultViewModel
-<div class="card mb-3">
+<article class="card mb-3 @(Model.Urgency == Urgency.Critical ? "card-tone-crimson" : Model.Urgency == Urgency.High ? "card-tone-mango" : "")">
     <div class="card-body">
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <partial name="_BloodTypeBadge" model="Model.RequestBloodType" />
-            <partial name="_UrgencyBadge" model="Model.Urgency" />
-            <partial name="_DistanceBadge" model="(Model.DistanceKm, Model.IsDistanceApproximate)" />
-            @if (Model.MyResponse is { } mine)
-            {
-                <span class="badge text-bg-primary">Your response: @mine</span>
-            }
-        </div>
-        <h2 class="h5 mb-1">@Model.Hospital</h2>
-        <p class="text-muted mb-2">@Model.City</p>
-        <p class="mb-2">@Model.Explanation</p>
-        <p class="small mb-3">
-            <strong>Units needed:</strong> @Model.UnitsNeeded
-            &middot; <strong>Deadline:</strong> @Model.Deadline.PhDateTime()
-        </p>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-outline-secondary btn-sm" href="/BloodRequest/Details/@Model.BloodRequestId">View details</a>
-            <partial name="~/Views/DonationResponse/_RespondButtons.cshtml" model="Model" />
+        <div class="d-flex gap-3 align-items-start">
+            <div class="badge-lg-wrap"><partial name="_BloodTypeBadge" model="Model.RequestBloodType" /></div>
+            <div class="min-w-0 flex-grow-1">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <partial name="_UrgencyBadge" model="Model.Urgency" />
+                    <partial name="_DistanceBadge" model="(Model.DistanceKm, Model.IsDistanceApproximate)" />
+                    @if (Model.MyResponse is { } mine)
+                    {
+                        <span class="badge text-bg-info">Your response: @mine</span>
+                    }
+                </div>
+                <h2 class="h5 mb-0 text-break">@Model.Hospital</h2>
+                <p class="text-muted mb-2">@Html.Icon("map-pin") @Model.City</p>
+                <p class="mb-2">@Model.Explanation</p>
+                <p class="small mb-3 text-muted">
+                    <strong class="text-body">Units needed:</strong> @Model.UnitsNeeded
+                    &middot; <strong class="text-body">Deadline:</strong> @Model.Deadline.PhDateTime()
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-secondary btn-sm" href="/BloodRequest/Details/@Model.BloodRequestId">View details</a>
+                    <partial name="~/Views/DonationResponse/_RespondButtons.cshtml" model="Model" />
+                </div>
+            </div>
         </div>
     </div>
-</div>
+</article>

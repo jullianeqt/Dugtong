@@ -65,11 +65,19 @@ public static class SeedData
     private static string DemoEmail(string slug) => $"donor.{slug}@dugtong.test";
 
     /// <summary>
-    /// Seeds fake demo users, verifications, placeholder documents, requests, responses and history.
+    /// Seeds fake demo users, verifications, placeholder documents, requests, responses and history,
+    /// plus fictional blood drives and published stories (keyed by Title).
     /// Idempotent: every row is looked up by a natural key before it is created. Development only.
     /// </summary>
     public static async Task EnsureDemoDataAsync(IServiceProvider sp, string? password, ILogger logger)
     {
+        var db = sp.GetRequiredService<ApplicationDbContext>();
+        var time = sp.GetRequiredService<TimeProvider>();
+        var utcNow = time.GetUtcNow().UtcDateTime;
+
+        // Reconcile the supplied local-development directory before adding any fictional demo content.
+        await DemoBloodBankPins.ReconcileAsync(db);
+
         if (string.IsNullOrWhiteSpace(password))
         {
             logger.LogWarning(
@@ -79,16 +87,103 @@ public static class SeedData
             return;
         }
 
-        var db = sp.GetRequiredService<ApplicationDbContext>();
         var userManager = sp.GetRequiredService<UserManager<ApplicationUser>>();
         var files = sp.GetRequiredService<IFileStorageService>();
-        var time = sp.GetRequiredService<TimeProvider>();
         var env = sp.GetRequiredService<IHostEnvironment>();
         var storage = sp.GetRequiredService<IOptions<StorageOptions>>().Value;
 
-        var utcNow = time.GetUtcNow().UtcDateTime;
         var now = utcNow;                                   // deadlines and request times are UTC like every timestamp
         var admin = await userManager.FindByEmailAsync(DevAdminEmail);
+
+        // Blood drives and stories (keyed by Title). Fictional venues and roles; no real people or phone numbers.
+        DateTime ManilaAt(int days, int hour) =>
+            Dugtong.Helpers.ManilaTime.ToUtc(Dugtong.Helpers.ManilaTime.ToManila(utcNow).Date.AddDays(days).AddHours(hour));
+
+        var driveSpecs = new[]
+        {
+            new BloodDrive
+            {
+                Title = "Community blood drive in Quezon City", Organizer = "Demo barangay health office",
+                Venue = "Barangay hall, Brgy. Maligaya", City = "Quezon City", Latitude = 14.67600m, Longitude = 121.04370m,
+                StartsAt = ManilaAt(3, 8), EndsAt = ManilaAt(3, 15),
+                Details = "Demo listing. Bring a valid ID, eat a light meal and drink water before you donate.",
+            },
+            new BloodDrive
+            {
+                Title = "Weekend blood drive in Cebu City", Organizer = "Demo youth volunteers",
+                Venue = "Community gym, Brgy. Bagong Pag-asa", City = "Cebu City", Latitude = 10.31570m, Longitude = 123.88540m,
+                StartsAt = ManilaAt(9, 9), EndsAt = ManilaAt(9, 16),
+                Details = "Demo listing. Walk-in donors are welcome; screening takes about 20 minutes.",
+            },
+            new BloodDrive
+            {
+                Title = "Bloodletting day in Davao City", Organizer = null,
+                Venue = "Multi-purpose hall, Brgy. Masagana", City = "Davao City", Latitude = 7.07310m, Longitude = 125.61280m,
+                StartsAt = ManilaAt(16, 8), EndsAt = ManilaAt(16, 14),
+                Details = "Demo listing. Donors are usually 18 to 65 years old and weigh at least 50 kg.",
+            },
+            new BloodDrive
+            {
+                Title = "Blood drive in Iloilo City", Organizer = "Demo parish youth group",
+                Venue = "Covered court, Brgy. Bayanihan", City = "Iloilo City", Latitude = 10.72020m, Longitude = 122.56210m,
+                StartsAt = ManilaAt(24, 8), EndsAt = ManilaAt(24, 15),
+                Details = null,
+            },
+        };
+
+        var driveTitles = driveSpecs.Select(d => d.Title).ToList();
+        var existingDrives = await db.BloodDrives.Where(d => driveTitles.Contains(d.Title)).Select(d => d.Title).ToListAsync();
+        foreach (var drive in driveSpecs.Where(d => !existingDrives.Contains(d.Title)))
+        {
+            drive.CreatedAt = utcNow;
+            drive.UpdatedAt = utcNow;
+            db.BloodDrives.Add(drive);
+        }
+
+        var storySpecs = new[]
+        {
+            new Story
+            {
+                Title = "A first-time donor in Pasig",
+                Body = "I had put off donating for years because I was nervous about needles. When a neighbour needed blood, " +
+                       "I finally signed up. The screening was quick, the staff explained every step, and the donation itself " +
+                       "took less than fifteen minutes. I am already counting the weeks until I can give again.\n\n" +
+                       "This is a fictional demo story.",
+                PhotoKey = Dugtong.Helpers.Photos.Bayanihan.Key,
+                PublishedAt = utcNow.AddDays(-2),
+            },
+            new Story
+            {
+                Title = "A volunteer nurse at a weekend drive",
+                Body = "Most donors arrive a little anxious and leave proud. My job is to make the part in between calm: check " +
+                       "the arm, talk them through it, and make sure they rest and eat before heading home. Every bag we fill " +
+                       "goes to someone's parent, child or friend.\n\n" +
+                       "This is a fictional demo story.",
+                PhotoKey = Dugtong.Helpers.Photos.Hospital.Key,
+                PublishedAt = utcNow.AddDays(-5),
+            },
+            new Story
+            {
+                Title = "A regular donor in Makati",
+                Body = "I donate every three months, as soon as I am eligible again. It fits into a lunch break, and knowing " +
+                       "that my blood type is often in short supply keeps me coming back. Ask your doctor whether you can " +
+                       "donate, then find a drive near you.\n\n" +
+                       "This is a fictional demo story.",
+                PhotoKey = null,
+                PublishedAt = utcNow.AddDays(-9),
+            },
+        };
+
+        var storyTitles = storySpecs.Select(s => s.Title).ToList();
+        var existingStories = await db.Stories.Where(s => storyTitles.Contains(s.Title)).Select(s => s.Title).ToListAsync();
+        foreach (var story in storySpecs.Where(s => !existingStories.Contains(s.Title)))
+        {
+            story.IsPublished = true;
+            story.CreatedAt = story.PublishedAt!.Value;
+            story.UpdatedAt = story.PublishedAt.Value;
+            db.Stories.Add(story);
+        }
+        await db.SaveChangesAsync();
 
         var samplePng = SeedSampleDocument.CreatePng();
         var seedDir = Path.Combine(Path.GetFullPath(Path.Combine(env.ContentRootPath, storage.UploadRoot)), "seed");

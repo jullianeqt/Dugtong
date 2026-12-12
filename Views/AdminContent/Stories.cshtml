@@ -1,0 +1,61 @@
+@model IReadOnlyList<Story>
+@{
+    ViewData["Title"] = "Stories";
+    var photoTitles = Photos.All.ToDictionary(p => p.Key, p => p.Title);
+}
+@section Head { <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /> }
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Admin</p>
+        <h1>Stories</h1>
+        <p class="lead">Published stories appear on the public Stories page, newest first.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="Stories" asp-action="Index">@Html.Icon("eye") Public page</a>
+        <a class="btn btn-primary" asp-action="NewStory">@Html.Icon("plus") Write story</a>
+    </div>
+</header>
+
+<partial name="_ContentTabs" model="@("Stories")" />
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">
+        @Html.Icon("book-open", "empty-icon")
+        <h2>No stories</h2>
+        <p>Write the first story to share why donating matters.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle table-cards">
+            <caption class="visually-hidden">Stories</caption>
+            <thead>
+                <tr><th>Title</th><th>Photo</th><th>Status</th><th>Published</th><th>Updated</th><th><span class="visually-hidden">Actions</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td data-label="Title"><strong>@s.Title</strong></td>
+                        <td data-label="Photo">@(s.PhotoKey is { } key && photoTitles.TryGetValue(key, out var title) ? title : "None")</td>
+                        <td data-label="Status"><span class="badge @(s.IsPublished ? "text-bg-success" : "text-bg-secondary")">@(s.IsPublished ? "Published" : "Draft")</span></td>
+                        <td data-label="Published" class="cell-date">@(s.PublishedAt?.PhDateTime() ?? "—")</td>
+                        <td data-label="Updated" class="cell-date">@s.UpdatedAt.PhDateTime()</td>
+                        <td>
+                            <div class="table-actions">
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="EditStory" asp-route-id="@s.StoryId">@Html.Icon("pencil") Edit<span class="visually-hidden"> @s.Title</span></a>
+                                <form method="post" asp-action="DeleteStory" asp-route-id="@s.StoryId" class="d-inline-flex"
+                                      onsubmit="return confirm('Delete this story? This cannot be undone.');">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">@Html.Icon("trash") Delete<span class="visually-hidden"> @s.Title</span></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

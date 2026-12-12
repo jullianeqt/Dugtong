@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261125042251_AddRequestRemovalAudit";
+    public override string LastMigrationId => "20261212062639_ScopeBloodBanksToMetroManila";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -164,6 +164,115 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("Dugtong.Models.BloodBank", b =>
+            {
+                var bloodBankId = b.Property<int>("BloodBankId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(bloodBankId);
+
+                b.Property<string>("AddressLine")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("City")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Hours")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<decimal?>("Latitude")
+                    .HasPrecision(8, 5)
+                    .HasColumnType("decimal(8,5)");
+
+                b.Property<decimal?>("Longitude")
+                    .HasPrecision(8, 5)
+                    .HasColumnType("decimal(8,5)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("BloodBankId");
+
+                b.HasIndex("City");
+
+                b.ToTable("BloodBanks");
+            });
+
+        modelBuilder.Entity("Dugtong.Models.BloodDrive", b =>
+            {
+                var bloodDriveId = b.Property<int>("BloodDriveId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(bloodDriveId);
+
+                b.Property<string>("City")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Details")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<DateTime>("EndsAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<decimal>("Latitude")
+                    .HasPrecision(8, 5)
+                    .HasColumnType("decimal(8,5)");
+
+                b.Property<decimal>("Longitude")
+                    .HasPrecision(8, 5)
+                    .HasColumnType("decimal(8,5)");
+
+                b.Property<string>("Organizer")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<DateTime>("StartsAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Venue")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.HasKey("BloodDriveId");
+
+                b.HasIndex("EndsAt");
+
+                b.ToTable("BloodDrives");
             });
 
         modelBuilder.Entity("Dugtong.Models.BloodRequest", b =>
@@ -347,6 +456,47 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("IsAvailable", "BloodType");
 
                 b.ToTable("DonorProfiles");
+            });
+
+        modelBuilder.Entity("Dugtong.Models.Story", b =>
+            {
+                var storyId = b.Property<int>("StoryId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(storyId);
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasMaxLength(1500)
+                    .HasColumnType("nvarchar(1500)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<bool>("IsPublished")
+                    .HasColumnType("bit");
+
+                b.Property<string>("PhotoKey")
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<DateTime?>("PublishedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("StoryId");
+
+                b.HasIndex("IsPublished", "PublishedAt");
+
+                b.ToTable("Stories");
             });
 
         modelBuilder.Entity("Dugtong.Models.VerificationDocument", b =>

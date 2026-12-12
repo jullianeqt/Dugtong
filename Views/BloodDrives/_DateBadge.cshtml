@@ -1,0 +1,10 @@
+@* Month and day of a drive's start in Philippine time. Decorative: the full date is in the text next to it. *@
+@using System.Globalization
+@model Dugtong.Models.BloodDrive
+@{
+    var start = ManilaTime.ToManila(Model.StartsAt);
+}
+<span class="dir-date" aria-hidden="true">
+    <span class="dir-date-month">@start.ToString("MMM", CultureInfo.InvariantCulture)</span>
+    <span class="dir-date-day">@start.Day</span>
+</span>

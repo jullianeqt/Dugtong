@@ -69,6 +69,18 @@ public sealed class AdminVerificationTests : IDisposable
     }
 
     [Fact]
+    public async Task Search_FiltersByNameOrEmail()
+    {
+        Add("u1");
+        var second = Add("u2");
+
+        Assert.Equal(second, Assert.Single(await _queries.ListLatestAsync(VerificationStatus.Pending, "Test u2")).VerificationId);
+        Assert.Equal(second, Assert.Single(await _queries.ListLatestAsync(VerificationStatus.Pending, "u2@gmail")).VerificationId);
+        Assert.Empty(await _queries.ListLatestAsync(VerificationStatus.Pending, "nobody"));
+        Assert.Equal(2, (await _queries.ListLatestAsync(VerificationStatus.Pending, "  ")).Count);
+    }
+
+    [Fact]
     public async Task OnlyLatestPerUser_AndStatusFilterApplies()
     {
         Add("u1", VerificationStatus.Rejected, "blurry");
@@ -97,7 +109,7 @@ public sealed class AdminVerificationTests : IDisposable
 
     private AdminController Controller(IFileStorageService? files = null)
     {
-        var c = new AdminController(_queries, _verification, files ?? new FakeFiles(), null!, null!)
+        var c = new AdminController(_queries, _verification, files ?? new FakeFiles(), null!, null!, null!)
         {
             ControllerContext = new ControllerContext
             {
