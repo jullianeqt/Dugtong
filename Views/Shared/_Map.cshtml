@@ -25,6 +25,7 @@
          data-markers="@(ViewData["MapMarkers"] as string)"
          data-min-lat="@MetroManilaCities.MinLatitude.ToString(inv)" data-max-lat="@MetroManilaCities.MaxLatitude.ToString(inv)"
          data-min-lng="@MetroManilaCities.MinLongitude.ToString(inv)" data-max-lng="@MetroManilaCities.MaxLongitude.ToString(inv)"
+         data-strict-bounds="true"
          role="application" aria-label="Map"></div>
 </div>
 <div id="map-warning" class="small text-danger mt-1" role="alert" hidden>That pin is outside Metro Manila. Please move it.</div>

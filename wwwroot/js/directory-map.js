@@ -15,6 +15,7 @@
         minLng: num(mapEl.dataset.minLng), maxLng: num(mapEl.dataset.maxLng)
     };
     const center = { lat: num(mapEl.dataset.centerLat), lng: num(mapEl.dataset.centerLng) };
+    const strictBounds = mapEl.dataset.strictBounds === 'true';
     const list = document.querySelector('[data-directory-list]');
     const status = document.querySelector('[data-directory-status]');
     const locateBtn = document.querySelector('[data-locate]');
@@ -88,7 +89,7 @@
     // ----- map -----
 
     mapEl.replaceChildren();   // drop the no-JavaScript notice
-    D.create(mapEl, { center: center, zoom: num(mapEl.dataset.defaultZoom) || 6, bounds: box })
+    D.create(mapEl, { center: center, zoom: num(mapEl.dataset.defaultZoom) || 6, bounds: box, strictBounds: strictBounds })
         .then(function (adapter) {
             map = adapter;
             const points = [];
