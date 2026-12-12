@@ -936,8 +936,8 @@ a.stat-card:hover { background: var(--paper-2); }
 .hero h1 { color: var(--on-navy); font-size: clamp(2.2rem, 1.6rem + 3vw, 3.8rem); line-height: 1.04; max-width: 18ch; }
 .hero .hero-hand { font-family: var(--font-hand); color: var(--mango); font-size: 1.9rem; display: inline-block; transform: rotate(-2deg); }
 .hero .lead { color: color-mix(in srgb, var(--on-navy) 90%, transparent); font-size: 1.2rem; max-width: 46ch; }
-/* Light buttons on the navy hero and crimson bands stay cream in both themes. */
-.hero .btn-secondary, .cta-band .btn-secondary {
+/* Light buttons on the navy hero stay cream in both themes. */
+.hero .btn-secondary {
   --bs-btn-bg: #f5f8fc; --bs-btn-color: #182b3c; --bs-btn-border-color: #182b3c;
   --bs-btn-hover-bg: #ffffff; --bs-btn-hover-color: #182b3c; --bs-btn-hover-border-color: #182b3c;
   --bs-btn-active-bg: #eaf0f6; --bs-btn-active-color: #182b3c; --bs-btn-active-border-color: #182b3c;
