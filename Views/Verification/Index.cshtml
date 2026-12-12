@@ -4,71 +4,224 @@
 @{
     ViewData["Title"] = "Account verification";
 }
-
-<h1>Account verification</h1>
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
 
 @if (Model is null)
 {
-    <div class="alert alert-secondary">No verification has been submitted for this account yet.</div>
+    <header class="page-head">
+        <div>
+            <h1>Account verification</h1>
+            <p class="lead">An admin checks your documents before you can donate or request blood.</p>
+        </div>
+    </header>
+    <div class="empty-state">
+        @Html.Icon("shield-check", "empty-icon")
+        <h2>Nothing submitted yet</h2>
+        <p>No verification has been submitted for this account yet. Contact your DUG+ONG administrator if you think this is a mistake.</p>
+        <a class="btn btn-outline-secondary" href="@Url.Action("Help", "Home")#contact">@Html.Icon("help") Get help</a>
+    </div>
+    return;
 }
-else
-{
-    var (badge, label) = Model.Status switch
+
+@{
+    var status = Model.Status;
+    var (badge, label, eyebrow, title, lead, tone, icon, iconTone) = status switch
     {
-        VerificationStatus.Approved => ("bg-success", "Approved"),
-        VerificationStatus.Rejected => ("bg-danger", "Rejected"),
-        _ => ("bg-warning text-dark", "Pending"),
+        VerificationStatus.Approved => ("bg-success", "Approved", "Mabuhay!", "You are verified!",
+            "You can now donate, request blood, and appear in matches.", "card-tone-ok", "badge-check", "is-ok"),
+        VerificationStatus.Rejected => ("bg-danger", "Rejected", "Kaya mo 'yan!", "We could not verify you yet",
+            "Read the admin's remarks, then upload new documents. Most people pass on the next try.", "card-tone-crimson", "triangle-alert", ""),
+        _ => ("bg-warning text-dark", "Pending", "Sandali lang", "We are checking your documents",
+            "An admin will review your documents soon. You can't post or accept requests until you are approved.", "card-tone-mango", "hourglass", "is-mango"),
     };
+    var reviewStep = status switch
+    {
+        VerificationStatus.Approved => "is-done",
+        VerificationStatus.Rejected => "is-failed",
+        _ => Model.NeedsDocuments ? null : "is-current",
+    };
+}
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <p class="mb-2">Status: <span class="badge @badge" id="verification-status">@label</span></p>
-            <p class="mb-2">Submitted: @Model.SubmittedAt.PhDateTime()</p>
-            <p class="mb-2">Declared blood type: @Model.DeclaredBloodType.GetDisplayName()</p>
+<header class="page-head">
+    <div>
+        <p class="eyebrow" lang="fil">@eyebrow</p>
+        <h1>@title</h1>
+        <p class="lead">@lead</p>
+    </div>
+    @if (status == VerificationStatus.Pending)
+    {
+        <a class="btn btn-outline-secondary" asp-action="Index">@Html.Icon("refresh") Refresh status</a>
+    }
+</header>
 
-            @if (Model.Status == VerificationStatus.Rejected && !string.IsNullOrWhiteSpace(Model.Remarks))
+<div class="row g-4 g-lg-5">
+    <div class="col-12 col-lg-7">
+        <section class="card @tone" aria-labelledby="status-title">
+            <div class="card-body">
+                <div class="status-hero">
+                    <partial name="_DropY" model='@(status == VerificationStatus.Approved ? "happy" : status == VerificationStatus.Rejected ? "sad" : "calm")' />
+                    <div>
+                        <p class="mb-0">Status: <span class="badge @badge" id="verification-status">@label</span></p>
+                        <h2 id="status-title">Account verification</h2>
+                    </div>
+                </div>
+
+                <dl class="kv mt-3">
+                    <dt>Submitted</dt>
+                    <dd>@Model.SubmittedAt.PhDateTime()</dd>
+                    <dt>Declared blood type</dt>
+                    <dd><span class="type-badge type-badge-sm">@Model.DeclaredBloodType.GetDisplayName()</span></dd>
+                </dl>
+
+                <ol class="v-steps" aria-label="Verification progress">
+                    <li class="@(Model.NeedsDocuments ? "is-current" : "is-done")">
+                        <span class="v-dot" aria-hidden="true">@(Model.NeedsDocuments ? "1" : "✓")</span>
+                        <div>
+                            <p class="v-title">Documents @(Model.NeedsDocuments ? "needed" : "received")</p>
+                            <p class="v-desc">Government ID and blood type proof</p>
+                        </div>
+                    </li>
+                    <li class="@reviewStep">
+                        <span class="v-dot" aria-hidden="true">@(status == VerificationStatus.Approved ? "✓" : status == VerificationStatus.Rejected ? "!" : "2")</span>
+                        <div>
+                            <p class="v-title">Admin review
+                                @if (reviewStep == "is-current") { <span class="chip chip-amber ms-1">In progress</span> }
+                                @if (status == VerificationStatus.Rejected) { <span class="chip chip-crimson ms-1">Not approved</span> }
+                            </p>
+                            <p class="v-desc">Your name must match your ID, and your blood type must match your proof.</p>
+                        </div>
+                    </li>
+                    <li class="@(status == VerificationStatus.Approved ? "is-done" : null)">
+                        <span class="v-dot" aria-hidden="true">@(status == VerificationStatus.Approved ? "✓" : "3")</span>
+                        <div>
+                            <p class="v-title">Approved</p>
+                            <p class="v-desc">Donate, request blood and appear in matches.</p>
+                        </div>
+                    </li>
+                </ol>
+
+                @if (status == VerificationStatus.Rejected && !string.IsNullOrWhiteSpace(Model.Remarks))
+                {
+                    <div class="remarks-box mt-4" id="verification-remarks">
+                        <p class="remarks-label">Admin remarks</p>
+                        <p>@Model.Remarks</p>
+                    </div>
+                }
+
+                @if (Model.NeedsDocuments)
+                {
+                    <div class="alert alert-info mt-4 mb-0">Your submission has no documents yet. Please upload them so an admin can review it.</div>
+                }
+
+                <div class="form-actions mt-4">
+                    @if (Model.CanResubmit)
+                    {
+                        <a asp-action="Resubmit" class="btn btn-primary">@Html.Icon("upload") Resubmit documents</a>
+                    }
+                    @if (Model.NeedsDocuments)
+                    {
+                        <a asp-action="Attach" class="btn btn-primary">@Html.Icon("upload") Upload documents</a>
+                    }
+                    @if (status == VerificationStatus.Approved)
+                    {
+                        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary">@Html.Icon("arrow-right") Start using DUG+ONG</a>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="mt-4" aria-labelledby="docs-title">
+            <div class="section-title"><h2 id="docs-title">Submitted documents</h2></div>
+            @if (Model.Documents.Count == 0)
             {
-                <div class="alert alert-danger mb-0" id="verification-remarks">
-                    <strong>Admin remarks:</strong> @Model.Remarks
+                <div class="empty-state">
+                    @Html.Icon("file-text", "empty-icon")
+                    <h3>No documents on this submission</h3>
+                    <p>Upload your government ID and blood type proof so an admin can review your account.</p>
                 </div>
             }
-            @if (Model.Status == VerificationStatus.Pending)
+            else
             {
-                <p class="text-muted mb-0">An admin will review your documents soon. You can't post or accept requests until you are approved.</p>
+                <ul class="list-group doc-list">
+                    @foreach (var doc in Model.Documents)
+                    {
+                        <li class="list-group-item">
+                            <span class="icon-circle is-teal">@Html.Icon("file-text")</span>
+                            <div class="min-w-0 flex-grow-1">
+                                <strong class="d-block">@doc.DocumentType.GetDisplayName()</strong>
+                                <span class="doc-name">@doc.OriginalFileName</span>
+                            </div>
+                            <a asp-controller="Verification" asp-action="Document" asp-route-documentId="@doc.Id"
+                               target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
+                                @Html.Icon("eye") View<span class="visually-hidden"> @doc.DocumentType.GetDisplayName() (opens in a new tab)</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+                <div class="lock-note mt-3">@Html.Icon("lock")<span>Only you and DUG+ONG admins can open these files.</span></div>
             }
-            @if (Model.Status == VerificationStatus.Approved)
-            {
-                <p class="text-success mb-0">Your account is verified.</p>
-            }
-        </div>
+        </section>
     </div>
 
-    <h2 class="h5">Submitted documents</h2>
-    @if (Model.Documents.Count == 0)
-    {
-        <p class="text-muted">No documents on this submission.</p>
-    }
-    else
-    {
-        <ul class="list-group mb-3">
-            @foreach (var doc in Model.Documents)
-            {
-                <li class="list-group-item">
-                    <strong>@doc.DocumentType.GetDisplayName()</strong>
-                    <a asp-controller="Verification" asp-action="Document" asp-route-documentId="@doc.Id"
-                       target="_blank" rel="noopener" class="ms-2">@doc.OriginalFileName</a>
-                </li>
-            }
-        </ul>
-    }
-
-    @if (Model.CanResubmit)
-    {
-        <a asp-action="Resubmit" class="btn btn-primary">Resubmit documents</a>
-    }
-    @if (Model.NeedsDocuments)
-    {
-        <div class="alert alert-info">Your submission has no documents yet. Please upload them so an admin can review it.</div>
-        <a asp-action="Attach" class="btn btn-primary">Upload documents</a>
-    }
-}
+    <aside class="col-12 col-lg-5 account-aside">
+        @if (status == VerificationStatus.Approved)
+        {
+            <partial name="_Photo" model='new PhotoFigure(Photos.Nurse, "A nurse and donors at a Philippine Red Cross bloodletting drive", "Welcome sa bayanihan!")' />
+        }
+        else
+        {
+            <partial name="_Photo" model='new PhotoFigure(Photos.Screening, "Donor screening table at a bloodletting drive")' />
+        }
+        @if (status == VerificationStatus.Approved)
+        {
+            <div class="tip">
+                @Html.Icon("heart", "tip-icon")
+                <div>
+                    <p class="tip-title" lang="fil">Unang hakbang</p>
+                    <p>In Donor mode, turn on "Available" and share your location so requests near you can find you.</p>
+                </div>
+            </div>
+            <div class="card card-flat">
+                <div class="card-body">
+                    <h2 class="h6">Changing your name or blood type?</h2>
+                    <p class="mb-0">That needs a new verification. You'll be asked to upload your documents again.</p>
+                </div>
+            </div>
+        }
+        else if (status == VerificationStatus.Rejected)
+        {
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h5">How to fix it</h2>
+                    <ul class="mb-0">
+                        <li>Use a clear photo or scan in good light, with all four corners showing.</li>
+                        <li>Your full name must match your ID exactly.</li>
+                        <li>The blood type proof must show your name and blood type.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card card-flat">
+                <div class="card-body">
+                    <h2 class="h6">Need help?</h2>
+                    <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Help", "Home")#contact">@Html.Icon("help") Contact support</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h5">While you wait</h2>
+                    <div class="d-grid gap-2">
+                        <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Eligibility">@Html.Icon("list-checks") Can I donate?</a>
+                        <a class="btn btn-outline-secondary" href="@Url.Action("Help", "Home")#myths">@Html.Icon("book-open") Myth or fact?</a>
+                        <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Compatibility">@Html.Icon("droplet") Who can I help?</a>
+                    </div>
+                </div>
+            </div>
+            <div class="lock-note">@Html.Icon("info")<span>You can still log in, switch modes and edit your profile while you wait.</span></div>
+        }
+    </aside>
+</div>

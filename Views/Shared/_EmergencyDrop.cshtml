@@ -1,0 +1,18 @@
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<details class="emergency-drop@(signedIn ? " has-bottom-nav" : "")">
+    <summary aria-label="Emergency hotlines and display settings">
+        <partial name="Art/_BloodDrop" />
+        <span class="emergency-drop-badge" aria-hidden="true">@Html.Icon("siren")</span>
+    </summary>
+    <div class="emergency-drop-panel" id="emergency-drop-panel">
+        <a href="tel:911">@Html.Icon("siren", "siren") Emergency? Call 911</a>
+        <a href="tel:143">Philippine Red Cross 143</a>
+        <span>Metro Manila blood donor coordination</span>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" title="Switch between light and dark mode">
+            <span class="when-light">@Html.Icon("moon") Dark<span class="visually-hidden"> mode</span></span>
+            <span class="when-dark">@Html.Icon("sun") Light<span class="visually-hidden"> mode</span></span>
+        </button>
+    </div>
+</details>

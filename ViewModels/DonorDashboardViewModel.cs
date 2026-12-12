@@ -27,6 +27,12 @@ public class DonorDashboardViewModel
     public DateOnly? LastDonationDate { get; init; }
     public DateOnly? NextEligibleDate { get; init; }
     public bool InCooldown { get; init; }
+    public int DaysUntilEligible { get; init; }
+    /// <summary>How much of the 3-month rest has passed, 0 to 100 (100 when not in cooldown).</summary>
+    public int CooldownPercent { get; init; } = 100;
+    /// <summary>.ics content for the next eligible date, when the donor is in cooldown.</summary>
+    public string? EligibilityCalendar { get; init; }
+    public int TotalDonations { get; init; }
 
     /// <summary>UTC time the donor last shared a location, or null when using the city centroid.</summary>
     public DateTime? LocationUpdatedAtUtc { get; init; }

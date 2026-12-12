@@ -1,0 +1,79 @@
+@using System.Globalization
+@using Dugtong.Data
+@model Dugtong.ViewModels.Directory.BloodDriveDetailsViewModel
+@{
+    var d = Model.Drive;
+    ViewData["Title"] = d.Title;
+    ViewData["ForceLeaflet"] = true;
+    var inv = CultureInfo.InvariantCulture;
+    var lat = d.Latitude.ToString(inv);
+    var lng = d.Longitude.ToString(inv);
+    // System.Text.Json output; Razor encodes it again for the attribute.
+    var markers = System.Text.Json.JsonSerializer.Serialize(new[]
+    {
+        new { id = d.BloodDriveId, lat = d.Latitude, lng = d.Longitude, kind = "drive", label = d.Title, sub = d.Venue + ", " + d.City },
+    });
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/directory.css" asp-append-version="true" />
+}
+
+<p class="dir-back"><a asp-action="Index">@Html.Icon("arrow-left") All blood drives</a></p>
+
+<header class="page-head dir-drive-head">
+    <partial name="_DateBadge" model="d" />
+    <div>
+        <h1>@d.Title</h1>
+        @if (!string.IsNullOrEmpty(d.Organizer))
+        {
+            <p class="lead">Organized by @d.Organizer</p>
+        }
+    </div>
+</header>
+
+@if (Model.HasEnded)
+{
+    <div class="alert alert-secondary d-flex gap-2 align-items-center" role="status">@Html.Icon("info") This blood drive has ended.</div>
+}
+
+<div class="dir-layout" data-directory>
+    <section class="dir-card dir-detail" aria-label="Drive details">
+        <dl class="kv">
+            <dt>When</dt>
+            <dd><partial name="_DriveTime" model="(d, true)" /> <span class="text-muted">(PH time)</span></dd>
+            <dt>Venue</dt>
+            <dd>@d.Venue</dd>
+            <dt>City</dt>
+            <dd>@d.City</dd>
+        </dl>
+        @if (!string.IsNullOrEmpty(d.Details))
+        {
+            <p class="dir-body">@d.Details</p>
+        }
+        <div class="dir-actions">
+            @if (!Model.HasEnded)
+            {
+                <a class="btn btn-primary" asp-action="Calendar" asp-route-id="@d.BloodDriveId" download>@Html.Icon("calendar") Add to calendar</a>
+            }
+            <a class="btn btn-outline-secondary" href="https://www.google.com/maps/dir/?api=1&destination=@lat,@lng" target="_blank" rel="noopener">@Html.Icon("navigation") Get directions<span class="visually-hidden"> (opens Google Maps)</span></a>
+        </div>
+    </section>
+
+    <aside class="dir-aside" aria-label="Map">
+        <div class="map-frame dir-map" id="directory-map" role="region" aria-label="Map of the venue"
+             data-directory-map
+             data-markers="@markers"
+             data-min-lat="@PhilippinesBounds.MinLatitude.ToString(inv)" data-max-lat="@PhilippinesBounds.MaxLatitude.ToString(inv)"
+             data-min-lng="@PhilippinesBounds.MinLongitude.ToString(inv)" data-max-lng="@PhilippinesBounds.MaxLongitude.ToString(inv)"
+             data-center-lat="@PhilippinesBounds.CenterLatitude.ToString(inv)" data-center-lng="@PhilippinesBounds.CenterLongitude.ToString(inv)">
+            <p class="dir-map-notice">The map isn't available. Use Get directions instead.</p>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_LeafletAssets" />
+    <partial name="_GoogleMapsLoader" />
+    <script src="~/js/directory-map.js" asp-append-version="true"></script>
+}

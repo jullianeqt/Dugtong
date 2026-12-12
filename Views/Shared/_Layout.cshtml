@@ -1,78 +1,96 @@
-﻿<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - DUG+ONG</title>
-    <script type="importmap"></script>
-    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" asp-append-version="true" />
-    <link rel="preload" href="~/lib/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Dugtong.styles.css" asp-append-version="true" />
-</head>
+@using Microsoft.AspNetCore.Identity
+@using Dugtong.Constants
+@inject Dugtong.Services.IAccountModeService AccountModes
+@inject UserManager<ApplicationUser> UserManager
 @{
     // ASP.NET Identity's built-in pages (login, manage account, etc.) get extra spacing rules in site.css.
     var isIdentityArea = string.Equals(ViewContext.RouteData.Values["area"] as string, "Identity", StringComparison.OrdinalIgnoreCase);
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isAdmin = signedIn && User.IsInRole(Roles.Admin);
+    var isUser = signedIn && !isAdmin && User.IsInRole(Roles.User);
+    AccountMode? mode = null;
+    if (isUser && UserManager.GetUserId(User) is { } uid)
+    {
+        mode = await AccountModes.GetAsync(uid);
+    }
+    var stripe = isAdmin ? "is-admin" : mode == AccountMode.Requester ? "is-requester" : mode == AccountMode.Donor ? "is-donor" : null;
+    ViewData["NavMode"] = mode;
+    var fullWidth = ViewData["FullWidth"] as bool? == true;
 }
+<!DOCTYPE html>
+<html lang="en" data-palette="a">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#122b40" />
+    @* Runs before the stylesheets so a dark-theme page never flashes light. Saved choice wins, else light (the default). *@
+    <script>
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem("dug-theme"); } catch (e) { }
+            if (t !== "dark") {
+                t = "light";
+            }
+            document.documentElement.setAttribute("data-theme", t);
+            document.documentElement.setAttribute("data-bs-theme", t);
+        })();
+    </script>
+    <title>@(ViewData["Title"] is string t && t.Length > 0 ? $"{t} · DUG+ONG" : "DUG+ONG · Dugtong ng buhay")</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" asp-append-version="true" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;600;700;800;900&display=swap" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/palettes/palette-a.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Dugtong.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
 <body class="@(isIdentityArea ? "identity-area" : null)">
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark site-navbar mb-4">
-            <div class="container-fluid">
-                <a class="navbar-brand brand" asp-area="" asp-controller="Home" asp-action="Index">
-                    <svg class="brand-drop" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-                        <path fill="currentColor" d="M12 2.5c-.3 0-.6.2-.8.4C8.6 6.3 5 11 5 14.6 5 18.7 8.1 22 12 22s7-3.3 7-7.4c0-3.6-3.6-8.3-6.2-11.7-.2-.2-.5-.4-.8-.4z"/>
-                    </svg>
-                    <span>DUG<span class="brand-plus">+</span>ONG</span>
-                </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Compatibility">Compatibility</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                        @if (User.IsInRole("User"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="DonationHistory" asp-action="Mine">My donations</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="DonationHistory" asp-action="Received">Received donations</a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <partial name="_AdminNav" />
-                        }
-                    </ul>
-                    <partial name="_LoginPartial" />
-                </div>
-            </div>
-        </nav>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <partial name="Art/_ArtDefs" />
+
+    @if (stripe is not null)
+    {
+        <div class="mode-stripe @stripe" aria-hidden="true"></div>
+    }
+
+    <header class="site-header">
+        <partial name="_SiteNav" />
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            <partial name="_Alerts" />
-            <partial name="_VerificationBanner" />
-            @RenderBody()
-        </main>
+
+    <div class="site-main">
+        @if (fullWidth)
+        {
+            <main id="main-content" role="main">
+                @* Takes no space unless there is an alert or banner, so full-width pages start right under the header. *@
+                <div class="container page-alerts">
+                    <partial name="_Alerts" />
+                    <partial name="_VerificationBanner" />
+                </div>
+                @RenderBody()
+            </main>
+        }
+        else
+        {
+            <div class="container py-4 py-lg-5">
+                <main id="main-content" role="main" class="pb-3">
+                    <partial name="_Alerts" />
+                    <partial name="_VerificationBanner" />
+                    @RenderBody()
+                </main>
+            </div>
+        }
     </div>
 
-    <footer class="footer site-footer">
-        <div class="container">
-            <partial name="_DisclaimerFooter" />
-            <span class="small">&copy; 2026 - DUG+ONG - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a></span>
-        </div>
-    </footer>
+    <partial name="_SiteFooter" />
+
+    @if (signedIn)
+    {
+        <partial name="_BottomNav" />
+    }
+    <partial name="_EmergencyDrop" />
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

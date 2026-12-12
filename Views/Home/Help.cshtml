@@ -1,0 +1,98 @@
+@model Dugtong.ViewModels.HelpViewModel
+@{
+    ViewData["Title"] = "Help Center";
+    var myths = new (string Statement, bool IsFact, string Why)[]
+    {
+        ("Donating blood makes you weak for weeks.", false,
+         "Your body replaces the fluid in about a day. Most donors go back to normal activities the same day after resting and drinking water."),
+        ("Whole blood donors wait about 3 months between donations.", true,
+         "The wait lets your body rebuild iron and red cells. DUG+ONG starts your 3-month cooldown when a donation is marked completed."),
+        ("People with tattoos can never donate.", false,
+         "You may need to wait for a period after getting a tattoo. After that, the blood bank can screen you like anyone else."),
+        ("One donation can help up to 3 patients.", true,
+         "A whole blood donation can be separated into red cells, plasma and platelets for different patients."),
+        ("You can get an infection from donating.", false,
+         "Every needle and bag is new, sterile, and used only once, then thrown away."),
+        ("Any blood type can safely receive any other type.", false,
+         "Red cells must be compatible. For example, an A+ patient can receive from O−, O+, A− and A+ donors only."),
+    };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <header class="page-head">
+            <div>
+                <h1>Help Center</h1>
+                <p class="lead">Search common questions, learn how DUG+ONG works, or get in touch.</p>
+            </div>
+        </header>
+
+        <div class="alert alert-warning mb-4" role="note"><strong>Emergency?</strong> Call 911, or call the hospital directly. DUG+ONG coordinates donors but is not an emergency service.</div>
+
+        <section aria-labelledby="faq-title">
+            <h2 id="faq-title" class="h4">Frequently asked questions</h2>
+            <div class="mb-3">
+                <label for="help-search" class="form-label">Search help</label>
+                <div class="help-search">
+                    @Html.Icon("search")
+                    <input id="help-search" type="search" class="form-control" placeholder="Try verify, privacy or cooldown"
+                           autocomplete="off" data-faq-search="#help-faq" data-faq-empty="#help-faq-empty" aria-describedby="help-search-status" />
+                </div>
+                <p id="help-search-status" class="visually-hidden" role="status" data-faq-status></p>
+            </div>
+
+            <partial name="_Faq" model="@("help-faq")" />
+
+            <div id="help-faq-empty" class="empty-state mt-3" hidden>
+                <h3>No answers for "<span data-faq-term></span>"</h3>
+                <p>Try another word, or contact us below.</p>
+                <button type="button" class="btn btn-outline-secondary" data-faq-clear>Clear search</button>
+            </div>
+        </section>
+
+        <section id="myths" class="mt-5 scroll-target" aria-labelledby="myths-title">
+            <h2 id="myths-title" class="h4">Myth or fact?</h2>
+            <ul class="list-unstyled mb-0">
+                @foreach (var m in myths)
+                {
+                    <li class="mb-3">
+                        <span class="badge @(m.IsFact ? "text-bg-success" : "text-bg-danger") me-1">@(m.IsFact ? "Fact" : "Myth")</span>
+                        <strong>@m.Statement</strong>
+                        <p class="mb-0 mt-1">@m.Why</p>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="mt-5" aria-labelledby="more-title">
+            <h2 id="more-title" class="h4">More help</h2>
+            <ul>
+                <li><a asp-controller="Home" asp-action="Eligibility">Can I donate?</a>: four quick questions</li>
+                <li><a asp-controller="Home" asp-action="Compatibility">Blood type compatibility chart</a></li>
+                <li><a asp-controller="Home" asp-action="Privacy">Privacy</a>: what we collect and who sees it</li>
+                <li><a asp-controller="Home" asp-action="Safety">Safety</a>: meeting safely and spotting scams</li>
+            </ul>
+        </section>
+
+        <section id="contact" class="mt-5 scroll-target" aria-labelledby="contact-title">
+            <h2 id="contact-title" class="h4">Contact us</h2>
+            @if (Model.SupportEmail is { } email)
+            {
+                <p>Questions about your account, verification, or a request? Email the DUG+ONG team.</p>
+                <a class="btn btn-primary" href="mailto:@email">@Html.Icon("mail") @email</a>
+                <p class="form-hint mt-2 mb-0">Please don't send ID photos or medical records by email. Upload documents only through your account.</p>
+            }
+            else
+            {
+                <p class="mb-0">Contact your DUG+ONG administrator for help with your account, verification, or a request.</p>
+            }
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/public.js" asp-append-version="true"></script>
+}
