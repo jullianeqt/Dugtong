@@ -36,7 +36,7 @@ Footer disclaimer, shown on all relevant pages:
 | Maps (P1) | **Google Maps JavaScript API + Places API (New)** when `Maps:GoogleApiKey` is configured; Leaflet.js + OpenStreetMap tiles as the no-key fallback (see D-25). The blood bank and blood drive pages always use Leaflet (D-30) |
 | UI design | "Bayanihan" design system ported from the Figma Make prototype, see [`docs/ui-style-guide.md`](docs/ui-style-guide.md) |
 | Location | Browser Geolocation API (with user consent) |
-| Database | Microsoft SQL Server LocalDB (`DugOngDB`) |
+| Database | PostgreSQL (Render managed PostgreSQL in production; local PostgreSQL for development) |
 | ORM | Entity Framework Core |
 | DB approach | Code-First with Migrations |
 | Auth | ASP.NET Core Identity (already set up — preserve it) |
@@ -69,7 +69,7 @@ Application   → Controllers · Services · ViewModels · Identity
         │
 Data Access   → EF Core · ApplicationDbContext · Migrations
         │
-SQL Server LocalDB   +   App_Data/uploads (verification files)
+PostgreSQL   +   App_Data/uploads (verification files)
 ```
 
 ---
@@ -132,7 +132,7 @@ SQL Server LocalDB   +   App_Data/uploads (verification files)
 
 ### 6.1 How it works
 
-1. A user in **Requester mode** posts a request for the blood type the patient needs and **shares the hospital's location** (pin).
+1. A user in **Requester mode** posts a request for the blood type the patient needs and selects an available Metro Manila blood bank from the directory. The bank's saved location is used; when no pin is saved, the city center is approximate.
 2. A user in **Donor mode** **shares their location** (browser GPS with consent). If they don't, their registered city is used as an approximate location.
 3. The **system matches** them when the donor's blood is **compatible** with the requested type, not only when the types are identical.
 4. Both sides see matches **sorted by distance, closest first**:
@@ -261,8 +261,8 @@ Applied **on read**. Queries filter `Deadline > now`, and the stored status is u
 - `DonorProfileId` (PK), `UserId` (FK, unique), `BloodType` (enum), `IsAvailable` (bool), `CreatedAt`, `UpdatedAt`
 
 ### BloodRequest
-- `BloodRequestId` (PK), `RequesterId` (FK → AspNetUsers)
-- `PatientInitials` (initials only), `BloodType`, `Hospital`, `City` (enum), `Latitude`, `Longitude`
+- `BloodRequestId` (PK), `RequesterId` (FK → AspNetUsers), `BloodBankId?` (FK → BloodBanks)
+- `PatientInitials` (initials only), `BloodType`, `Hospital` (directory snapshot), `City` (enum), `Latitude`, `Longitude`
 - `UnitsNeeded`, `Urgency` (`Normal`, `High`, `Critical`), `Deadline`
 - `Status` (`Open`, `Matched`, `Fulfilled`, `Expired`, `Removed`), `CreatedAt`
 
@@ -280,7 +280,7 @@ Applied **on read**. Queries filter `Deadline > now`, and the stored status is u
 - `VerificationDocumentId` (PK), `AccountVerificationId` (FK), `DocumentType` (`GovernmentId`, `BloodDonorCard`, `MedicalCertificate`, `BloodTypeCertification`), `StoredFileName`, `OriginalFileName`, `ContentType`, `SizeBytes`, `UploadedAt`
 
 ### BloodBank (public directory, admin-managed)
-- `BloodBankId` (PK), `Name`, `AddressLine?`, `City` (one of the 17 Metro Manila LGUs), `Latitude?`, `Longitude?` (optional pin pair), `Phone?`, `Hours?`, `CreatedAt`, `UpdatedAt`
+- `BloodBankId` (PK), `Name`, `AddressLine?`, `City` (one of the 17 Metro Manila LGUs), `Latitude?`, `Longitude?` (optional pin pair), `Phone?`, `Hours?`, `CreatedAt`, `UpdatedAt`; requests retain a nullable FK and directory snapshot
 
 ### BloodDrive (public directory, admin-managed)
 - `BloodDriveId` (PK), `Title`, `Organizer?`, `Venue`, `City` (text), `Latitude`, `Longitude`, `StartsAt`, `EndsAt` (UTC), `Details?`, `CreatedAt`, `UpdatedAt`
@@ -308,6 +308,7 @@ Applied **on read**. Queries filter `Deadline > now`, and the stored status is u
 14. Demo/seed data must be **fake**. No real names, phone numbers, IDs, or patient data in the repo.
 15. Footer on relevant pages: **"For coordination only. Always confirm with the hospital or blood bank."**
 16. Web app only. No mobile app code.
+17. Blood requests must use an available Metro Manila blood bank from the admin-managed directory. The server resolves the bank name, city and coordinates; do not accept arbitrary hospital text or client-supplied request locations.
 
 ---
 

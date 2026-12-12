@@ -1,25 +1,9 @@
-@using Microsoft.Extensions.Options
-@inject IOptions<Dugtong.Services.MapsOptions> MapsOptionsAccessor
-@*
-    Hospital search for the blood request form, placed directly above the _Map partial (D-25).
-    With a Google Maps key: a Places Text Search (hospitals inside Metro Manila). Picking a result fills
-    #Hospital, #Latitude, #Longitude and #City and moves the map pin. Without a key it renders nothing and the
-    form works as before (type the name, drop a Leaflet pin). The search box has no name, so it is never posted.
-*@
-@if (MapsOptionsAccessor.Value.UseGoogle)
-{
-    <div class="mb-3" id="hospital-search">
-        <label class="form-label" for="hospital-search-q">Find the hospital on Google Maps</label>
-        <div class="input-group">
-            <input type="search" id="hospital-search-q" class="form-control" maxlength="100" autocomplete="off"
-                   placeholder="Hospital name, e.g. general hospital"
-                   aria-describedby="hospital-search-help" aria-controls="hospital-search-results" />
-            <button type="button" class="btn btn-outline-secondary" id="hospital-search-btn">@Html.Icon("search") Search</button>
-        </div>
-        <div class="form-text" id="hospital-search-help">Picking a result fills in the hospital name, city and map pin. Check them before posting.</div>
-        <div id="hospital-search-results" class="list-group mt-2" aria-label="Hospital search results" hidden></div>
-        <p class="small text-muted mt-1 mb-0" id="hospital-search-status" role="status" aria-live="polite"></p>
-    </div>
-    <partial name="_GoogleMapsLoader" />
-    <script src="~/js/hospital-search.js" asp-append-version="true"></script>
-}
+@model Dugtong.ViewModels.BloodRequestViewModel
+
+<div id="blood-bank-picker"
+     data-search-url="@Url.Action("SearchBloodBanks", "BloodRequest")"
+     data-initially-selected="@(Model.BloodBankId.HasValue ? "true" : "false")">
+    <div id="blood-bank-results" class="list-group mt-2" role="listbox" aria-label="Available blood banks" hidden></div>
+    <p id="blood-bank-status" class="small text-muted mt-1 mb-0" role="status" aria-live="polite"></p>
+</div>
+<script src="~/js/hospital-search.js" asp-append-version="true"></script>

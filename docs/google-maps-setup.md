@@ -1,17 +1,17 @@
 # Google Maps Setup
 
-DUG+ONG uses **Google Maps Platform** for maps and the request form's hospital search when an API key is configured (decision D-25 in [decisions.md](decisions.md)). The blood bank and blood drive maps do not use Google at all (D-30).
+DUG+ONG uses **Google Maps Platform** for maps when an API key is configured (decision D-25 in [decisions.md](decisions.md)). Blood request hospital selection uses the admin-managed blood bank directory (D-33). The blood bank and blood drive directory maps do not use Google at all (D-30).
 
-> **The request form's hospital search only works with a configured key.** Without a key, the "Find the hospital on Google Maps" box on the request form is hidden. The app never shows made-up hospitals.
+> **Blood request hospital choices come from the blood bank directory.** Search works with or without a Google Maps key. The app never accepts an unlisted hospital name.
 
 ## 1. What works with and without a key
 
 | Feature | No key (default) | Key configured |
 |---|---|---|
-| Request form map (drop/drag a pin, "Use my current location", city recentre) | Leaflet + OpenStreetMap | Google Maps (advanced markers) |
+| Request form map (selected blood bank preview) | Leaflet + OpenStreetMap | Google Maps (advanced markers) |
 | Request details / donor request list maps | Leaflet + OpenStreetMap | Google Maps |
 | Blood bank and blood drive maps (`/BloodBanks`, `/BloodDrives`) | Leaflet + OpenStreetMap, Philippine bounds (D-30) | Same: always Leaflet, no Google calls |
-| Hospital search on the request form | Hidden (type the name, drop a pin) | Picks a hospital and fills name, city, and pin |
+| Blood bank search on the request form | Search directory and pick a listed bank | Search directory and pick a listed bank |
 | Distance sorting of matches (server) | Unchanged (Haversine, D-11) | Unchanged |
 
 The server never calls Google. All Google requests come from the browser with a key that is restricted to the site's addresses.

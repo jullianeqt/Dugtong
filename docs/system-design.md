@@ -4,7 +4,7 @@
 |---|---|
 | **Architecture** | Layered monolith, ASP.NET Core MVC, server-side rendering |
 | **Runtime** | .NET 11 (`net11.0`) |
-| **Database** | SQL Server LocalDB: `(localdb)\mssqllocaldb` (database name comes from `ConnectionStrings:DefaultConnection`) |
+| **Database** | PostgreSQL (database name comes from `ConnectionStrings:DefaultConnection`) |
 | **File storage** | Local disk: `App_Data/uploads/` (outside `wwwroot`, git-ignored) |
 | **ORM** | EF Core 11, Code-First with Migrations |
 | **Auth** | ASP.NET Core Identity (Razor Pages under `Areas/Identity`), roles `User` + `Admin` |
@@ -21,7 +21,7 @@ Related: [`database-design.md`](database-design.md) · [`blood-compatibility.md`
 flowchart LR
     U([User<br/>Donor ⇄ Requester mode]) -->|browser| APP
     A([Admin]) -->|browser| APP
-    APP[DUG+ONG<br/>ASP.NET Core MVC] --> DB[(SQL Server LocalDB)]
+    APP[DUG+ONG<br/>ASP.NET Core MVC] --> DB[(PostgreSQL)]
     APP --> FS[[App_Data/uploads<br/>ID + blood type proof]]
     U -. Geolocation API .-> BR{{Browser}}
     BR -. map tiles .-> OSM[(OpenStreetMap tiles)]
@@ -49,7 +49,7 @@ flowchart TB
         FST[FileStorageService]
         SEED[SeedData]
     end
-    DB[(LocalDB)]
+    DB[(PostgreSQL)]
     FS[[App_Data/uploads]]
 
     V --> C
@@ -126,7 +126,7 @@ Use `[Authorize(Policy = "VerifiedAccount")]` on create-request, accept/decline,
 ### 3.4 `Program.cs` (abridged)
 
 ```csharp
-builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connectionString));
+builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseNpgsql(connectionString));
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection("Storage"));
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(o =>
@@ -362,7 +362,7 @@ Same as Revision 1: owner/Admin check, `Accepted → Completed`, and an `INSERT 
 
 | Setting | Where | Value |
 |---|---|---|
-| Connection string | `appsettings.json` → `ConnectionStrings:DefaultConnection` (override with User Secrets or env `ConnectionStrings__DefaultConnection`) | `Server=(localdb)\mssqllocaldb;Database=aspnet-Dugtong-...;...` |
+| Connection string | `appsettings.json` → `ConnectionStrings:DefaultConnection` (override with User Secrets or env `ConnectionStrings__DefaultConnection`) | `Host=localhost;Port=5432;Database=dugtong;Username=postgres;Password=postgres` |
 | Upload root | `appsettings.json` → `Storage:UploadRoot` | `App_Data/uploads` |
 | Max upload | `Storage:MaxFileBytes` | `5242880` |
 | Seed admin password | User Secrets `Seed:AdminPassword` | Fake, dev only. No fallback: seeding is skipped if unset |
@@ -371,7 +371,7 @@ Same as Revision 1: owner/Admin check, `Accepted → Completed`, and an `INSERT 
 
 ## 9. Deployment
 
-Development runs on **Visual Studio + LocalDB**. An optional demo deployment (Milestone 11) on IIS/Azure App Service + Azure SQL needs **persistent disk** for `App_Data/uploads` (or a move to Blob Storage, which would be a later decision).
+Development runs on **Visual Studio + local PostgreSQL**. An optional demo deployment (Milestone 11) on Render + PostgreSQL needs **persistent disk** for `App_Data/uploads` (or a move to Blob Storage, which would be a later decision).
 
 ## 10. Design decisions
 
@@ -386,5 +386,7 @@ Development runs on **Visual Studio + LocalDB**. An optional demo deployment (Mi
 | D7 | Admin verification of every account at registration | Q2 |
 | D8 | Browser Geolocation + Leaflet/OSM, Haversine in C# | Free, no server-side external APIs |
 | D9 | Distance-first sort with city-centroid fallback | Q6 |
-| D10 | Files on local disk outside `wwwroot` | Simple, private, fits LocalDB development |
+| D10 | Files on local disk outside `wwwroot` | Simple, private, fits local PostgreSQL development |
 | D11 | Soft `Removed` status | Keeps history and FK integrity |
+
+

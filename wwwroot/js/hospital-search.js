@@ -1,145 +1,173 @@
-// Hospital search on the blood request form (Views/Shared/_HospitalSearch.cshtml, decision D-25).
-// Uses Places API (New) Text Search (Place.searchByText, includedType "hospital", restricted to the
-// Metro Manila rectangle). A search runs only when the user presses Search or Enter, not on every keystroke.
-// Picking a result fills #Hospital, #Latitude, #Longitude (5 decimals) and #City (nearest centroid, only inside
-// Metro Manila), moves the #map pin and announces it in #location-status. Works while the form step is hidden.
-// Values from Google are written with textContent / value, never innerHTML. The server re-validates everything.
+// Search and select an admin-listed Metro Manila blood bank for a blood request.
 (function () {
     'use strict';
 
     function init() {
-        const box = document.getElementById('hospital-search');
-        if (!box || !window.DugMap || box.dataset.ready) return;
-        box.dataset.ready = '1';
+        const picker = document.getElementById('blood-bank-picker');
+        const hospital = document.getElementById('Hospital');
+        if (!picker || !hospital || picker.dataset.ready) return;
+        picker.dataset.ready = '1';
 
-        const D = window.DugMap;
-        const input = document.getElementById('hospital-search-q');
-        const btn = document.getElementById('hospital-search-btn');
-        const list = document.getElementById('hospital-search-results');
-        const status = document.getElementById('hospital-search-status');
-        const FIELDS = ['id', 'displayName', 'formattedAddress', 'location'];
-        let seq = 0;
+        const bankId = document.getElementById('BloodBankId');
+        const citySelect = document.getElementById('City');
+        const cityValue = document.getElementById('CityValue');
+        const latitude = document.getElementById('Latitude');
+        const longitude = document.getElementById('Longitude');
+        const results = document.getElementById('blood-bank-results');
+        const status = document.getElementById('blood-bank-status');
+        const locationStatus = document.getElementById('location-status');
+        let selectedName = bankId.value ? hospital.value.trim() : '';
+        let timer = 0;
+        let requestId = 0;
 
         function say(text) { status.textContent = text; }
-
-        function hideList() { list.hidden = true; list.replaceChildren(); }
-
-        function message(e) {
-            const msg = String((e && (e.message || e.code)) || e || '');
-            if ((window.dugtongMaps && window.dugtongMaps.authFailed) ||
-                /RefererNotAllowed|ApiNotActivated|InvalidKey|API[_ ]?key|PERMISSION_DENIED|not authori[sz]ed|REQUEST_DENIED/i.test(msg)) {
-                return 'Hospital search is unavailable (Google Maps refused the site key). Type the hospital name and drop a pin instead.';
-            }
-            if (/RESOURCE_EXHAUSTED|quota|OVER_QUERY_LIMIT/i.test(msg)) {
-                return 'Hospital search is busy right now. Type the hospital name and drop a pin instead.';
-            }
-            if (!navigator.onLine || /network|fetch|could not load|loader is missing/i.test(msg)) {
-                return 'We couldn\'t reach Google Maps. Check your connection, or type the name and drop a pin.';
-            }
-            return 'Hospital search didn\'t work. Type the hospital name and drop a pin instead.';
+        function setResultsVisible(visible) {
+            results.hidden = !visible;
+            hospital.setAttribute('aria-expanded', visible ? 'true' : 'false');
         }
-
-        document.addEventListener('dugtong:maps-auth-failure', function () { hideList(); say(message(null)); });
-
-        function search() {
-            const q = input.value.trim();
-            if (q.length < 3) { say('Type at least 3 letters of the hospital name.'); input.focus(); return; }
-            const id = ++seq;
-            hideList();
-            btn.disabled = true;
-            say('Searching...');
-
-            D.loadPlaces().then(function (places) {
-                if (!places || !places.Place || typeof places.Place.searchByText !== 'function') throw new Error('places-unsupported');
-                const b = D.bounds;
-                const request = {
-                    textQuery: q,
-                    fields: FIELDS,
-                    includedType: 'hospital',
-                    locationRestriction: { north: b.maxLat, south: b.minLat, east: b.maxLng, west: b.minLng },
-                    language: 'en',
-                    region: 'ph'
-                };
-                return places.Place.searchByText(request).catch(function (e) {
-                    // Retry once without the optional language/region if this API build rejects them.
-                    if (/InvalidValueError|unknown property|not a known/i.test(String((e && e.message) || e))) {
-                        delete request.language;
-                        delete request.region;
-                        return places.Place.searchByText(request);
-                    }
-                    throw e;
-                });
-            }).then(function (resp) {
-                if (id !== seq) return;
-                const found = ((resp && resp.places) || []).map(function (p) {
-                    const loc = p && p.location;
-                    const lat = loc ? Number(typeof loc.lat === 'function' ? loc.lat() : loc.lat) : NaN;
-                    const lng = loc ? Number(typeof loc.lng === 'function' ? loc.lng() : loc.lng) : NaN;
-                    return { name: String(p.displayName || ''), address: String(p.formattedAddress || ''), lat: lat, lng: lng };
-                }).filter(function (r) { return r.name && isFinite(r.lat) && isFinite(r.lng) && D.inside(r.lat, r.lng); }).slice(0, 6);
-
-                if (found.length === 0) {
-                    say('No hospitals in Metro Manila match "' + q + '". Try another name, or type it in and drop a pin.');
-                    return;
-                }
-                found.forEach(function (r) {
-                    const item = document.createElement('button');
-                    item.type = 'button';
-                    item.className = 'list-group-item list-group-item-action';
-                    const name = document.createElement('strong');
-                    name.className = 'd-block';
-                    name.textContent = r.name;
-                    const addr = document.createElement('span');
-                    addr.className = 'small text-muted';
-                    addr.textContent = r.address;
-                    item.append(name, addr);
-                    item.addEventListener('click', function () { pick(r); });
-                    list.appendChild(item);
-                });
-                list.hidden = false;
-                say(found.length + (found.length === 1 ? ' hospital found. Pick it' : ' hospitals found. Pick one') + ' to fill in the form.');
-            }).catch(function (e) {
-                if (id !== seq) return;
-                console.warn('Hospital search failed', e);
-                say(message(e));
-            }).finally(function () { if (id === seq) btn.disabled = false; });
+        function clearResults() {
+            results.replaceChildren();
+            setResultsVisible(false);
         }
-
-        function setValue(el, value) {
-            if (!el) return;
-            el.value = value;
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-
-        function pick(r) {
-            setValue(document.getElementById('Hospital'), r.name.slice(0, 150));
-            const lat = document.getElementById('Latitude'), lng = document.getElementById('Longitude');
-            if (lat) lat.value = r.lat.toFixed(5);
-            if (lng) lng.value = r.lng.toFixed(5);
-
-            const city = D.nearestCity(r.lat, r.lng);
-            const citySelect = document.getElementById('City');
-            if (city && citySelect && Array.from(citySelect.options).some(function (o) { return o.value === String(city.id); })) {
-                setValue(citySelect, String(city.id));
-            }
-
+        function centerBank(lat, lng, title, zoom) {
             const mapEl = document.getElementById('map');
-            if (mapEl) mapEl.dispatchEvent(new CustomEvent('dug:set-pin', { detail: { lat: r.lat, lng: r.lng, zoom: 16 } }));
-
-            hideList();
-            input.value = '';
-            const text = 'Pinned ' + r.name + '. Check the pin and city before posting.';
-            say(text);
-            const locationStatus = document.getElementById('location-status');
-            if (locationStatus) locationStatus.textContent = text;
+            if (!mapEl) return;
+            const dispatch = function () {
+                mapEl.dispatchEvent(new CustomEvent('dug:center-on-bank', {
+                    detail: { lat: lat, lng: lng, title: title, zoom: zoom }
+                }));
+            };
+            if (!mapEl.dugMapReady) window.setTimeout(dispatch, 0);
+            else dispatch();
+        }
+        function cityCenter() {
+            const city = window.DugMap && window.DugMap.cityById(citySelect.value);
+            if (city) centerBank(city.lat, city.lng, selectedName + ' (approximate city center)', 13);
+        }
+        function showSelection(bank) {
+            bankId.value = String(bank.id);
+            selectedName = bank.name;
+            hospital.value = bank.name;
+            citySelect.value = String(bank.cityValue);
+            cityValue.value = String(bank.cityValue);
+            const hasCoordinates = bank.latitude !== null && bank.longitude !== null &&
+                Number.isFinite(Number(bank.latitude)) && Number.isFinite(Number(bank.longitude));
+            if (hasCoordinates) {
+                const lat = Number(bank.latitude), lng = Number(bank.longitude);
+                latitude.value = lat.toFixed(5);
+                longitude.value = lng.toFixed(5);
+                centerBank(lat, lng, bank.name, 16);
+                locationStatus.textContent = 'Map centered on ' + bank.name + '.';
+            } else {
+                latitude.value = '';
+                longitude.value = '';
+                cityCenter();
+                locationStatus.textContent = 'No map pin is listed for this blood bank. Showing the approximate city center.';
+            }
+            clearResults();
+            const bankMessage = document.querySelector('[data-valmsg-for="BloodBankId"]');
+            if (bankMessage) bankMessage.textContent = '';
+            say('Selected ' + bank.name + ' · ' + bank.city + '.');
+        }
+        function render(matches, query, id) {
+            if (id !== requestId) return;
+            clearResults();
+            if (!matches.length) {
+                say('No available blood banks match “' + query + '”. Try another name.');
+                return;
+            }
+            matches.forEach(function (bank, index) {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = 'list-group-item list-group-item-action';
+                option.id = 'blood-bank-option-' + index;
+                option.setAttribute('role', 'option');
+                const name = document.createElement('strong');
+                name.className = 'd-block';
+                name.textContent = bank.name;
+                const details = document.createElement('span');
+                details.className = 'small text-muted';
+                details.textContent = [bank.address, bank.city].filter(Boolean).join(' · ');
+                option.append(name, details);
+                option.addEventListener('click', function () { showSelection(bank); });
+                results.appendChild(option);
+            });
+            setResultsVisible(true);
+            say(matches.length + (matches.length === 1 ? ' available blood bank. Select it.' : ' available blood banks. Select one.'));
+        }
+        async function search(query) {
+            const q = query.trim();
+            const id = ++requestId;
+            clearResults();
+            if (q.length < 2) {
+                say('Type at least 2 letters to search available blood banks.');
+                return;
+            }
+            say('Searching available blood banks…');
+            try {
+                const url = new URL(picker.dataset.searchUrl, window.location.origin);
+                url.searchParams.set('q', q);
+                const response = await fetch(url, { headers: { Accept: 'application/json' } });
+                if (!response.ok) throw new Error('request failed');
+                render(await response.json(), q, id);
+            } catch (_) {
+                if (id === requestId) say('Could not load the blood bank list. Check your connection and try again.');
+            }
         }
 
-        btn.addEventListener('click', search);
-        input.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') { e.preventDefault(); search(); }   // never submit the request form from here
-            else if (e.key === 'Escape') hideList();
+        hospital.addEventListener('input', function () {
+            const query = hospital.value.trim();
+            if (bankId.value && query !== selectedName) {
+                bankId.value = '';
+                selectedName = '';
+                citySelect.value = '';
+                cityValue.value = '';
+                latitude.value = '';
+                longitude.value = '';
+                locationStatus.textContent = 'Choose a blood bank from the suggestions to set its location.';
+                const mapEl = document.getElementById('map');
+                if (mapEl) mapEl.dispatchEvent(new CustomEvent('dug:clear-bank'));
+            }
+            window.clearTimeout(timer);
+            timer = window.setTimeout(function () { search(query); }, 250);
         });
+        hospital.addEventListener('focus', function () {
+            if (!bankId.value && hospital.value.trim().length >= 2) search(hospital.value);
+        });
+        hospital.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') clearResults();
+            if (event.key === 'ArrowDown' && !results.hidden) {
+                const first = results.querySelector('button');
+                if (first) { event.preventDefault(); first.focus(); }
+            }
+        });
+        results.addEventListener('keydown', function (event) {
+            const options = Array.from(results.querySelectorAll('button'));
+            const index = options.indexOf(document.activeElement);
+            if (event.key === 'ArrowDown' && index < options.length - 1) {
+                event.preventDefault(); options[index + 1].focus();
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (index > 0) options[index - 1].focus();
+                else hospital.focus();
+            } else if (event.key === 'Escape') {
+                clearResults(); hospital.focus();
+            }
+        });
+        document.addEventListener('click', function (event) {
+            if (!picker.contains(event.target)) clearResults();
+        });
+
+        if (bankId.value && selectedName) {
+            citySelect.value = cityValue.value;
+            const lat = latitude.value && Number(latitude.value);
+            const lng = longitude.value && Number(longitude.value);
+            if (lat && lng) centerBank(lat, lng, selectedName, 16);
+            else cityCenter();
+            say('Selected ' + selectedName + '. Type to search for a different blood bank.');
+        } else {
+            say('Type a blood bank name and choose one of the available options.');
+        }
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
