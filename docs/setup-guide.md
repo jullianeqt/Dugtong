@@ -50,7 +50,7 @@ On a fresh clone, restore packages first (otherwise `dotnet ef` fails with NETSD
 dotnet restore
 ```
 
-Create or update the database (applies `CreateIdentitySchema`, `InitialBloodDonationSchema` and `AddRequestRemovalAudit`):
+Create or update the database (including the Metro Manila blood bank import):
 
 ```powershell
 dotnet ef database update
@@ -158,7 +158,7 @@ The suite (518 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQL
 | Upload fails with 400 / "request body too large" | The form limit is 11 MB total (`FormOptions.MultipartBodyLengthLimit`); each file is limited to `Storage:MaxFileBytes`. The form needs `enctype="multipart/form-data"` |
 | "Share my location" does nothing | Use `localhost`/HTTPS, allow location in the browser site settings, check the console |
 | Map is grey / has no tiles | No internet, or `Maps:TileUrl` is wrong |
-| `/BloodBanks` shows no blood banks | An admin has deleted every blood bank (the `AddDirectories` migration inserts 4). Add them again under **Admin → Content** |
+| `/BloodBanks` shows no blood banks | Clear the city filter, then check that the database is up to date and that **Admin → Content** has listings in Metro Manila |
 | Google map shows an error or "For development purposes only" | Key restrictions, disabled APIs or billing. See the troubleshooting table in [google-maps-setup.md](google-maps-setup.md) |
 | Unverified user is redirected to `/Verification` | Expected: posting and accepting need an Approved verification. Approve the account as admin |
 | Migration fails: "multiple cascade paths" | Use `DeleteBehavior.Restrict` (see `database-design.md` §5) |

@@ -16,10 +16,8 @@ public sealed class BloodBankFormViewModel
     [Required, StringLength(80)]
     public string City { get; set; } = "";
 
-    [Required(ErrorMessage = "Set the location on the map.")]
     public decimal? Latitude { get; set; }
 
-    [Required(ErrorMessage = "Set the location on the map.")]
     public decimal? Longitude { get; set; }
 
     [StringLength(40)]
