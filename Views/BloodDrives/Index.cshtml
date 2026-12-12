@@ -46,17 +46,17 @@ else
             @foreach (var d in Model.Drives)
             {
                 <li class="dir-card dir-drive" id="drive-@d.BloodDriveId" data-marker-id="@d.BloodDriveId">
-                    <partial name="_DateBadge" model="d" />
-                    <div class="dir-drive-body">
+                    <div class="dir-drive-top">
+                        <partial name="_DateBadge" model="d" />
                         <h2 class="dir-card-title"><a asp-action="Details" asp-route-id="@d.BloodDriveId">@d.Title</a></h2>
-                        <ul class="dir-facts">
-                            <li>@Html.Icon("clock")<partial name="_DriveTime" model="(d, false)" /></li>
-                            <li>@Html.Icon("map-pin")<span>@d.Venue, @d.City</span></li>
-                        </ul>
-                        <div class="dir-actions">
-                            <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@d.BloodDriveId">Details<span class="visually-hidden">: @d.Title</span></a>
-                            <a class="btn btn-outline-secondary btn-sm" asp-action="Calendar" asp-route-id="@d.BloodDriveId" download>@Html.Icon("calendar") Add to calendar<span class="visually-hidden">: @d.Title</span></a>
-                        </div>
+                    </div>
+                    <ul class="dir-facts">
+                        <li>@Html.Icon("clock")<partial name="_DriveTime" model="(d, false)" /></li>
+                        <li>@Html.Icon("map-pin")<span>@d.Venue, @d.City</span></li>
+                    </ul>
+                    <div class="dir-actions dir-drive-actions">
+                        <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@d.BloodDriveId">Details<span class="visually-hidden">: @d.Title</span></a>
+                        <a class="btn btn-outline-secondary btn-sm" asp-action="Calendar" asp-route-id="@d.BloodDriveId" download>@Html.Icon("calendar") Add to calendar<span class="visually-hidden">: @d.Title</span></a>
                     </div>
                 </li>
             }
