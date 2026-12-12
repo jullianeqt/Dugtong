@@ -18,6 +18,18 @@
 .dir-map { position: relative; height: 320px; min-height: 0; }
 .dir-map-notice { display: grid; place-items: center; height: 100%; margin: 0; padding: 1.5rem; color: var(--ink-70); font-size: .95rem; font-weight: 700; text-align: center; }
 .dir-note { display: flex; align-items: center; gap: .5rem; margin: .75rem 0 0; color: var(--ink-70); font-size: .9rem; font-weight: 700; }
+/* Blood-bank map coverage is portrait: keep the strict Metro Manila extent legible without
+   reserving a wide landscape frame. These hooks are absent from drive and story directories. */
+.dir-layout-bloodbanks.has-map .dir-aside { display: grid; justify-items: center; }
+.dir-layout-bloodbanks.has-map .dir-map {
+    width: min(100%, calc((100vh - 8rem) * .516));
+    height: auto;
+    aspect-ratio: .516;
+}
+.dir-layout-bloodbanks.no-map { grid-template-columns: minmax(0, 1fr); }
+.dir-layout-bloodbanks.no-map .dir-aside { position: static; }
+
+.dir-note { display: flex; align-items: center; gap: .5rem; margin: .75rem 0 0; color: var(--ink-70); font-size: .9rem; font-weight: 700; }
 .dir-note svg { width: 1rem; height: 1rem; color: var(--crimson); flex-shrink: 0; }
 
 @media (min-width: 768px) {
@@ -28,6 +40,14 @@
     .dir-layout.is-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
     .dir-aside { position: sticky; top: 6rem; }
     .dir-map { height: min(70vh, 580px); }
+    .dir-layout-bloodbanks.has-map { grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); }
+    .dir-layout-bloodbanks.has-map .dir-aside { top: 6rem; }
+    .dir-layout-bloodbanks.has-map .dir-map { height: auto; }
+    .dir-layout-bloodbanks.no-map { grid-template-columns: minmax(0, 1fr); }
+    .dir-layout-bloodbanks.no-map .dir-aside { position: static; }
+}
+@media (min-width: 1600px) {
+    .dir-layout-bloodbanks.has-map .dir-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 992px) and (max-width: 1399.98px) {
     .dir-layout.is-grid .dir-grid { grid-template-columns: minmax(0, 1fr); }
