@@ -94,13 +94,23 @@
 
     const posOf = (p) => (p ? { lat: typeof p.lat === 'function' ? p.lat() : p.lat, lng: typeof p.lng === 'function' ? p.lng() : p.lng } : null);
 
-    function createGoogle(el, center, zoom) {
+    function createGoogle(el, center, zoom, opts) {
         return loadGoogle().then(function (libs) {
-            const map = new libs.maps.Map(el, {
+            const mapOptions = {
                 center: center, zoom: zoom, mapId: cfg.mapId || 'DEMO_MAP_ID',
                 clickableIcons: false, streetViewControl: false, mapTypeControl: false, fullscreenControl: true,
                 gestureHandling: 'cooperative'
-            });
+            };
+            if (opts && opts.strictBounds && opts.bounds) {
+                mapOptions.restriction = {
+                    latLngBounds: {
+                        north: opts.bounds.maxLat, south: opts.bounds.minLat,
+                        east: opts.bounds.maxLng, west: opts.bounds.minLng
+                    },
+                    strictBounds: true
+                };
+            }
+            const map = new libs.maps.Map(el, mapOptions);
             const info = new libs.maps.InfoWindow();
 
             return {
@@ -158,22 +168,37 @@
         if (typeof L === 'undefined') return Promise.reject(new Error('Leaflet did not load.'));
         const b = opts && opts.bounds;
         const limit = b ? L.latLngBounds([b.minLat, b.minLng], [b.maxLat, b.maxLng]) : null;
-        const map = (limit ? L.map(el, { maxBounds: limit, maxBoundsViscosity: 1.0, minZoom: opts.minZoom || 0 }) : L.map(el))
+        const map = (limit ? L.map(el, {
+            maxBounds: limit,
+            maxBoundsViscosity: 1.0,
+            minZoom: opts.minZoom || 0,
+            zoomSnap: opts.strictBounds ? 0.25 : 1
+        }) : L.map(el))
             .setView([center.lat, center.lng], zoom);
         const tileOptions = {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         };
         if (limit) {
-            // Farthest zoom-out = the box fits the map, so the view never drifts far past it. Tiles are drawn for
-            // the box plus a margin, so the edges at that zoom show map instead of an empty grey area.
+            // Farthest zoom-out = the box fits the map, so edge pins remain visible at every permitted zoom.
             const fitMinZoom = function () {
                 const size = map.getSize();
                 if (size.x && size.y) map.setMinZoom(Math.max(opts.minZoom || 0, map.getBoundsZoom(limit, false)));
             };
             fitMinZoom();
             map.on('resize', fitMinZoom);
-            tileOptions.bounds = limit.pad(2);   // wide enough for a 1920px-wide map at the farthest zoom-out
+            tileOptions.bounds = opts.strictBounds ? limit : limit.pad(2);
+        }
+        if (limit && opts.strictBounds) {
+            tileOptions.noWrap = true;
+            const pane = map.createPane('regional-mask');
+            pane.style.zIndex = '350';
+            pane.style.pointerEvents = 'none';
+            const outer = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+            const inner = [[b.minLat, b.minLng], [b.maxLat, b.minLng], [b.maxLat, b.maxLng], [b.minLat, b.maxLng]];
+            L.polygon([outer, inner], {
+                pane: 'regional-mask', stroke: false, fillColor: 'var(--paper-2)', fillOpacity: 1, interactive: false
+            }).addTo(map);
         }
         L.tileLayer(cfg.tileUrl || el.dataset.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tileOptions).addTo(map);
 
@@ -239,15 +264,14 @@
         return adapter;
     }
 
-    // create(el, { center: {lat,lng}, zoom, bounds?, minZoom? }) -> Promise<adapter>
-    //   bounds: { minLat, maxLat, minLng, maxLng } keeps the view inside the box (zoom-out stops where the box fits,
-    //     tiles load only for the box and a margin around it); minZoom: a lower floor for the zoom-out.
-    //   Both are Leaflet only; Google ignores them.
+    // create(el, { center, zoom, bounds?, minZoom?, strictBounds? }) -> Promise<adapter>
+    //   bounds limits Leaflet navigation/tiles; strictBounds additionally masks outside it and enables Google's
+    //   native strict restriction. Bounds are the configured regional rectangle, not administrative borders.
     function create(el, opts) {
         opts = opts || {};
         const center = opts.center || MANILA;
         const zoom = opts.zoom || 11;
-        return (provider === 'google' ? createGoogle(el, center, zoom) : createLeaflet(el, center, zoom, opts))
+        return (provider === 'google' ? createGoogle(el, center, zoom, opts) : createLeaflet(el, center, zoom, opts))
             .then(function (adapter) {
                 watchResize(el, adapter);
                 // Remember the initial view so a map created while hidden is centred when it appears.
@@ -333,7 +357,16 @@
             if (warning) warning.hidden = true;
         }
 
-        const ready = create(el, { center: hasPin ? { lat: lat, lng: lng } : MANILA, zoom: hasPin ? 15 : 11 })
+        const regionalBounds = ['minLat', 'maxLat', 'minLng', 'maxLng'].every(function (key) {
+            return el.dataset[key] !== undefined && el.dataset[key] !== '' && !isNaN(parseFloat(el.dataset[key]));
+        }) ? {
+            minLat: parseFloat(el.dataset.minLat), maxLat: parseFloat(el.dataset.maxLat),
+            minLng: parseFloat(el.dataset.minLng), maxLng: parseFloat(el.dataset.maxLng)
+        } : bounds;
+        const ready = create(el, {
+            center: hasPin ? { lat: lat, lng: lng } : MANILA, zoom: hasPin ? 15 : 11,
+            bounds: regionalBounds, strictBounds: el.dataset.strictBounds === 'true'
+        })
             .then(function (adapter) {
                 map = adapter;
                 if (!picker) { drawViewMarkers(); return map; }

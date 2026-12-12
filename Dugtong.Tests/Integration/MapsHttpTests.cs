@@ -51,6 +51,9 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
         Assert.Contains("id=\"map\"", html);
+        Assert.Contains("data-strict-bounds=\"true\"", html);
+        Assert.Contains("data-min-lat=", html);
+        Assert.Contains("data-max-lng=", html);
         Assert.Contains("leaflet.js", html);
         Assert.Contains("\"provider\":\"leaflet\"", html);
         Assert.DoesNotContain(BootstrapMarker, html);
@@ -81,6 +84,9 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
         Assert.DoesNotContain("test-map-id", html);
         Assert.Contains("\"provider\":\"leaflet\"", html);
         Assert.Contains("leaflet.js", html);
+        Assert.Contains("data-strict-bounds=\"true\"", html);
+        Assert.Contains("data-min-lat=", html);
+        Assert.Contains("data-max-lng=", html);
         Assert.Equal(1, Count(html, "/js/map.js"));
     }
 

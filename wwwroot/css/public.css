@@ -240,6 +240,120 @@
 .remarks-box p:last-child { margin-bottom: 0; }
 .doc-list .list-group-item { display: flex; gap: .85rem; align-items: center; }
 .doc-list .doc-name { font-size: .9rem; color: var(--ink-70); word-break: break-all; }
+/* ----- Authentication pages ----- */
+.auth-wrap {
+    width: min(100% - 2rem, 70rem);
+    max-width: 70rem;
+    margin-inline: auto;
+}
+.auth-hero { margin-bottom: clamp(1.25rem, 3vw, 2.25rem); }
+.auth-hero h1 {
+    font-size: clamp(2rem, 1.45rem + 2vw, 3rem);
+    line-height: 1.12;
+}
+.auth-hero .lead { max-width: 62ch; }
+.auth-login > .auth-hero { text-align: center; }
+.auth-login > .auth-hero .lead { margin-inline: auto; }
+.auth-login { max-width: 31rem; }
+.auth-register { width: 100%; }
+.auth-panel {
+    overflow: hidden;
+    border: 1.5px solid var(--ink-20);
+    border-top: 4px solid var(--crimson-ink);
+    background: var(--card);
+    box-shadow: var(--shadow-ink);
+}
+.auth-panel-body { padding: clamp(1rem, 3vw, 2rem); }
+.auth-field { margin-bottom: 1.25rem; }
+.auth-wrap .form-label { font-size: 1rem; font-weight: 800; margin-bottom: .4rem; }
+.auth-wrap .form-control,
+.auth-wrap .form-select { min-height: 3rem; }
+.auth-wrap .pw-toggle {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+.auth-wrap a:not(.auth-section-nav a) {
+    color: var(--crimson-ink);
+    text-decoration: underline;
+    text-underline-offset: .16em;
+    text-decoration-thickness: .08em;
+}
+.auth-wrap a:focus-visible,
+.auth-wrap button:focus-visible,
+.auth-wrap input:focus-visible,
+.auth-wrap select:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+}
+.auth-wrap .label-row a { min-height: 2.75rem; display: inline-flex; align-items: center; }
+.auth-wrap .form-check { margin-block: 1rem 1.25rem; }
+.auth-login .form-check-label { min-height: 2.75rem; display: inline-flex; align-items: center; }
+.auth-login .form-check-label a { min-height: 2.75rem; align-items: center; }
+.auth-primary { width: 100%; min-height: 3.25rem; font-weight: 800; }
+.auth-switch {
+    margin: .75rem 0 0;
+}
+.auth-login .auth-switch {
+    border-top: 1px solid var(--ink-20);
+    margin: 1.5rem 0 0;
+    padding-top: 1rem;
+    text-align: center;
+}
+.auth-register .auth-switch { text-align: left; }
+.auth-register .auth-switch a { display: inline-flex; min-height: 2.75rem; align-items: center; }
+.auth-help { margin: 1rem 0 0; padding: .9rem 1rem; background: var(--paper-2); border-radius: var(--radius); font-size: .95rem; }
+.auth-help .auth-emblem { margin-right: .35rem; }
+.auth-prep,
+.auth-guide {
+    background: var(--paper-2);
+    border: 1.5px solid var(--ink-20);
+    border-radius: var(--radius);
+    padding: 1rem;
+}
+.auth-prep { margin-top: 1.25rem; }
+.auth-prep ul { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin: .5rem 0 0; padding-left: 1.25rem; }
+.auth-prep li { padding-left: .2rem; }
+.auth-register-grid { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+@media (min-width: 992px) {
+    .auth-register-grid { grid-template-columns: minmax(0, 1fr) minmax(15rem, 25%); }
+}
+.auth-section-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--ink-20);
+}
+.auth-section-nav a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--ink-35);
+    border-radius: 999px;
+    padding: .45rem .85rem;
+    font-weight: 800;
+    background: var(--card);
+}
+.auth-wrap .form-section[id] {
+    scroll-margin-block-start: 6.5rem;
+}
+.auth-wrap .form-section[id]:focus {
+    outline: 2px solid var(--ink);
+    outline-offset: .5rem;
+    border-radius: .25rem;
+}
+.auth-wrap .why { font-size: .95rem; }
+.auth-wrap input[type="file"].form-control { min-width: 0; padding: .5rem; }
+.auth-wrap input[type="file"]::file-selector-button {
+    max-width: 100%;
+    margin: -.15rem .65rem -.15rem -.15rem;
+    padding: .55rem .75rem;
+    white-space: normal;
+}
 
 /* ----- Photo credits ----- */
 .credit-card { overflow: hidden; }
