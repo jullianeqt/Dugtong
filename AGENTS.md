@@ -4,7 +4,7 @@
 >
 > **Revision 2 (2026-11-24):** single account with a Donor/Requester mode switch; every account is verified by an admin using uploaded documents; Metro Manila only; location sharing and distance-based sorting. See [`docs/decisions.md`](docs/decisions.md).
 >
-> **Revision 3 (2026-12-12):** public Blood bank finder, Blood drive events and Stories, managed by admins and covering the whole Philippines; the Hospitals finder is removed. See D-27 to D-31 in [`docs/decisions.md`](docs/decisions.md).
+> **Revision 4 (2026-12-12):** the public Blood bank finder is Metro Manila only. Blood drive events stay nationwide; Stories are unchanged. See D-32 in [`docs/decisions.md`](docs/decisions.md).
 
 ---
 
@@ -19,7 +19,7 @@ It connects **people who need blood (Requesters)** with **people who can give bl
 - It is a **web application only**. There is **no mobile app**, and no native or mobile-specific code should be written. The web UI should still be responsive (Bootstrap).
 - It **coordinates** donations. It does **not** collect blood, diagnose, assess medical eligibility, perform lab crossmatching, or manage hospital blood inventory.
 - It is **not** a medical certificate verification system. Blood type documents are checked by an admin only to confirm the user's identity and declared blood type at sign-up.
-- **Public directories.** Anyone can browse the **Blood bank finder**, **Blood drive events** and **Stories** without signing in. Admins manage them. The directories cover the whole **Philippines**; accounts, requests and matching stay **Metro Manila** only.
+- **Public directories.** Anyone can browse the **Blood bank finder**, **Blood drive events** and **Stories** without signing in. Admins manage them. Blood banks, accounts, requests and matching are **Metro Manila** only; blood drive events cover the whole **Philippines**.
 
 Footer disclaimer, shown on all relevant pages:
 
@@ -280,7 +280,7 @@ Applied **on read**. Queries filter `Deadline > now`, and the stored status is u
 - `VerificationDocumentId` (PK), `AccountVerificationId` (FK), `DocumentType` (`GovernmentId`, `BloodDonorCard`, `MedicalCertificate`, `BloodTypeCertification`), `StoredFileName`, `OriginalFileName`, `ContentType`, `SizeBytes`, `UploadedAt`
 
 ### BloodBank (public directory, admin-managed)
-- `BloodBankId` (PK), `Name`, `AddressLine?`, `City` (text, anywhere in the Philippines), `Latitude`, `Longitude`, `Phone?`, `Hours?`, `CreatedAt`, `UpdatedAt`
+- `BloodBankId` (PK), `Name`, `AddressLine?`, `City` (one of the 17 Metro Manila LGUs), `Latitude?`, `Longitude?` (optional pin pair), `Phone?`, `Hours?`, `CreatedAt`, `UpdatedAt`
 
 ### BloodDrive (public directory, admin-managed)
 - `BloodDriveId` (PK), `Title`, `Organizer?`, `Venue`, `City` (text), `Latitude`, `Longitude`, `StartsAt`, `EndsAt` (UTC), `Details?`, `CreatedAt`, `UpdatedAt`
@@ -294,7 +294,7 @@ Applied **on read**. Queries filter `Deadline > now`, and the stored status is u
 
 1. Only **verified** accounts can post requests, accept requests, or appear in matches.
 2. Every account submits a **government ID** and a **blood type proof** at registration and is reviewed by an Admin.
-3. Addresses and request locations are limited to **Metro Manila**. Blood bank and blood drive entries may be anywhere in the **Philippines**.
+3. Account addresses, request locations, and public blood bank entries are limited to **Metro Manila**. Blood drives may be anywhere in the **Philippines**.
 4. One account can switch between Donor and Requester mode. The mode changes the UI only. Permissions come from verification and ownership.
 5. A user can never respond to their own request.
 6. Donors who donated within the last **3 calendar months** are excluded from matching, based on the latest completed `DonationHistory.DonationDate`. Requesters have **no** posting limit.

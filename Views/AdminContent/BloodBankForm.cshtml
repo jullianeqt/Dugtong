@@ -1,5 +1,6 @@
 @using System.Globalization
 @using Dugtong.Data
+@using Dugtong.Models.Enums
 @model Dugtong.ViewModels.Directory.BloodBankFormViewModel
 @{
     var id = ViewData["EntityId"] as int?;
@@ -35,29 +36,35 @@
                 </div>
                 <div class="mb-3">
                     <label asp-for="City" class="form-label">City or municipality</label>
-                    <input asp-for="City" class="form-control" maxlength="80" autocomplete="off" />
+                    <select asp-for="City" class="form-select">
+                        <option value="">Select a Metro Manila city or municipality</option>
+                        @foreach (var city in Enum.GetValues<MetroManilaCity>().Select(c => c.GetDisplayName()).OrderBy(c => c))
+                        {
+                            <option value="@city">@city</option>
+                        }
+                    </select>
                     <span asp-validation-for="City" class="text-danger"></span>
                 </div>
 
                 <fieldset class="mb-3" aria-describedby="coords-hint">
-                    <legend class="form-label fs-6">Map pin</legend>
+                    <legend class="form-label fs-6">Map pin (optional)</legend>
                     <div class="field-pair">
                         <div>
                             <label asp-for="Latitude" class="form-label">Latitude</label>
                             <input asp-for="Latitude" type="number" step="any" inputmode="decimal" class="form-control"
-                                   min="@PhilippinesBounds.MinLatitude.ToString(inv)" max="@PhilippinesBounds.MaxLatitude.ToString(inv)"
+                                   min="@MetroManilaCities.MinLatitude.ToString(inv)" max="@MetroManilaCities.MaxLatitude.ToString(inv)"
                                    value="@Model.Latitude?.ToString(inv)" />
                             <span asp-validation-for="Latitude" class="text-danger"></span>
                         </div>
                         <div>
                             <label asp-for="Longitude" class="form-label">Longitude</label>
                             <input asp-for="Longitude" type="number" step="any" inputmode="decimal" class="form-control"
-                                   min="@PhilippinesBounds.MinLongitude.ToString(inv)" max="@PhilippinesBounds.MaxLongitude.ToString(inv)"
+                                   min="@MetroManilaCities.MinLongitude.ToString(inv)" max="@MetroManilaCities.MaxLongitude.ToString(inv)"
                                    value="@Model.Longitude?.ToString(inv)" />
                             <span asp-validation-for="Longitude" class="text-danger"></span>
                         </div>
                     </div>
-                    <p id="coords-hint" class="form-hint mb-0">On any online map, right-click (or long-press) the entrance and copy its coordinates. The first number is the latitude, the second the longitude. The pin must be in the Philippines.</p>
+                    <p id="coords-hint" class="form-hint mb-0">Leave both coordinates blank if the pin is unconfirmed; the address will still be listed. Otherwise, copy the entrance coordinates from an online map: latitude first, longitude second. The pin must be in Metro Manila.</p>
                 </fieldset>
 
                 <div class="mb-3">

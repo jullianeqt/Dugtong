@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Dugtong.Models;
 
 /// <summary>
-/// A blood bank anywhere in the Philippines, managed by admins and listed on the public /BloodBanks page.
+/// An admin-managed blood bank. The public finder lists Metro Manila facilities.
 /// </summary>
 public class BloodBank
 {
@@ -15,13 +15,13 @@ public class BloodBank
     [MaxLength(200)]
     public string? AddressLine { get; set; }
 
-    /// <summary>Free text: blood banks cover the whole country, not only the Metro Manila city list.</summary>
+    /// <summary>Metro Manila city or municipality display name for public listings.</summary>
     [MaxLength(80)]
     public string City { get; set; } = "";
 
-    public decimal Latitude { get; set; }
+    public decimal? Latitude { get; set; }
 
-    public decimal Longitude { get; set; }
+    public decimal? Longitude { get; set; }
 
     /// <summary>Only a published number; never invented for a real place.</summary>
     [MaxLength(40)]

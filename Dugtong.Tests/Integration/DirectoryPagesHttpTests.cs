@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Dugtong.Data;
 using Dugtong.Models;
 using Dugtong.Tests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -78,8 +79,8 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
     [Fact]
     public async Task BloodBanks_IsAnonymous_AndListsTheBanks()
     {
-        await AddBankAsync("Alpha Test Blood Center", "Bacolod Test");
-        await AddBankAsync("Beta Test Blood Center", "Cebu Test");
+        await AddBankAsync("Alpha Test Blood Center", "Makati");
+        await AddBankAsync("Beta Test Blood Center", "Manila");
 
         var response = await factory.NewClient().GetAsync("/BloodBanks");
 
@@ -92,23 +93,23 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
     [Fact]
     public async Task BloodBanks_CityFilter_NarrowsTheList_AndMarksTheActiveChip()
     {
-        await AddBankAsync("Kalibo Filter Blood Bank", "Kalibo Test");
-        await AddBankAsync("Dumaguete Filter Blood Bank", "Dumaguete Test");
+        await AddBankAsync("Makati Filter Blood Bank", "Makati");
+        await AddBankAsync("Manila Filter Blood Bank", "Manila");
 
-        var html = await factory.NewClient().GetStringAsync("/BloodBanks?city=Kalibo%20Test");
+        var html = await factory.NewClient().GetStringAsync("/BloodBanks?city=Makati");
 
-        Assert.Contains("Kalibo Filter Blood Bank", html);
-        Assert.DoesNotContain("Dumaguete Filter Blood Bank", html);
-        Assert.Matches(new Regex("<a[^>]*aria-current=\"page\"[^>]*>Kalibo Test</a>"), html);
+        Assert.Contains("Makati Filter Blood Bank", html);
+        Assert.DoesNotContain("Manila Filter Blood Bank", html);
+        Assert.Matches(new Regex("<a[^>]*aria-current=\"page\"[^>]*>Makati</a>"), html);
         Assert.DoesNotMatch(new Regex("<a[^>]*aria-current=\"page\"[^>]*>All cities</a>"), html);
-        Assert.DoesNotMatch(new Regex("<a[^>]*aria-current=\"page\"[^>]*>Dumaguete Test</a>"), html);
+        Assert.DoesNotMatch(new Regex("<a[^>]*aria-current=\"page\"[^>]*>Manila</a>"), html);
     }
 
     [Fact]
     public async Task BloodBanks_CallLink_OnlyWithAPhone_AndDialsDigitsAndPlusOnly()
     {
-        var withPhone = await AddBankAsync("Phone Test Blood Bank", "Phone Test City", phone: "+63 (2) 8527-0861");
-        var withoutPhone = await AddBankAsync("No Phone Test Blood Bank", "Phone Test City");
+        var withPhone = await AddBankAsync("Phone Test Blood Bank", "Makati", phone: "+63 (2) 8527-0861");
+        var withoutPhone = await AddBankAsync("No Phone Test Blood Bank", "Makati");
 
         var html = await factory.NewClient().GetStringAsync("/BloodBanks");
 
@@ -123,12 +124,12 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
     [Fact]
     public async Task BloodBanks_DirectionsLink_UsesTheBankCoordinates_AndOpensSafely()
     {
-        var id = await AddBankAsync("Directions Test Blood Bank", "Directions Test City", lat: 10.71234m, lng: 122.56789m);
+        var id = await AddBankAsync("Directions Test Blood Bank", "Makati", lat: 14.55471m, lng: 121.02441m);
 
         var html = await factory.NewClient().GetStringAsync("/BloodBanks");
 
         var card = BankCard(html, id);
-        var link = Regex.Match(card, "<a[^>]*href=\"https://www\\.google\\.com/maps/dir/\\?api=1&(?:amp;)?destination=10\\.71234,122\\.56789\"[^>]*>");
+        var link = Regex.Match(card, "<a[^>]*href=\"https://www\\.google\\.com/maps/dir/\\?api=1&(?:amp;)?destination=14\\.55471,121\\.02441\"[^>]*>");
         Assert.True(link.Success, "directions link with the bank's coordinates not found");
         Assert.Contains("rel=\"noopener\"", link.Value);
         Assert.Contains("target=\"_blank\"", link.Value);
@@ -137,12 +138,79 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
     [Fact]
     public async Task BloodBanks_EncodesAdminEnteredText()
     {
-        await AddBankAsync("<script>alert(1)</script> Test Bank", "Encoding Test City");
+        await AddBankAsync("<script>alert(1)</script> Test Bank", "Makati");
 
         var html = await factory.NewClient().GetStringAsync("/BloodBanks");
 
         Assert.DoesNotContain("<script>alert(1)</script>", html);
         Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt; Test Bank", html);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BloodBanks_AddressOnlyCards_HaveDirectionsWithoutInventedPins(bool includePinnedBank)
+    {
+        using var isolated = new DugtongWebFactory();
+        var ids = await isolated.WithDbAsync(async db =>
+        {
+            db.BloodBanks.RemoveRange(db.BloodBanks);
+            var addressOnly = new BloodBank
+            {
+                Name = "Address & Care Blood Center", AddressLine = "12 A/B Street", City = "Makati",
+                Latitude = null, Longitude = null, Hours = "Open 24 hours",
+                CreatedAt = isolated.LocalNow, UpdatedAt = isolated.LocalNow,
+            };
+            var pinned = new BloodBank
+            {
+                Name = "Pinned Blood Center", AddressLine = "1 Sample Road", City = "Makati",
+                Latitude = 14.55471m, Longitude = 121.02441m,
+                CreatedAt = isolated.LocalNow, UpdatedAt = isolated.LocalNow,
+            };
+            db.BloodBanks.Add(addressOnly);
+            if (includePinnedBank) db.BloodBanks.Add(pinned);
+            await db.SaveChangesAsync();
+            return (AddressOnly: addressOnly.BloodBankId, Pinned: pinned.BloodBankId);
+        });
+
+        var rawHtml = await isolated.NewClient().GetStringAsync("/BloodBanks");
+        var html = WebUtility.HtmlDecode(rawHtml);
+        var card = BankCard(html, ids.AddressOnly);
+        Assert.Contains("12 A/B Street, Makati", card);
+        Assert.Contains("Open 24 hours", card);
+        Assert.Contains("href=\"https://www.google.com/maps/dir/?api=1&destination="
+            + Uri.EscapeDataString("Address & Care Blood Center, 12 A/B Street, Makati") + "\"", card);
+        Assert.Contains("target=\"_blank\"", card);
+        Assert.Contains("rel=\"noopener\"", card);
+        Assert.DoesNotContain("data-distance", card);
+        Assert.DoesNotContain("data-show-on-map", card);
+        Assert.Contains("Metro Manila", html);
+
+        if (includePinnedBank)
+        {
+            var pinnedCard = BankCard(html, ids.Pinned);
+            Assert.Contains($"data-show-on-map=\"{ids.Pinned}\"", pinnedCard);
+            Assert.Contains("destination=14.55471,121.02441", pinnedCard);
+            var markerAttribute = Regex.Match(rawHtml, "data-markers=\"([^\"]*)\"");
+            Assert.True(markerAttribute.Success);
+            using var markers = System.Text.Json.JsonDocument.Parse(WebUtility.HtmlDecode(markerAttribute.Groups[1].Value));
+            var marker = Assert.Single(markers.RootElement.EnumerateArray());
+            Assert.Equal(ids.Pinned, marker.GetProperty("id").GetInt32());
+            Assert.Contains($"data-min-lat=\"{MetroManilaCities.MinLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"", html);
+            Assert.Contains($"data-max-lat=\"{MetroManilaCities.MaxLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"", html);
+            Assert.Contains($"data-min-lng=\"{MetroManilaCities.MinLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"", html);
+            Assert.Contains($"data-max-lng=\"{MetroManilaCities.MaxLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"", html);
+            Assert.Contains("data-default-zoom=\"11\"", html);
+        }
+        else
+        {
+            Assert.Contains("Map pins are not available", html);
+            Assert.DoesNotContain("data-directory-map", html);
+            Assert.DoesNotContain("data-locate", html);
+            Assert.DoesNotContain("/js/directory-map.js", html);
+            Assert.DoesNotContain("/js/map.js", html);
+            Assert.DoesNotContain("leaflet.js", html);
+        }
     }
 
     // ----- blood drives -----

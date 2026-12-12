@@ -67,7 +67,7 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
         {
             db.BloodBanks.Add(new Dugtong.Models.BloodBank
             {
-                Name = "Maps Test Blood Bank", City = "Maps Test City", Latitude = 10.31570m, Longitude = 123.88540m,
+                Name = "Maps Test Blood Bank", City = "Manila", Latitude = 14.59950m, Longitude = 120.98420m,
                 CreatedAt = factory.LocalNow, UpdatedAt = factory.LocalNow,
             });
             return db.SaveChangesAsync();

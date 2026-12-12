@@ -1,5 +1,5 @@
-// Directory maps (/BloodBanks, /BloodDrives, /BloodDrives/{id}): one DugMap limited to the Philippines with a pin
-// per card. The server-rendered cards work without this script; it adds the map, "View on map" and, on the blood
+// Directory maps (/BloodBanks, /BloodDrives, /BloodDrives/{id}): one DugMap limited to the page's bounds, with a pin
+// per located card. The server-rendered cards work without this script; it adds the map, "View on map" and, on the blood
 // banks page, "Use my location" (sorts the cards by straight-line distance). Values from data-markers are written
 // with textContent only, never innerHTML.
 (function () {
@@ -88,7 +88,7 @@
     // ----- map -----
 
     mapEl.replaceChildren();   // drop the no-JavaScript notice
-    D.create(mapEl, { center: center, zoom: 6, bounds: box })
+    D.create(mapEl, { center: center, zoom: num(mapEl.dataset.defaultZoom) || 6, bounds: box })
         .then(function (adapter) {
             map = adapter;
             const points = [];
@@ -128,8 +128,12 @@
 
     function sortByDistance(me) {
         const items = Array.from(list.children).map(function (li) {
-            const km = D.haversineKm(me, { lat: num(li.dataset.lat), lng: num(li.dataset.lng) });
-            return { li: li, km: isNaN(km) ? Infinity : km };
+            const lat = num(li.dataset.lat);
+            const lng = num(li.dataset.lng);
+            const km = Number.isFinite(lat) && Number.isFinite(lng)
+                ? D.haversineKm(me, { lat: lat, lng: lng })
+                : Infinity;
+            return { li: li, km: km };
         });
         items.sort((a, b) => a.km - b.km);
         items.forEach(function (it) {
@@ -161,12 +165,12 @@
             locateBtn.disabled = false;
             const me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
             if (!insideBox(me)) {
-                setStatus('Your location looks outside the Philippines, so the list keeps its order.');
+                setStatus('Your location looks outside ' + (mapEl.dataset.regionName || 'the Philippines') + ', so the list keeps its order.');
                 return;
             }
             const items = sortByDistance(me);
             showMe(me, items);
-            setStatus('Sorted by distance from you (straight line).');
+            setStatus('Sorted pinned blood banks by distance from you (straight line). Banks without pins remain listed after them.');
         }, function (err) {
             locateBtn.disabled = false;
             const code = err && err.code;
