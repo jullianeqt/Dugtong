@@ -1,58 +1,85 @@
-﻿@{
-    ViewData["Title"] = "Welcome";
+﻿@model Dugtong.ViewModels.LandingViewModel
+@{
+    ViewData["Title"] = "";
+    ViewData["FullWidth"] = true;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/landing-steps.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/landing-privacy.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/landing-stats.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/landing-bayanihan.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/landing-connect.css" asp-append-version="true" />
+    <noscript><style>.ambulance-showcase { display: none; } .landing-hero .hero-inner { grid-template-columns: minmax(0, 1fr) !important; }</style></noscript>
 }
 
-<section class="hero text-center mb-4 mb-md-5">
-    <svg class="hero-drop mb-3" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="currentColor" d="M12 2.5c-.3 0-.6.2-.8.4C8.6 6.3 5 11 5 14.6 5 18.7 8.1 22 12 22s7-3.3 7-7.4c0-3.6-3.6-8.3-6.2-11.7-.2-.2-.5-.4-.8-.4z"/>
-    </svg>
-    <h1 class="display-5">DUG+ONG</h1>
-    <p class="lead mx-auto" style="max-width: 40rem;">
-        Blood donation coordination for Metro Manila. We connect people who need blood with compatible donors nearby,
-        closest first.
-    </p>
-    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <a class="btn btn-light btn-lg px-4" asp-controller="Dashboard" asp-action="Index">Go to my dashboard</a>
-        }
-        else
-        {
-            <a class="btn btn-light btn-lg px-4" asp-area="Identity" asp-page="/Account/Register">Register</a>
-            <a class="btn btn-outline-light btn-lg px-4" asp-area="Identity" asp-page="/Account/Login">Log in</a>
-        }
-        <a class="btn btn-outline-light btn-lg px-4" asp-controller="Home" asp-action="Compatibility">Blood type compatibility</a>
+<section class="hero landing-hero" aria-labelledby="hero-title">
+    <div class="container hero-inner">
+        <div class="hero-copy">
+            <p class="hero-hand" lang="fil">Gawa ng bayanihan, para sa bayan.</p>
+            <h1 id="hero-title" class="mt-1" lang="fil">Ang dugong magdurugtong sa bawat pusong tumutugon</h1>
+            <p class="lead mt-3">Find verified blood donors near the hospital, anywhere in Metro Manila. Compatible matches, closest first.</p>
+            <div class="d-flex flex-column flex-sm-row gap-3 mt-4 hero-actions">
+                <a class="btn btn-primary btn-lg" asp-area="Identity" asp-page="/Account/Register">@Html.Icon("user-plus") Create account</a>
+                <a class="btn btn-secondary btn-lg" asp-controller="BloodBanks" asp-action="Index">@Html.Icon("hospital") Find a blood bank</a>
+            </div>
+        </div>
+        <figure class="ambulance-showcase" data-ambulance-showcase>
+            <div class="ambulance-stage" role="img" aria-label="Yellow DUG+ONG ambulance driving past a nipa hut, palms and Mayon volcano">
+                <canvas class="ambulance-canvas" hidden aria-hidden="true"></canvas>
+            </div>
+        </figure>
     </div>
 </section>
 
-<section class="row g-3 mb-4">
-    <div class="col-12 col-md-4">
-        <div class="card h-100">
-            <div class="card-body p-4">
-                <span class="feature-icon">1</span>
-                <h2 class="h5">One account, two modes</h2>
-                <p class="mb-0">Sign up once and switch between Donor mode and Requester mode with a button. An admin verifies your government ID and blood type proof before you can donate or request.</p>
+<partial name="_StatsBand" model="Model" />
+
+<div class="container landing-pad">
+    <partial name="_HowItWorks" />
+
+    <partial name="_LocalPrivacy" />
+
+    <section class="landing-section landing-compat mb-0" aria-labelledby="compat-title">
+        <div class="section-title mt-0">
+            <h2 id="compat-title">Who can donate?</h2>
+            <a class="btn btn-link" asp-controller="Home" asp-action="Compatibility">Full chart</a>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <partial name="_CompatExplorer" model="Model.Explorer" />
             </div>
         </div>
-    </div>
-    <div class="col-12 col-md-4">
-        <div class="card h-100">
-            <div class="card-body p-4">
-                <span class="feature-icon">2</span>
-                <h2 class="h5">Compatible matches</h2>
-                <p class="mb-0">Requesters post the blood type the patient needs and pin the hospital. We match donors whose blood is <em>compatible</em>, not only identical, and who are available and past their 3-month cooldown.</p>
-            </div>
+    </section>
+</div>
+
+<partial name="_Bayanihan" />
+
+<partial name="_ConnectWithUs" />
+
+<section class="cta-band has-photo" aria-labelledby="cta-title">
+    <img class="cta-photo" src="~/img/photos/@Photos.Beds.File" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+    <div class="container landing-pad landing-pad-sm d-flex flex-column flex-lg-row gap-4 align-items-lg-center justify-content-between">
+        <div>
+            <p class="cta-hand mb-1" lang="fil">Maging bayani ng komunidad.</p>
+            <h2 id="cta-title" class="mb-0">One account. Donate or request, whenever it's needed.</h2>
         </div>
-    </div>
-    <div class="col-12 col-md-4">
-        <div class="card h-100">
-            <div class="card-body p-4">
-                <span class="feature-icon">3</span>
-                <h2 class="h5">Closest first</h2>
-                <p class="mb-0">Both sides see matches sorted by distance. A donor's contact details and location are shared only with the requester after the donor accepts.</p>
-            </div>
+        <div>
+            <a class="btn btn-link cta-link" asp-controller="Home" asp-action="Eligibility">Can I donate?</a>
         </div>
     </div>
 </section>
 
-<p class="text-muted small text-center">Only Metro Manila is supported. Location is shared only when you press the button, never in the background.</p>
+<div class="container landing-pad">
+    <section class="landing-section landing-faq mb-0" aria-labelledby="faq-title">
+        <div class="section-title mt-0">
+            <h2 id="faq-title">FAQ</h2>
+            <a class="btn btn-link" asp-controller="Home" asp-action="Help">Help Center</a>
+        </div>
+        <partial name="_Faq" model="@("landing-faq")" view-data='new ViewDataDictionary(ViewData) { ["FaqFeaturedOnly"] = true }' />
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/public.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/ambulance-hero.js" asp-append-version="true"></script>
+}

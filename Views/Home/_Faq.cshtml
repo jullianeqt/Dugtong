@@ -1,0 +1,55 @@
+@model string
+@*
+    Frequently asked questions (static content), shared by the landing page and the Help Center.
+    Model = a unique id for the accordion. Every item carries data-faq-text for the Help Center search filter.
+    Optional ViewData["FaqFeaturedOnly"] = true renders only the featured questions (the landing page's short list).
+*@
+@{
+    var id = Model;
+    var featuredOnly = ViewData["FaqFeaturedOnly"] is true;
+    var items = new (string Q, string A, bool Featured)[]
+    {
+        ("Does DUG+ONG collect or store blood?",
+         "No. DUG+ONG only connects people. Screening, collection and transfusion happen at hospitals and blood banks.", true),
+        ("Is DUG+ONG only for Metro Manila?",
+         "Yes. Addresses and hospital locations must be in one of the 17 local government units of Metro Manila.", true),
+        ("Why do I need to upload documents?",
+         "Every account is checked by an admin. You upload a government ID and a blood type proof (a blood donor card, medical certificate or blood type certification). The admin confirms that your name matches your ID and your blood type matches your proof.", false),
+        ("Who can see my documents?",
+         "Only DUG+ONG admins and you. Files are stored privately and are never public.", false),
+        ("Who can see my phone number?",
+         "Only the requester of a request you accepted, and only for that request. Until you accept, your contact details and exact location stay private.", true),
+        ("How does matching work?",
+         "We look for verified, available donors whose blood is compatible with the patient's type, not only identical. Results are sorted by distance, closest first.", true),
+        ("Who can see my request?",
+         "Verified donors whose blood is compatible with your request. They see the hospital and how far it is, never your contact details.", false),
+        ("How often can I donate?",
+         "Whole blood donors usually wait 3 months between donations. Your cooldown starts automatically when a requester marks your donation completed.", true),
+        ("Is there a limit on requests?",
+         "No. A verified account can post as many requests as it needs, even while its donor side is in cooldown.", false),
+        ("Do I need two accounts to donate and to request?",
+         "No. One account has two modes. Switch between Donor mode and Requester mode with the button at the top of the page.", false),
+        ("Do you track my location?",
+         "No. Your location is shared only when you press the button to share it. If you don't, we use your registered city as an approximate location.", false),
+    };
+    var shown = featuredOnly ? items.Where(x => x.Featured).ToArray() : items;
+}
+<div class="accordion faq" id="@id">
+    @for (var i = 0; i < shown.Length; i++)
+    {
+        var (q, a, _) = shown[i];
+        var head = $"{id}-h{i}";
+        var body = $"{id}-b{i}";
+        <div class="accordion-item" data-faq-item data-faq-text="@($"{q} {a}".ToLowerInvariant())">
+            <h3 class="accordion-header" id="@head">
+                <button class="accordion-button @(i == 0 ? null : "collapsed")" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#@body" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@body">
+                    @q
+                </button>
+            </h3>
+            <div id="@body" class="accordion-collapse collapse @(i == 0 ? "show" : null)" aria-labelledby="@head">
+                <div class="accordion-body">@a</div>
+            </div>
+        </div>
+    }
+</div>

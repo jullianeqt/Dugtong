@@ -4,47 +4,77 @@
 @{
     ViewData["Title"] = "Review verification";
 }
-<a asp-action="Verifications" class="btn btn-link ps-0">&larr; Back to queue</a>
-<h1>Review: @Model.FullName</h1>
+@section Head { <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" /> }
 
-<div class="row">
-    <div class="col-lg-4 mb-3">
-        <dl>
-            <dt>Status</dt><dd>@Model.Status (attempt #@Model.AttemptNumber)</dd>
-            <dt>Full name</dt><dd>@Model.FullName</dd>
-            <dt>Email</dt><dd>@Model.Email</dd>
-            <dt>Mobile</dt><dd>@Model.PhoneNumber</dd>
-            <dt>Address</dt><dd>@Model.Address, @Model.City.GetDisplayName()</dd>
-            <dt>Declared blood type</dt><dd>@Model.DeclaredBloodType.GetDisplayName()</dd>
-            <dt>Submitted</dt><dd>@PhilippineTime.Format(Model.SubmittedAtUtc)</dd>
-            @if (!string.IsNullOrEmpty(Model.Remarks))
-            {
-                <dt>Remarks</dt><dd>@Model.Remarks</dd>
-            }
-        </dl>
+<a asp-action="Verifications" class="btn btn-link ps-0">@Html.Icon("arrow-left") Back to queue</a>
 
-        <div class="alert alert-secondary">
-            <strong>Checklist</strong>
-            <ul class="mb-0">
-                <li>Name matches the government ID</li>
-                <li>Blood type matches the proof</li>
-                <li>Documents are readable</li>
-            </ul>
-        </div>
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Admin review</p>
+        <h1>@Model.FullName</h1>
+        <p class="lead">Compare the details below against the uploaded documents.</p>
+    </div>
+    <div>
+        <partial name="_VerificationChip" model="(VerificationStatus?)Model.Status" />
+        <span class="chip chip-ink ms-1">Attempt #@Model.AttemptNumber</span>
+    </div>
+</header>
+
+<div class="review-grid">
+    <div>
+        <section class="card mb-3" aria-labelledby="details-h">
+            <div class="card-body">
+                <h2 class="h5" id="details-h">Account details</h2>
+                <dl class="kv">
+                    <dt>Full name</dt><dd>@Model.FullName</dd>
+                    <dt>Email</dt><dd>@Model.Email</dd>
+                    <dt>Mobile</dt><dd>@Model.PhoneNumber</dd>
+                    <dt>Address</dt><dd>@Model.Address, @Model.City.GetDisplayName()</dd>
+                    <dt>Declared blood type</dt><dd><partial name="_BloodTypeBadge" model="Model.DeclaredBloodType.GetDisplayName()" /></dd>
+                    <dt>Submitted</dt><dd>@PhilippineTime.Format(Model.SubmittedAtUtc)</dd>
+                    @if (!string.IsNullOrEmpty(Model.Remarks))
+                    {
+                        <dt>Remarks</dt><dd>@Model.Remarks</dd>
+                    }
+                </dl>
+            </div>
+        </section>
 
         @if (Model.CanDecide)
         {
-            <form asp-action="Approve" asp-route-id="@Model.VerificationId" method="post" class="mb-3">
-                <button type="submit" class="btn btn-success">Approve</button>
-            </form>
-            <form asp-action="Reject" asp-route-id="@Model.VerificationId" method="post">
-                <div class="mb-2">
-                    <label asp-for="Decision.Remarks" class="form-label">Rejection remarks</label>
-                    <textarea asp-for="Decision.Remarks" class="form-control" rows="3" maxlength="500"></textarea>
-                    <span asp-validation-for="Decision.Remarks" class="text-danger"></span>
+            <section class="card mb-3" aria-labelledby="check-h">
+                <div class="card-body">
+                    <h2 class="h5" id="check-h">Checklist</h2>
+                    <p class="form-hint mb-2">A reminder for you. Ticking these does not change anything on its own.</p>
+                    <ul class="check-list">
+                        <li><div class="form-check"><input class="form-check-input" type="checkbox" id="chk-name" /><label class="form-check-label" for="chk-name">Full name matches the government ID</label></div></li>
+                        <li><div class="form-check"><input class="form-check-input" type="checkbox" id="chk-blood" /><label class="form-check-label" for="chk-blood">Declared blood type (@Model.DeclaredBloodType.GetDisplayName()) matches the proof</label></div></li>
+                        <li><div class="form-check"><input class="form-check-input" type="checkbox" id="chk-legible" /><label class="form-check-label" for="chk-legible">Documents are readable</label></div></li>
+                    </ul>
                 </div>
-                <button type="submit" class="btn btn-danger">Reject</button>
-            </form>
+            </section>
+
+            <section class="card mb-3 card-tone-ok" aria-labelledby="decide-h">
+                <div class="card-body decision-actions">
+                    <h2 class="h5 mb-0" id="decide-h">Decision</h2>
+                    <form asp-action="Approve" asp-route-id="@Model.VerificationId" method="post"
+                          onsubmit="return confirm('Approve this account? The person will be able to donate and request.');">
+                        <button type="submit" class="btn btn-success w-100">@Html.Icon("check") Approve account</button>
+                    </form>
+                    <hr class="my-0" />
+                    <form asp-action="Reject" asp-route-id="@Model.VerificationId" method="post"
+                          onsubmit="return confirm('Reject this submission? The remarks will be shown to the person.');">
+                        <div class="mb-2">
+                            <label asp-for="Decision.Remarks" class="form-label">Rejection remarks (required)</label>
+                            <textarea asp-for="Decision.Remarks" class="form-control" rows="3" maxlength="500" required
+                                      aria-describedby="remarks-hint"></textarea>
+                            <div id="remarks-hint" class="form-hint">Tell the person what to fix. They see this message.</div>
+                            <span asp-validation-for="Decision.Remarks" class="text-danger"></span>
+                        </div>
+                        <button type="submit" class="btn btn-outline-danger w-100">@Html.Icon("x") Reject with remarks</button>
+                    </form>
+                </div>
+            </section>
         }
         else
         {
@@ -53,42 +83,56 @@
 
         @if (Model.PreviousAttempts.Count > 0)
         {
-            <h2 class="h5 mt-4">Previous attempts</h2>
-            <ul class="list-group">
-                @foreach (var p in Model.PreviousAttempts)
-                {
-                    <li class="list-group-item">
-                        <strong>@p.Status</strong> &middot; submitted @PhilippineTime.Format(p.SubmittedAtUtc)
-                        @if (!string.IsNullOrEmpty(p.Remarks)) { <div class="text-muted">@p.Remarks</div> }
-                    </li>
-                }
-            </ul>
+            <section aria-labelledby="prev-h">
+                <h2 class="h5" id="prev-h">Previous attempts</h2>
+                <ul class="list-group">
+                    @foreach (var p in Model.PreviousAttempts)
+                    {
+                        <li class="list-group-item">
+                            <strong>@p.Status</strong> &middot; submitted @PhilippineTime.Format(p.SubmittedAtUtc)
+                            @if (!string.IsNullOrEmpty(p.Remarks)) { <div class="text-muted">@p.Remarks</div> }
+                        </li>
+                    }
+                </ul>
+            </section>
         }
     </div>
 
-    <div class="col-lg-8">
-        <h2 class="h5">Documents</h2>
+    <section aria-labelledby="docs-h">
+        <h2 class="h5" id="docs-h">Documents</h2>
         @foreach (var doc in Model.Documents)
         {
-            <div class="card mb-3">
-                <div class="card-header">@doc.DocumentType.GetDisplayName() <small class="text-muted">(@doc.OriginalFileName)</small></div>
+            var url = Url.Action("Document", "Admin", new { documentId = doc.DocumentId });
+            <article class="card mb-3">
                 <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+                        <h3 class="h6 mb-0">@doc.DocumentType.GetDisplayName() <small class="text-muted fw-normal">(@doc.OriginalFileName)</small></h3>
+                        <a href="@url" target="_blank" rel="noopener">Open in new tab @Html.Icon("external-link")</a>
+                    </div>
                     @if (doc.IsImage)
                     {
-                        <img src="@Url.Action("Document", "Admin", new { documentId = doc.DocumentId })" alt="@doc.DocumentType.GetDisplayName()" class="img-fluid" />
+                        <img src="@url" alt="@doc.DocumentType.GetDisplayName() uploaded by @Model.FullName" class="doc-viewer" loading="lazy" />
                     }
                     else if (doc.IsPdf)
                     {
-                        <iframe sandbox src="@Url.Action("Document", "Admin", new { documentId = doc.DocumentId })" title="@doc.DocumentType.GetDisplayName()" style="width:100%;height:600px;border:0"></iframe>
+                        <iframe sandbox src="@url" title="@doc.DocumentType.GetDisplayName() (PDF)" class="doc-viewer"></iframe>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">This file type cannot be previewed. Use the link above.</p>
                     }
                 </div>
-            </div>
+            </article>
         }
         @if (Model.Documents.Count == 0)
         {
-            <p class="text-muted">No documents were attached.</p>
+            <div class="empty-state">
+                @Html.Icon("file-text", "empty-icon")
+                <h2>No documents attached</h2>
+                <p>This submission has no files to review.</p>
+            </div>
         }
-    </div>
+    </section>
 </div>
 
 @section Scripts {

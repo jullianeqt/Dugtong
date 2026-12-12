@@ -1,0 +1,63 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Log in";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
+
+<div class="auth-wrap auth-login">
+    <header class="auth-hero">
+        <p class="eyebrow" lang="fil">Maligayang pagbabalik, kabayan.</p>
+        <h1 id="login-heading">Log in to DUG+ONG</h1>
+        <p class="lead">Use the Gmail address and password you registered with.</p>
+    </header>
+
+    <section class="auth-panel card" aria-labelledby="login-heading">
+        <div class="auth-panel-body">
+            <form id="account" method="post" asp-route-returnUrl="@Model.ReturnUrl" novalidate>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert" aria-live="polite"></div>
+
+                <div class="auth-field">
+                    <label asp-for="Input.Email" class="form-label">Email address</label>
+                    <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@gmail.com" aria-describedby="email-validation" />
+                    <span asp-validation-for="Input.Email" id="email-validation" class="text-danger"></span>
+                </div>
+
+                <div class="auth-field">
+                    <div class="label-row">
+                        <label asp-for="Input.Password" class="form-label">Password</label>
+                        <a class="fw-bold" id="forgot-password" asp-page="./ForgotPassword">Forgot password?</a>
+                    </div>
+                    <div class="pw-wrap">
+                        <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Enter your password" aria-describedby="password-validation" />
+                        <button type="button" class="pw-toggle" data-pw-toggle aria-controls="Input_Password" aria-pressed="false" hidden>Show</button>
+                    </div>
+                    <span asp-validation-for="Input.Password" id="password-validation" class="text-danger"></span>
+                </div>
+
+                <div class="form-check">
+                    <input class="form-check-input" asp-for="Input.RememberMe" />
+                    <label asp-for="Input.RememberMe" class="form-check-label">Keep me logged in on this device</label>
+                </div>
+
+                <button id="login-submit" type="submit" class="btn btn-primary btn-lg auth-primary" data-loading-text="Logging in…">@Html.Icon("log-in") Log in</button>
+            </form>
+
+            <p class="auth-switch">
+                New to DUG+ONG? <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Create an account</a>
+            </p>
+        </div>
+    </section>
+
+    <p class="auth-help">
+        <span class="auth-emblem" aria-hidden="true">@Html.Icon("lock")</span>
+        After 5 wrong passwords in a row, your account is locked for a few minutes to keep it safe.
+    </p>
+</div>
+
+@section Scripts {
+    <partial name="/Views/Shared/_ValidationScriptsPartial.cshtml" />
+    <script src="~/js/public.js" asp-append-version="true"></script>
+}

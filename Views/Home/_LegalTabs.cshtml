@@ -1,0 +1,14 @@
+@* Tab navigation shared by the Privacy, Safety, Terms and Photo credits pages. *@
+@{
+    var action = ViewContext.RouteData.Values["action"] as string ?? "";
+    string? Current(string name) => string.Equals(action, name, StringComparison.OrdinalIgnoreCase) ? "page" : null;
+    string? Active(string name) => Current(name) is null ? null : "active";
+}
+<nav class="mb-4" aria-label="Legal pages">
+    <ul class="nav nav-pills dug-tabs">
+        <li class="nav-item"><a class="nav-link @Active("Privacy")" aria-current="@Current("Privacy")" asp-controller="Home" asp-action="Privacy">@Html.Icon("lock") Privacy</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Safety")" aria-current="@Current("Safety")" asp-controller="Home" asp-action="Safety">@Html.Icon("shield-check") Safety</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Terms")" aria-current="@Current("Terms")" asp-controller="Home" asp-action="Terms">@Html.Icon("file-text") Terms of use</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Credits")" aria-current="@Current("Credits")" asp-controller="Home" asp-action="Credits">@Html.Icon("eye") Photo credits</a></li>
+    </ul>
+</nav>

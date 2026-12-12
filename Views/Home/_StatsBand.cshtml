@@ -1,0 +1,37 @@
+@model Dugtong.ViewModels.LandingViewModel
+@{
+    var s = Model.Stats;
+}
+<section class="ls-band" aria-labelledby="stats-title">
+    <div class="container">
+        <div class="ls-ticket">
+            <h2 id="stats-title" class="visually-hidden">DUG+ONG right now</h2>
+            <div class="ls-heading" aria-hidden="true">
+                <p class="ls-hand">Every connection counts.</p>
+                <p class="ls-location">DUG+ONG right now <span>·</span> Metro Manila</p>
+            </div>
+            <dl class="ls-grid">
+                <div class="ls-item ls-donors">
+                    <dt><span class="ls-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 5C20 12 11 21 11 29a13 13 0 0 0 26 0C37 21 28 12 24 5Z"/><path d="M17 28c-1 5 2 8 6 8M30 10l3-4m4 10 5-1"/></svg></span>Verified donors</dt>
+                    <dd>@s.VerifiedDonors.ToString("N0")</dd>
+                </div>
+                <div class="ls-item ls-requests">
+                    <dt><span class="ls-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="m9 20 22-9v26L9 28Zm0 0H5v8h4m6 3 3 10h7l-4-8M31 18c8-2 8 12 0 10M38 11l4-4m-3 16h5m-6 11 4 4"/></svg></span>Open requests</dt>
+                    <dd>@s.OpenRequests.ToString("N0")</dd>
+                </div>
+                <div class="ls-item ls-fulfilled">
+                    <dt><span class="ls-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 40S6 29 6 17C6 6 20 5 24 14 28 5 42 6 42 17c0 12-18 23-18 23Z"/><path d="m16 23 6 6 11-13"/></svg></span>Requests fulfilled</dt>
+                    <dd>@s.FulfilledRequests.ToString("N0")</dd>
+                </div>
+                <div class="ls-item ls-donations">
+                    <dt><span class="ls-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M23 7h14l2 21H21Zm4 0V4h6v3M30 12c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7ZM4 34l8-5h8l7 4m-17 9 7-4h17l10-9c-2-2-4-2-6 0l-6 4H20M4 32l6 10"/></svg></span>Donations completed</dt>
+                    <dd>@s.CompletedDonations.ToString("N0")</dd>
+                </div>
+            </dl>
+            @if (s.IsEmpty)
+            {
+                <p class="ls-empty">We're just getting started. Be one of the first verified donors in Metro Manila.</p>
+            }
+        </div>
+    </div>
+</section>

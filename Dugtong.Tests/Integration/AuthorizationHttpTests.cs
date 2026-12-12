@@ -23,6 +23,12 @@ public sealed class AuthorizationHttpTests(DugtongWebFactory factory) : IClassFi
     [InlineData("/Admin/Requests")]
     [InlineData("/Admin/Verifications")]
     [InlineData("/Admin/Document/1")]
+    [InlineData("/Admin/BloodBanks")]
+    [InlineData("/Admin/BloodBanks/New")]
+    [InlineData("/Admin/BloodDrives")]
+    [InlineData("/Admin/BloodDrives/New")]
+    [InlineData("/Admin/Stories")]
+    [InlineData("/Admin/Stories/New")]
     public async Task Anonymous_IsRedirectedToLogin(string url)
     {
         var response = await factory.NewClient().GetAsync(url);
@@ -53,6 +59,12 @@ public sealed class AuthorizationHttpTests(DugtongWebFactory factory) : IClassFi
     [InlineData("/Admin/Requests")]
     [InlineData("/Admin/Verifications")]
     [InlineData("/Admin/Document/1")]
+    [InlineData("/Admin/BloodBanks")]
+    [InlineData("/Admin/BloodBanks/New")]
+    [InlineData("/Admin/BloodDrives")]
+    [InlineData("/Admin/BloodDrives/New")]
+    [InlineData("/Admin/Stories")]
+    [InlineData("/Admin/Stories/New")]
     public async Task AdminPages_AreForbiddenForOrdinaryUsers(string url)
     {
         var client = await factory.LoginAsync(await factory.CreateUserAsync());
@@ -68,7 +80,12 @@ public sealed class AuthorizationHttpTests(DugtongWebFactory factory) : IClassFi
         var admin = await factory.CreateUserAsync(admin: true, verification: null);
         var client = await factory.LoginAsync(admin);
 
-        foreach (var url in new[] { "/Admin", "/Admin/Users", "/Admin/Requests", "/Admin/Verifications" })
+        foreach (var url in new[]
+        {
+            "/Admin", "/Admin/Users", "/Admin/Requests", "/Admin/Verifications",
+            "/Admin/BloodBanks", "/Admin/BloodBanks/New", "/Admin/BloodDrives", "/Admin/BloodDrives/New",
+            "/Admin/Stories", "/Admin/Stories/New",
+        })
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(url)).StatusCode);
     }
 

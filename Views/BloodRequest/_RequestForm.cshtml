@@ -1,63 +1,197 @@
-@using Dugtong.Models.Enums
+@* Create/Edit request form body. ONE normal form post: without JavaScript every section is visible.
+   request-form.js turns the sections into steps (Patient, Hospital, Units, Review) and fills the review.
+   Field names and ids (Hospital, City, Latitude, Longitude, ...) are used by map.js and the hospital search. *@
 @model Dugtong.ViewModels.BloodRequestViewModel
+@inject Dugtong.Services.IBloodCompatibilityService Compatibility
+@{
+    var submitLabel = ViewData["SubmitLabel"] as string ?? "Post request";
+    var loadingText = ViewData["LoadingText"] as string ?? "Posting…";
+    var cancelUrl = ViewData["CancelUrl"] as string ?? Url.Action("Dashboard", "BloodRequest");
+    // Who can donate to each patient type, from the single compatibility table (shown as a hint only).
+    var compat = System.Text.Json.JsonSerializer.Serialize(Enum.GetValues<BloodType>().ToDictionary(
+        t => t.ToString(), t => Compatibility.CanReceiveFrom(t).Select(d => d.GetDisplayName()).ToArray()));
+    var urgencyHelp = new Dictionary<Urgency, string>
+    {
+        [Urgency.Normal] = "Scheduled, like a planned operation. Needed in a few days.",
+        [Urgency.High] = "Needed within about a day.",
+        [Urgency.Critical] = "Needed as soon as possible. Shown first to donors.",
+    };
+}
 
-<div asp-validation-summary="ModelOnly" class="text-danger"></div>
-<input type="hidden" asp-for="BloodRequestId" />
+<div class="row g-4">
+    <div class="col-lg-8 min-w-0">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+        <input type="hidden" asp-for="BloodRequestId" />
 
-<div class="row g-3">
-    <div class="col-md-4">
-        <label asp-for="PatientInitials" class="form-label"></label>
-        <input asp-for="PatientInitials" class="form-control" placeholder="J.D.C." autocomplete="off" />
-        <span asp-validation-for="PatientInitials" class="text-danger"></span>
-    </div>
-    <div class="col-md-4">
-        <label asp-for="BloodType" class="form-label"></label>
-        <select asp-for="BloodType" class="form-select"
-                asp-items="Html.GetEnumSelectList<BloodType>()">
-            <option value="">Select blood type</option>
-        </select>
-        <span asp-validation-for="BloodType" class="text-danger"></span>
-    </div>
-    <div class="col-md-4">
-        <label asp-for="UnitsNeeded" class="form-label"></label>
-        <input asp-for="UnitsNeeded" type="number" min="1" max="10" class="form-control" />
-        <span asp-validation-for="UnitsNeeded" class="text-danger"></span>
-    </div>
-    <div class="col-md-8">
-        <label asp-for="Hospital" class="form-label"></label>
-        <input asp-for="Hospital" class="form-control" autocomplete="off" />
-        <span asp-validation-for="Hospital" class="text-danger"></span>
-    </div>
-    <div class="col-md-4">
-        <label asp-for="City" class="form-label"></label>
-        <select asp-for="City" class="form-select" asp-items="Html.GetEnumSelectList<MetroManilaCity>()">
-            <option value="">Select city</option>
-        </select>
-        <span asp-validation-for="City" class="text-danger"></span>
-    </div>
-    <div class="col-md-6">
-        <label asp-for="Urgency" class="form-label"></label>
-        <select asp-for="Urgency" class="form-select" asp-items="Html.GetEnumSelectList<Urgency>()"></select>
-        <span asp-validation-for="Urgency" class="text-danger"></span>
-    </div>
-    <div class="col-md-6">
-        <label asp-for="Deadline" class="form-label"></label>
-        <input asp-for="Deadline" type="datetime-local" class="form-control"
-               value="@Model.Deadline.ToString("yyyy-MM-ddTHH:mm")" />
-        <span asp-validation-for="Deadline" class="text-danger"></span>
-    </div>
-
-    <div class="col-12">
-        <label class="form-label">Hospital location</label>
-        <input type="hidden" asp-for="Latitude" />
-        <input type="hidden" asp-for="Longitude" />
-        <div class="mb-2">
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="use-my-location">Use my current location</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="clear-location">Clear pin</button>
-            <span id="location-status" class="ms-2 small text-muted" role="status"></span>
+        <div class="req-stepper mb-3" data-step-nav hidden>
+            <div class="d-flex justify-content-between small fw-bold mb-1">
+                <span data-step-count>Step 1 of 4</span>
+                <span data-step-label></span>
+            </div>
+            <div class="progress" role="progressbar" aria-label="Form progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
+                <div class="progress-bar req-stepper-bar" data-step-bar></div>
+            </div>
         </div>
-        <partial name="_Map" model="@((Model.Latitude, Model.Longitude))" />
-        <div class="form-text">Click the map to drop a pin on the hospital (drag to adjust). If you don't set a location, we'll use the city center (approx.).</div>
-        <span asp-validation-for="Latitude" class="text-danger"></span>
+
+        @* ---- Step 1: patient and blood type ---- *@
+        <fieldset class="card req-step mb-3" data-step data-step-title="Patient and blood type" aria-labelledby="step1-title">
+            <div class="card-body">
+                <h2 class="h4 req-step-title" id="step1-title" tabindex="-1"><span class="req-step-num">1</span> Patient and blood type</h2>
+
+                <div class="mb-3">
+                    <label asp-for="PatientInitials" class="form-label"></label>
+                    <input asp-for="PatientInitials" class="form-control req-initials" placeholder="J.D.C." autocomplete="off" aria-describedby="initials-help" />
+                    <div id="initials-help" class="form-hint">Initials only, never the patient's full name.</div>
+                    <span asp-validation-for="PatientInitials" class="text-danger"></span>
+                </div>
+
+                <fieldset class="mb-2" aria-describedby="bloodtype-help">
+                    <legend class="form-label fs-6">@Html.DisplayNameFor(m => m.BloodType)</legend>
+                    <div class="req-type-grid" data-blood-type-group>
+                        @foreach (var t in Enum.GetValues<BloodType>())
+                        {
+                            <input type="radio" class="btn-check" asp-for="BloodType" value="@t" id="BloodType_@t" autocomplete="off" />
+                            <label class="req-type-tile" for="BloodType_@t">@t.GetDisplayName()</label>
+                        }
+                    </div>
+                    <div id="bloodtype-help" class="form-hint">The type the patient needs. Ask the nurse station or the blood bank if you are not sure.</div>
+                    <span asp-validation-for="BloodType" class="text-danger"></span>
+                </fieldset>
+
+                <div class="req-compat mt-3" data-compat="@compat" hidden>
+                    <p class="mb-1 fw-bold">Donors who can give to this patient</p>
+                    <div class="d-flex flex-wrap gap-2" data-compat-list></div>
+                </div>
+            </div>
+        </fieldset>
+
+        @* ---- Step 2: hospital and location ---- *@
+        <fieldset class="card req-step mb-3" data-step data-step-title="Hospital and location" aria-labelledby="step2-title">
+            <div class="card-body">
+                <h2 class="h4 req-step-title" id="step2-title" tabindex="-1"><span class="req-step-num">2</span> Hospital and location</h2>
+                <p class="text-muted">Where the patient is admitted. Donors are sorted by distance from this hospital.</p>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-8">
+                        <label asp-for="Hospital" class="form-label"></label>
+                        <input asp-for="Hospital" class="form-control" autocomplete="off" placeholder="e.g. Sample General Hospital" />
+                        <span asp-validation-for="Hospital" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="City" class="form-label"></label>
+                        <select asp-for="City" class="form-select" asp-items="Html.GetEnumSelectList<MetroManilaCity>()">
+                            <option value="">Select city</option>
+                        </select>
+                        <span asp-validation-for="City" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <p class="form-label mb-1">Hospital location</p>
+                <input type="hidden" asp-for="Latitude" />
+                <input type="hidden" asp-for="Longitude" />
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="use-my-location">@Html.Icon("locate") Use my current location</button>
+                    <button type="button" class="btn btn-link btn-sm" id="clear-location">@Html.Icon("x") Clear pin</button>
+                    <span id="location-status" class="small text-muted" role="status"></span>
+                </div>
+                <partial name="_HospitalSearch" />
+                <partial name="_Map" model="@((Model.Latitude, Model.Longitude))" />
+                <div class="form-hint">Click the map to drop a pin on the hospital (drag to adjust). Without a pin we use the city center, and distances are shown as approximate.</div>
+                <span asp-validation-for="Latitude" class="text-danger"></span>
+            </div>
+        </fieldset>
+
+        @* ---- Step 3: units, urgency, deadline ---- *@
+        <fieldset class="card req-step mb-3" data-step data-step-title="Units, urgency and deadline" aria-labelledby="step3-title">
+            <div class="card-body">
+                <h2 class="h4 req-step-title" id="step3-title" tabindex="-1"><span class="req-step-num">3</span> Units, urgency and deadline</h2>
+
+                <div class="mb-3">
+                    <label asp-for="UnitsNeeded" class="form-label"></label>
+                    <div class="req-units">
+                        <button type="button" class="btn btn-outline-secondary" data-units-step="-1" aria-label="One unit less" hidden>&minus;</button>
+                        <input asp-for="UnitsNeeded" type="number" min="1" max="10" class="form-control text-center" aria-describedby="units-help" />
+                        <button type="button" class="btn btn-outline-secondary" data-units-step="1" aria-label="One unit more" hidden>+</button>
+                    </div>
+                    <div id="units-help" class="form-hint">One unit is one bag from one donor (1 to 10). Ask the blood bank how many they need.</div>
+                    <span asp-validation-for="UnitsNeeded" class="text-danger"></span>
+                </div>
+
+                <fieldset class="mb-3">
+                    <legend class="form-label fs-6">@Html.DisplayNameFor(m => m.Urgency)</legend>
+                    <div class="vstack gap-2">
+                        @foreach (var u in Enum.GetValues<Urgency>())
+                        {
+                            <input type="radio" class="btn-check" asp-for="Urgency" value="@u" id="Urgency_@u" autocomplete="off" />
+                            <label class="req-choice" for="Urgency_@u">
+                                <span class="req-choice-title">@u.GetDisplayName()</span>
+                                <span class="req-choice-help">@urgencyHelp.GetValueOrDefault(u)</span>
+                            </label>
+                        }
+                    </div>
+                    <span asp-validation-for="Urgency" class="text-danger"></span>
+                </fieldset>
+
+                <div>
+                    <label asp-for="Deadline" class="form-label">Deadline (PH time)</label>
+                    <input asp-for="Deadline" type="datetime-local" class="form-control req-deadline"
+                           value="@Model.Deadline.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)" aria-describedby="deadline-help" />
+                    <div id="deadline-help" class="form-hint">After this time the request expires and donors stop seeing it.</div>
+                    <span asp-validation-for="Deadline" class="text-danger"></span>
+                </div>
+            </div>
+        </fieldset>
+
+        @* ---- Step 4: review (JavaScript only; without it the sections above are the review) ---- *@
+        <fieldset class="card req-step mb-3" data-step data-step-review data-step-title="Review" aria-labelledby="step4-title" hidden>
+            <div class="card-body">
+                <h2 class="h4 req-step-title" id="step4-title" tabindex="-1"><span class="req-step-num">4</span> Review</h2>
+                <p class="text-muted">Check the details before you send. You can go back to any step.</p>
+                <dl class="req-review">
+                    <div><dt>Patient</dt><dd data-review="PatientInitials"></dd><button type="button" class="btn btn-link btn-sm" data-goto-step="0">Edit</button></div>
+                    <div><dt>Blood type needed</dt><dd data-review="BloodType"></dd><button type="button" class="btn btn-link btn-sm" data-goto-step="0">Edit</button></div>
+                    <div><dt>Hospital</dt><dd data-review="Hospital"></dd><button type="button" class="btn btn-link btn-sm" data-goto-step="1">Edit</button></div>
+                    <div><dt>Location</dt><dd data-review="Location"></dd><button type="button" class="btn btn-link btn-sm" data-goto-step="1">Edit</button></div>
+                    <div><dt>Units needed</dt><dd data-review="UnitsNeeded"></dd><button type="button" class="btn btn-link btn-sm" data-goto-step="2">Edit</button></div>
+                    <div><dt>Urgency</dt><dd data-review="Urgency"></dd><button type="button" class="btn btn-link btn-sm" data-goto-step="2">Edit</button></div>
+                    <div><dt>Deadline</dt><dd data-review="Deadline"></dd><button type="button" class="btn btn-link btn-sm" data-goto-step="2">Edit</button></div>
+                </dl>
+                <div class="lock-note mt-3">
+                    @Html.Icon("lock")
+                    <span>Only verified donors with compatible blood see this request. Your contact details are never shown to donors.</span>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="req-actions">
+            <button type="button" class="btn btn-outline-secondary" data-step-back hidden>@Html.Icon("arrow-left") Back</button>
+            <button type="button" class="btn btn-primary" data-step-next hidden>Next @Html.Icon("arrow-right")</button>
+            <button type="submit" class="btn btn-primary" data-step-submit data-loading-text="@loadingText">@Html.Icon("check") @submitLabel</button>
+            <a href="@cancelUrl" class="btn btn-link ms-sm-auto">Cancel</a>
+        </div>
     </div>
+
+    <aside class="col-lg-4" aria-label="Help">
+        <div class="vstack gap-3 sticky-lg-top">
+            <div class="d-none d-lg-block"><partial name="_Photo" model='new PhotoFigure(Photos.Hospital, "Entrance of the Philippine General Hospital in Manila", Ratio: "16x9")' /></div>
+            <div class="tip">
+                @Html.Icon("phone", "tip-icon")
+                <div>
+                    <p class="tip-title">Call the blood bank first</p>
+                    <p>Ask the hospital blood bank how many units they need and when donors can come.</p>
+                </div>
+            </div>
+            <div class="card card-flat">
+                <div class="card-body">
+                    <h2 class="h6">How matching works</h2>
+                    <ul class="small mb-0 ps-3">
+                        <li>Only verified donors with compatible blood see your request.</li>
+                        <li>Donors are listed nearest to the hospital first.</li>
+                        <li>A donor's contact appears on your request after they accept.</li>
+                        <li>Metro Manila hospitals only.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </aside>
 </div>

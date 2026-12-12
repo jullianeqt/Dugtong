@@ -1,0 +1,37 @@
+@model IReadOnlyList<Dugtong.Helpers.PhotoInfo>
+@{
+    ViewData["Title"] = "Photo credits";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow">Salamat sa mga litratista</p>
+        <h1>Photo credits</h1>
+        <p class="lead">The photos on DUG+ONG are real documentary photos from Wikimedia Commons, used under the licence shown. The illustrations are our own.</p>
+    </div>
+</header>
+
+<partial name="_LegalTabs" />
+
+<ul class="row g-4 list-unstyled mb-0">
+    @foreach (var p in Model)
+    {
+        <li class="col-12 col-sm-6 col-lg-4">
+            <article class="card h-100 scroll-target credit-card" id="photo-@p.Key">
+                <img src="@Url.Content(p.Url)" alt="" loading="lazy" decoding="async" class="credit-thumb" />
+                <div class="card-body">
+                    <h2 class="h6 mb-2">@p.Title</h2>
+                    <p class="mb-2">By @p.Artist</p>
+                    <p class="d-flex flex-wrap gap-2 align-items-center mb-0">
+                        <span class="chip @(p.NeedsAttribution ? "chip-teal" : "chip-ok")">@p.License</span>
+                        <a href="@p.SourceUrl" target="_blank" rel="noopener noreferrer">Source on Wikimedia Commons @Html.Icon("external-link")<span class="visually-hidden"> (opens in a new tab)</span></a>
+                    </p>
+                </div>
+            </article>
+        </li>
+    }
+</ul>
+<p class="form-hint mt-4 mb-0">Photos may be cropped to fit the layout. CC BY-SA photos are shared under the same licence: <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>.</p>
