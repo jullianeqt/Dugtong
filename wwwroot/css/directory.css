@@ -20,7 +20,7 @@
 .dir-note { display: flex; align-items: center; gap: .5rem; margin: .75rem 0 0; color: var(--ink-70); font-size: .9rem; font-weight: 700; }
 .dir-note svg { width: 1rem; height: 1rem; color: var(--crimson); flex-shrink: 0; }
 
-@media (min-width: 576px) {
+@media (min-width: 768px) {
     .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 992px) {
@@ -28,6 +28,9 @@
     .dir-layout.is-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
     .dir-aside { position: sticky; top: 6rem; }
     .dir-map { height: min(70vh, 580px); }
+}
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    .dir-layout.is-grid .dir-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ----- Cards ----- */
@@ -45,8 +48,12 @@
 .dir-distance { flex-shrink: 0; }
 
 /* ----- Blood drives ----- */
-.dir-drive { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; }
-.dir-drive-body { min-width: 0; }
+.dir-drive { display: flex; flex-direction: column; gap: .9rem; }
+.dir-drive-top { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.dir-drive-top .dir-card-title { flex: 1 1 auto; min-width: 0; }
+.dir-drive .dir-facts { margin: 0; }
+.dir-drive-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; margin-top: auto; padding-top: .9rem; border-top: 1.5px dashed var(--ink-20); }
+.dir-drive-actions .btn { justify-content: center; white-space: nowrap; }
 .dir-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.75rem; height: 3.75rem; border: var(--border); border-radius: var(--radius); background: var(--mango); color: var(--navy); box-shadow: var(--shadow-ink-sm); line-height: 1; flex-shrink: 0; }
 .dir-date-month { font-size: .75rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
 .dir-date-day { margin-top: .15rem; font-size: 1.55rem; font-weight: 900; font-variant-numeric: tabular-nums; }
