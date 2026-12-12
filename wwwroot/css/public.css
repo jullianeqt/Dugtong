@@ -84,8 +84,8 @@
 @media (min-width: 992px) {
     .landing-compat .card-body { padding: 1.75rem; }
 }
-.landing-faq .accordion-button { padding: 1.15rem 1.25rem; line-height: 1.5; }
-.landing-faq .accordion-body { padding: 1rem 1.25rem 1.25rem; line-height: 1.7; }
+.landing-faq .accordion-button { padding: 1.15rem 1.25rem; font-size: 1.2rem; line-height: 1.5; }
+.landing-faq .accordion-body { padding: 1rem 1.25rem 1.25rem; font-size: 1.1rem; line-height: 1.7; }
 
 .compat-matrix th, .compat-matrix td { text-align: center; }
 .compat-matrix .is-yes { background: var(--ok-soft); color: var(--ok-dark); }
