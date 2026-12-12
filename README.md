@@ -1,34 +1,32 @@
 # DUG+ONG 🩸
 
-**DUG+ONG** ("Dugtong") is a blood donation coordination web app for **Metro Manila**. It connects people who **need blood** with people who **can give it**, matching by **blood type compatibility** and showing the **closest** first.
+**DUG+ONG** ("Dugtong") is a blood donation coordination web app. Its Bayanihan home page features a yellow 3D ambulance, with a centered hero and jump links to sign in or create an account. People can find Metro Manila blood banks and nationwide blood drives, or read community Stories.
 
-> **For coordination only. Always confirm with the hospital or blood bank.**
+Blood-bank listings are public facility information, distinct from fictional demo accounts and blood requests. The fresh Development demo includes 12 source blood-bank entries; some hospitals have campus-level map pins, so confirm the location and availability by calling ahead. Blood-drive listings and Stories are managed as public content. **For coordination only. Always confirm with the hospital or blood bank.**
 
 ## Features
 
-- **One account, two modes.** Switch between Donor and Requester mode with one button.
-- **Verified accounts.** Every user uploads a government ID and a blood type proof, and an admin approves it.
-- **Compatibility matching.** An A+ request reaches O−, O+, A−, and A+ donors, not just A+. Each match explains why.
-- **Nearest first.** Donors share their location and requesters pin the hospital. Matches are sorted by distance.
-- **Private contact and location.** Shown only after the donor accepts, and only to that requester.
-- **Automatic 3-month donor cooldown** after a completed donation. No limit on requests.
-- **Dashboards** for each mode and for admins, including donation history.
+- **Public discovery.** Browse Metro Manila blood banks, with directions, map pins where available, and call links; discover nationwide Blood Drives and export events to a calendar.
+- **Stories.** Read community stories alongside public service listings.
+- **Donor and requester accounts.** Create an account, sign in, and use donor or requester features; admin review applies to account verification.
+- **Compatibility matching.** Requests are matched to compatible donors and prioritized by proximity.
+- **Privacy.** Donor contact and location are shown only after acceptance and to the relevant requester.
+- **Administration.** Admins review accounts and moderate requests, and can manage public Blood Banks, Blood Drives, and Stories.
 
 ## Tech stack
 
-ASP.NET Core MVC (.NET 11) · Razor + Bootstrap · Entity Framework Core (Code-First) · SQL Server LocalDB · ASP.NET Core Identity · Browser Geolocation + Leaflet/OpenStreetMap
+ASP.NET Core MVC (.NET 11) · Razor + Bootstrap · Entity Framework Core (Code-First) · SQL Server LocalDB · ASP.NET Core Identity · Three.js (progressive 3D hero) · Leaflet/OpenStreetMap
 
 ## Screenshots
 
-All screenshots use fake seed data (`@dugtong.test` demo accounts and "SAMPLE ID - NOT REAL" documents).
+Screenshots show the current public experience and selected older account workflows. Demo accounts, requests, and uploaded verification documents are fictional; public blood-bank entries are facility listings, not fake demo accounts or requests. The home and registration images are refreshed captures; login and blood-bank screenshots are also included.
 
 | | |
 |---|---|
-| ![Home](docs/screenshots/01-home.png) **Home** | ![Register](docs/screenshots/02-register.png) **Register** (with ID and blood type proof uploads) |
-| ![Donor dashboard](docs/screenshots/08-donor-dashboard.png) **Donor dashboard** | ![Nearest requests](docs/screenshots/09-nearest-requests.png) **Nearest requests**, sorted by distance, with the reason each one is compatible |
-| ![Request details](docs/screenshots/11-request-details-owner.png) **Request details (owner)**: accepted donor contact and map | ![Requester dashboard](docs/screenshots/10-requester-dashboard.png) **Requester dashboard** |
-| ![Verification pending](docs/screenshots/04-verification-pending.png) **Verification pending** | ![Admin review](docs/screenshots/07-admin-review.png) **Admin review** with the document viewer |
-| ![Admin dashboard](docs/screenshots/05-admin-dashboard.png) **Admin dashboard** | ![Compatibility](docs/screenshots/03-compatibility.png) **Compatibility chart** |
+| ![Home](docs/screenshots/01-home.png) **Bayanihan home** — centered hero and yellow ambulance | ![Create account](docs/screenshots/02-register.png) **Create account** |
+| ![Login](docs/screenshots/15-login.png) **Login** | ![Blood banks](docs/screenshots/16-blood-banks.png) **Metro Manila blood banks** |
+| ![Donor dashboard](docs/screenshots/08-donor-dashboard.png) **Older donor dashboard** | ![Nearest requests](docs/screenshots/09-nearest-requests.png) **Older nearest-requests view** |
+| ![Request details](docs/screenshots/11-request-details-owner.png) **Older request details (owner)** | ![Requester dashboard](docs/screenshots/10-requester-dashboard.png) **Older requester dashboard** |
 
 More are listed in [docs/screenshots/README.md](docs/screenshots/README.md).
 
@@ -43,7 +41,7 @@ dotnet ef database update                                   # or Update-Database
 dotnet user-secrets set "Seed:AdminPassword" "<fake-dev-password>"
 dotnet user-secrets set "Seed:DemoPassword"  "<fake-dev-password>"
 dotnet run --launch-profile https                           # https://localhost:7179, or F5 in Visual Studio
-dotnet test                                                 # 518 tests
+dotnet test
 ```
 
 In the Development environment the app seeds the roles, an admin and demo accounts. Seeding is skipped (with a log warning) if a password key is not set.
@@ -86,4 +84,4 @@ The full list of demo accounts, configuration keys (`Storage:UploadRoot`, `Maps:
 
 2nd Year BSCS · Application Development · Polytechnic University of the Philippines – Manila
 
-Seed and demo data in this repo is **fake**. Uploaded IDs are stored in `App_Data/uploads/`, which is git-ignored. DUG+ONG does not provide medical advice, eligibility screening, or crossmatching.
+Demo accounts, sample blood requests, and uploaded IDs are **fictional**; the public blood-bank directory contains facility entries and is not demo-account or request data. Uploaded IDs are stored in `App_Data/uploads/`, which is git-ignored. DUG+ONG does not provide medical advice, eligibility screening, or crossmatching.
