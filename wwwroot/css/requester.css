@@ -170,3 +170,4 @@ fieldset.req-step { min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
   .req-stepper-bar, .req-type-tile { transition: none; }
 }
+.city-display { appearance: none; -webkit-appearance: none; background-image: none; padding-right: .75rem; }

@@ -34,6 +34,11 @@ public sealed record ModerationRequestRow(
     Urgency Urgency, DateTime Deadline, RequestStatus Status, int UnitsNeeded, int CompletedUnits,
     string? RemovalReason = null, string? RemovedByName = null, DateTime? RemovedAt = null)
 {
+    public int? BloodBankId { get; init; }
+    public string? BloodBankName { get; init; }
+    public string? BloodBankAddress { get; init; }
+    public string? BloodBankCity { get; init; }
+
     public bool CanRemove => Status is RequestStatus.Open or RequestStatus.Matched;
 }
 

@@ -1,4 +1,5 @@
 using Dugtong.Constants;
+using Dugtong.Helpers;
 using Dugtong.Models;
 using Dugtong.Models.Enums;
 using Dugtong.Services;
@@ -110,34 +111,58 @@ public static class SeedData
             },
             new BloodDrive
             {
-                Title = "Weekend blood drive in Cebu City", Organizer = "Demo youth volunteers",
-                Venue = "Community gym, Brgy. Bagong Pag-asa", City = "Cebu City", Latitude = 10.31570m, Longitude = 123.88540m,
+                Title = "Weekend blood drive in Manila", Organizer = "Demo youth volunteers",
+                Venue = "Community gym, Brgy. Bagong Pag-asa", City = "Manila", Latitude = 14.59950m, Longitude = 120.98420m,
                 StartsAt = ManilaAt(9, 9), EndsAt = ManilaAt(9, 16),
                 Details = "Demo listing. Walk-in donors are welcome; screening takes about 20 minutes.",
             },
             new BloodDrive
             {
-                Title = "Bloodletting day in Davao City", Organizer = null,
-                Venue = "Multi-purpose hall, Brgy. Masagana", City = "Davao City", Latitude = 7.07310m, Longitude = 125.61280m,
+                Title = "Bloodletting day in Pasig City", Organizer = null,
+                Venue = "Multi-purpose hall, Brgy. Masagana", City = "Pasig City", Latitude = 14.57640m, Longitude = 121.08510m,
                 StartsAt = ManilaAt(16, 8), EndsAt = ManilaAt(16, 14),
                 Details = "Demo listing. Donors are usually 18 to 65 years old and weigh at least 50 kg.",
             },
             new BloodDrive
             {
-                Title = "Blood drive in Iloilo City", Organizer = "Demo parish youth group",
-                Venue = "Covered court, Brgy. Bayanihan", City = "Iloilo City", Latitude = 10.72020m, Longitude = 122.56210m,
+                Title = "Blood drive in Makati City", Organizer = "Demo parish youth group",
+                Venue = "Covered court, Brgy. Bayanihan", City = "Makati City", Latitude = 14.55470m, Longitude = 121.02440m,
                 StartsAt = ManilaAt(24, 8), EndsAt = ManilaAt(24, 15),
                 Details = null,
             },
         };
 
-        var driveTitles = driveSpecs.Select(d => d.Title).ToList();
-        var existingDrives = await db.BloodDrives.Where(d => driveTitles.Contains(d.Title)).Select(d => d.Title).ToListAsync();
-        foreach (var drive in driveSpecs.Where(d => !existingDrives.Contains(d.Title)))
+        var legacyDriveTitleMap = new Dictionary<string, string>
         {
-            drive.CreatedAt = utcNow;
-            drive.UpdatedAt = utcNow;
-            db.BloodDrives.Add(drive);
+            ["Weekend blood drive in Cebu City"] = "Weekend blood drive in Manila",
+            ["Bloodletting day in Davao City"] = "Bloodletting day in Pasig City",
+            ["Blood drive in Iloilo City"] = "Blood drive in Makati City",
+        };
+        var driveTitles = driveSpecs.Select(d => d.Title).Concat(legacyDriveTitleMap.Keys).ToList();
+        var existingDrives = await db.BloodDrives.Where(d => driveTitles.Contains(d.Title)).ToListAsync();
+        foreach (var drive in driveSpecs)
+        {
+            var existing = existingDrives.FirstOrDefault(d => d.Title == drive.Title)
+                ?? existingDrives.FirstOrDefault(d => legacyDriveTitleMap.TryGetValue(d.Title, out var newTitle)
+                    && newTitle == drive.Title);
+            if (existing is null)
+            {
+                drive.CreatedAt = utcNow;
+                drive.UpdatedAt = utcNow;
+                db.BloodDrives.Add(drive);
+                continue;
+            }
+
+            existing.Title = drive.Title;
+            existing.Organizer = drive.Organizer;
+            existing.Venue = drive.Venue;
+            existing.City = drive.City;
+            existing.Latitude = drive.Latitude;
+            existing.Longitude = drive.Longitude;
+            existing.StartsAt = drive.StartsAt;
+            existing.EndsAt = drive.EndsAt;
+            existing.Details = drive.Details;
+            existing.UpdatedAt = utcNow;
         }
 
         var storySpecs = new[]
@@ -286,21 +311,27 @@ public static class SeedData
             return;
         }
 
-        // Requests (keyed by requester + patient initials + hospital).
-        BloodRequest Req(string by, string initials, BloodType blood, string hospital, MetroManilaCity city,
-            int units, Urgency urgency, DateTime deadline, RequestStatus status, DateTime created,
-            int offset, bool approximate = false)
+        // Requests are seeded against the same admin-managed blood bank directory used by the request form.
+        var seedBanks = await db.BloodBanks.AsNoTracking().ToDictionaryAsync(b => b.Name);
+        MetroManilaCity BankCity(BloodBank bank) => Enum.GetValues<MetroManilaCity>()
+            .Single(city => city.GetDisplayName() == bank.City);
+        BloodRequest Req(string by, string initials, BloodType blood, string bankName,
+            int units, Urgency urgency, DateTime deadline, RequestStatus status, DateTime created)
         {
-            var (lat, lng) = MetroManilaCities.Centroids[city];
+            var bank = seedBanks[bankName];
+            var city = BankCity(bank);
+            var approximate = bank.Latitude is null || bank.Longitude is null;
+            var (centerLat, centerLng) = MetroManilaCities.Centroids[city];
             return new BloodRequest
             {
                 RequesterId = users[by].Id,
                 PatientInitials = initials,
                 BloodType = blood,
-                Hospital = hospital,
+                BloodBankId = bank.BloodBankId,
+                Hospital = bank.Name,
                 City = city,
-                Latitude = (decimal)Math.Round(approximate ? lat : lat + offset * 0.004, 6),
-                Longitude = (decimal)Math.Round(approximate ? lng : lng - offset * 0.004, 6),
+                Latitude = bank.Latitude ?? (decimal)centerLat,
+                Longitude = bank.Longitude ?? (decimal)centerLng,
                 IsLocationApproximate = approximate,
                 UnitsNeeded = units,
                 Urgency = urgency,
@@ -312,25 +343,47 @@ public static class SeedData
 
         var requestSpecs = new[]
         {
-            Req("opos", "A.B.", BloodType.APositive, "Demo General Hospital", MetroManilaCity.Manila, 3, Urgency.Critical, now.AddDays(2), RequestStatus.Open, now.AddHours(-6), 1),
-            Req("apos", "C.D.", BloodType.OPositive, "Demo Medical Center", MetroManilaCity.QuezonCity, 2, Urgency.High, now.AddDays(5), RequestStatus.Open, now.AddDays(-1), 0, approximate: true),
-            Req("abpos", "E.F.", BloodType.ONegative, "Demo City Hospital", MetroManilaCity.Makati, 2, Urgency.Normal, now.AddDays(7), RequestStatus.Matched, now.AddDays(-2), -1),
-            Req("bpos", "G.H.", BloodType.BPositive, "Demo Community Hospital", MetroManilaCity.Pasig, 1, Urgency.Normal, now.AddDays(-120), RequestStatus.Fulfilled, now.AddDays(-125), 0),
-            Req("abpos", "I.J.", BloodType.ABPositive, "Demo Heart Institute", MetroManilaCity.Taguig, 1, Urgency.High, now.AddDays(-20), RequestStatus.Fulfilled, now.AddDays(-40), 1),
-            Req("aneg", "K.L.", BloodType.APositive, "Demo Children's Hospital", MetroManilaCity.QuezonCity, 2, Urgency.Critical, now.AddDays(-2), RequestStatus.Expired, now.AddDays(-9), -1),
-            Req("aneg", "M.N.", BloodType.ANegative, "Demo District Hospital", MetroManilaCity.Caloocan, 1, Urgency.Normal, now.AddDays(3), RequestStatus.Open, now.AddHours(-12), 1),
+            Req("opos", "A.B.", BloodType.APositive, "Philippine Red Cross Manila Chapter Building", 3, Urgency.Critical, now.AddDays(2), RequestStatus.Open, now.AddHours(-6)),
+            Req("apos", "C.D.", BloodType.OPositive, "Philippine Blood Center", 2, Urgency.High, now.AddDays(5), RequestStatus.Open, now.AddDays(-1)),
+            Req("abpos", "E.F.", BloodType.ONegative, "Makati Medical Center", 2, Urgency.Normal, now.AddDays(7), RequestStatus.Matched, now.AddDays(-2)),
+            Req("bpos", "G.H.", BloodType.BPositive, "The Medical City", 1, Urgency.Normal, now.AddDays(-120), RequestStatus.Fulfilled, now.AddDays(-125)),
+            Req("abpos", "I.J.", BloodType.ABPositive, "Makati Medical Center", 1, Urgency.High, now.AddDays(-20), RequestStatus.Fulfilled, now.AddDays(-40)),
+            Req("aneg", "K.L.", BloodType.APositive, "St. Luke’s Medical Center Quezon City", 2, Urgency.Critical, now.AddDays(-2), RequestStatus.Expired, now.AddDays(-9)),
+            Req("aneg", "M.N.", BloodType.ANegative, "Philippine Blood Center (San Lazaro Compound)", 1, Urgency.Normal, now.AddDays(3), RequestStatus.Open, now.AddHours(-12)),
         };
 
+        var legacyBankNames = new Dictionary<string, string>
+        {
+            ["Demo General Hospital"] = "Philippine Red Cross Manila Chapter Building",
+            ["Demo Medical Center"] = "Philippine Blood Center",
+            ["Demo City Hospital"] = "Makati Medical Center",
+            ["Demo Community Hospital"] = "The Medical City",
+            ["Demo Heart Institute"] = "Makati Medical Center",
+            ["Demo Children's Hospital"] = "St. Luke’s Medical Center Quezon City",
+            ["Demo District Hospital"] = "Philippine Blood Center (San Lazaro Compound)",
+        };
         var requests = new List<BloodRequest>();
         foreach (var spec in requestSpecs)
         {
-            var existing = await db.BloodRequests.FirstOrDefaultAsync(r =>
-                r.RequesterId == spec.RequesterId && r.PatientInitials == spec.PatientInitials && r.Hospital == spec.Hospital);
+            var candidates = await db.BloodRequests.Where(r =>
+                r.RequesterId == spec.RequesterId && r.PatientInitials == spec.PatientInitials).ToListAsync();
+            var existing = candidates.FirstOrDefault(r => r.Hospital == spec.Hospital ||
+                (legacyBankNames.TryGetValue(r.Hospital, out var replacement) && replacement == spec.Hospital));
             if (existing is null)
             {
                 db.BloodRequests.Add(spec);
                 await db.SaveChangesAsync();
                 existing = spec;
+            }
+            else
+            {
+                existing.BloodBankId = spec.BloodBankId;
+                existing.Hospital = spec.Hospital;
+                existing.City = spec.City;
+                existing.Latitude = spec.Latitude;
+                existing.Longitude = spec.Longitude;
+                existing.IsLocationApproximate = spec.IsLocationApproximate;
+                await db.SaveChangesAsync();
             }
             requests.Add(existing);
         }

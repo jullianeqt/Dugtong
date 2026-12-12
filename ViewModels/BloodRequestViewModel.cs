@@ -22,6 +22,9 @@ public class BloodRequestViewModel
     [Required, StringLength(HospitalMaxLength)]
     public string Hospital { get; set; } = "";
 
+    /// <summary>Selected public blood bank. The server resolves all hospital and location data from this id.</summary>
+    public int? BloodBankId { get; set; }
+
     [Required(ErrorMessage = "Choose a city.")]
     [Display(Name = "City (Metro Manila)")]
     public MetroManilaCity? City { get; set; }

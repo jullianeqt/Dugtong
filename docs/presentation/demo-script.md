@@ -67,7 +67,7 @@ Times are cumulative. Keep each step to its budget.
 ### 3:00 Requester posts a request with a pin (1.5 min)
 
 - Sign in as `donor.aneg@dugtong.test` (Requester mode, you land on `/BloodRequest/Dashboard`).
-- Click **New request** (`/BloodRequest/Create`). Enter: patient initials `R.T.`, blood type **A+**, units **2**, hospital `Demo Rehearsal Hospital`, city **Manila**, urgency **Critical**, deadline in 3 days. Click the map to drop a pin in Manila (or press "use my location").
+- Click **New request** (`/BloodRequest/Create`). Enter: patient initials `R.T.`, blood type **A+**, units **2**, choose **Philippine Blood Center** from the blood bank suggestions, urgency **Critical**, deadline in 3 days. Confirm its location appears on the map.
 - Click save. The request appears at the top of the active list ("0 of 2 units completed"). This becomes request 8.
 - Audience should notice: initials only for the patient, the pin is the hospital, and a pin outside Metro Manila is rejected.
 

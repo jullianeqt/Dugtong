@@ -37,11 +37,6 @@
                     <span asp-validation-for="Input.Password" id="password-validation" class="text-danger"></span>
                 </div>
 
-                <div class="form-check">
-                    <input class="form-check-input" asp-for="Input.RememberMe" />
-                    <label asp-for="Input.RememberMe" class="form-check-label">Keep me logged in on this device</label>
-                </div>
-
                 <button id="login-submit" type="submit" class="btn btn-primary btn-lg auth-primary" data-loading-text="Logging in…">@Html.Icon("log-in") Log in</button>
             </form>
 

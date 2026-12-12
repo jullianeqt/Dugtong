@@ -1,0 +1,9 @@
+.git
+.vs
+bin
+obj
+Dugtong.Tests
+App_Data/uploads
+publish
+**/*.user
+**/*.suo

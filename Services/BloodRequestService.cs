@@ -74,6 +74,7 @@ public class BloodRequestService(
         return new BloodRequestViewModel
         {
             BloodRequestId = request.BloodRequestId,
+            BloodBankId = request.BloodBankId,
             PatientInitials = request.PatientInitials,
             BloodType = request.BloodType,
             Hospital = request.Hospital,
@@ -154,6 +155,10 @@ public class BloodRequestService(
             .Select(r => new
             {
                 r.BloodRequestId, r.Requester.FullName, r.BloodType, r.Hospital, r.City, r.Urgency, r.Deadline,
+                r.BloodBankId,
+                BloodBankName = r.BloodBank == null ? null : r.BloodBank.Name,
+                BloodBankAddress = r.BloodBank == null ? null : r.BloodBank.AddressLine,
+                BloodBankCity = r.BloodBank == null ? null : r.BloodBank.City,
                 r.Status, r.UnitsNeeded, r.RemovalReason, r.RemovedAt,
                 RemovedByName = r.RemovedBy == null ? null : r.RemovedBy.FullName,
                 Completed = r.DonationResponses.Count(d => d.ResponseStatus == ResponseStatus.Completed),
@@ -162,7 +167,13 @@ public class BloodRequestService(
         return rows.Select(r => new ModerationRequestRow(r.BloodRequestId, r.FullName, r.BloodType, r.Hospital,
             r.City, r.Urgency, r.Deadline,
             r.Status is RequestStatus.Open or RequestStatus.Matched && r.Deadline <= now ? RequestStatus.Expired : r.Status,
-            r.UnitsNeeded, r.Completed, r.RemovalReason, r.RemovedByName, r.RemovedAt)).ToList();
+            r.UnitsNeeded, r.Completed, r.RemovalReason, r.RemovedByName, r.RemovedAt)
+        {
+            BloodBankId = r.BloodBankId,
+            BloodBankName = r.BloodBankName,
+            BloodBankAddress = r.BloodBankAddress,
+            BloodBankCity = r.BloodBankCity,
+        }).ToList();
     }
 
     public async Task<BloodRequestResult> RemoveAsync(string adminId, int id, string? reason)
@@ -291,6 +302,7 @@ public class BloodRequestService(
         request.PatientInitials = vm.PatientInitials.Trim();
         request.BloodType = vm.BloodType!.Value;
         request.Hospital = vm.Hospital.Trim();
+        request.BloodBankId = vm.BloodBankId;
         request.City = vm.City!.Value;
         request.Latitude = Round5(location.Latitude);
         request.Longitude = Round5(location.Longitude);

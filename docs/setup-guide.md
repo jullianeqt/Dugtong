@@ -9,7 +9,7 @@ Fresh-clone steps, verified against the code on `integration/wave-3`. All comman
 | Windows 10/11 | — |
 | Visual Studio 2026 (or latest) | Workload: **ASP.NET and web development** |
 | .NET SDK | **11.0** (the project targets `net11.0`) |
-| SQL Server Express **LocalDB** | Installed with the VS workload |
+| PostgreSQL | Local PostgreSQL 17 or later |
 | `dotnet-ef` CLI | `dotnet tool install --global dotnet-ef` (once) |
 | Git | Latest |
 
@@ -17,7 +17,7 @@ Check from a terminal:
 
 ```powershell
 dotnet --version          # 11.x
-sqllocaldb info           # should list MSSQLLocalDB
+psql --version        # PostgreSQL client
 git --version
 dotnet ef --version
 ```
@@ -35,13 +35,13 @@ start Dugtong.slnx        # opens in Visual Studio (optional)
 The connection string is `ConnectionStrings:DefaultConnection` in `appsettings.json`:
 
 ```
-Server=(localdb)\mssqllocaldb;Database=aspnet-Dugtong-b0669a1d-a25a-4b80-963d-ddb2fb277e00;Trusted_Connection=True
+Host=localhost;Port=5432;Database=dugtong;Username=postgres;Password=postgres
 ```
 
 That is the template's default database name. To use a different name (for example `DugOngDB`), override it without editing the file:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\mssqllocaldb;Database=DugOngDB;Trusted_Connection=True"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=dugtong;Username=postgres;Password=postgres"
 ```
 
 On a fresh clone, restore packages first (otherwise `dotnet ef` fails with NETSDK1004, "assets file not found"):
@@ -58,7 +58,7 @@ dotnet ef database update
 
 Visual Studio alternative (**Tools → NuGet Package Manager → Package Manager Console**): `Update-Database`.
 
-To look at the DB: **View → SQL Server Object Explorer → (localdb)\MSSQLLocalDB → Databases**.
+To inspect the DB, connect to `localhost:5432/dugtong` in pgAdmin or use `psql`.
 
 ### Resetting the local DB (dev only)
 ```powershell
@@ -143,16 +143,16 @@ Emails only. The password is whatever you set in User Secrets (§4).
 dotnet test
 ```
 
-The suite (518 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQLite database and a test web host, so it needs neither LocalDB nor secrets. See [testing-plan.md](testing-plan.md).
+The suite (518 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQLite database and a test web host, so it needs neither PostgreSQL nor secrets. See [testing-plan.md](testing-plan.md).
 
 ## 9. Common problems
 
 | Problem | Fix |
 |---|---|
 | `Cannot open database ...` | Run `dotnet ef database update` |
-| `A network-related or instance-specific error` | `sqllocaldb start MSSQLLocalDB` |
+| `A network-related or instance-specific error` | `Start-Service postgresql-x64-17` |
 | `NETSDK1004: Assets file ... not found` when running `dotnet ef` | Run `dotnet restore` (or build once) first |
-| "SQL Server process failed to start" / LocalDB shows Stopped | Wait a minute and retry `sqllocaldb start MSSQLLocalDB`; a stale `sqlservr.exe` from another session can block it briefly. If it persists: `sqllocaldb stop MSSQLLocalDB -k`, then start again |
+| PostgreSQL service is stopped | Start the local PostgreSQL service from Windows Services |
 | Demo or admin users do not exist | You are not in Development, or a seed password is missing. Check the startup log for "Skipping ... seed" and set the User Secrets in §4 |
 | Cannot log in as a seeded user | Use the password you set in User Secrets. The seed does not change the password of an account that already exists, so drop the DB if you changed it afterwards |
 | Upload fails with 400 / "request body too large" | The form limit is 11 MB total (`FormOptions.MultipartBodyLengthLimit`); each file is limited to `Storage:MaxFileBytes`. The form needs `enctype="multipart/form-data"` |
@@ -163,3 +163,5 @@ The suite (518 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQL
 | Unverified user is redirected to `/Verification` | Expected: posting and accepting need an Approved verification. Approve the account as admin |
 | Migration fails: "multiple cascade paths" | Use `DeleteBehavior.Restrict` (see `database-design.md` §5) |
 | `The term 'Add-Migration' is not recognized` | `Microsoft.EntityFrameworkCore.Tools` is already referenced. Restart VS, or use `dotnet ef migrations add <Name>` |
+
+

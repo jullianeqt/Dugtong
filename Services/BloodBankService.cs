@@ -29,6 +29,26 @@ public class BloodBankService(ApplicationDbContext db, TimeProvider timeProvider
         return await query.OrderBy(b => b.City).ThenBy(b => b.Name).ToListAsync();
     }
 
+    public async Task<IReadOnlyList<BloodBank>> SearchAsync(string? query)
+    {
+        var term = DirectoryInput.Optional(query);
+        if (term is null || term.Length < 2)
+            return [];
+
+        term = term[..Math.Min(term.Length, 80)];
+        return await PublicBanks()
+            .Where(b => b.Name.Contains(term) || (b.AddressLine != null && b.AddressLine.Contains(term)) || b.City.Contains(term))
+            .OrderBy(b => b.Name).ThenBy(b => b.City)
+            .Take(10)
+            .ToListAsync();
+    }
+
+    public Task<BloodBank?> FindPublicAsync(int id) =>
+        PublicBanks().FirstOrDefaultAsync(b => b.BloodBankId == id);
+
+    public Task<BloodBank?> FindPublicAsync(string name, string city) =>
+        PublicBanks().FirstOrDefaultAsync(b => b.Name == name && b.City == city);
+
     public async Task<IReadOnlyList<string>> CitiesAsync() =>
         await PublicBanks().Select(b => b.City).Distinct().OrderBy(c => c).ToListAsync();
 
