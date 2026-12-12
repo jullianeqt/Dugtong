@@ -11,7 +11,7 @@
     document.documentElement.classList.add("js-anim");
 
     function init() {
-        var targets = document.querySelectorAll("main .card, main .table-responsive, main .list-group");
+        var targets = document.querySelectorAll("main .card:not(.auth-panel), main .table-responsive, main .list-group");
         if (!targets.length) {
             return;
         }

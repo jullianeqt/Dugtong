@@ -120,7 +120,7 @@ else
                 <div class="map-frame dir-map" id="directory-map" role="region" aria-label="Map of blood banks in Metro Manila"
                      data-directory-map
                      data-markers="@markers"
-                     data-region-name="Metro Manila" data-default-zoom="11"
+                     data-region-name="Metro Manila" data-default-zoom="11" data-strict-bounds="true"
                      data-min-lat="@MetroManilaCities.MinLatitude.ToString(inv)" data-max-lat="@MetroManilaCities.MaxLatitude.ToString(inv)"
                      data-min-lng="@MetroManilaCities.MinLongitude.ToString(inv)" data-max-lng="@MetroManilaCities.MaxLongitude.ToString(inv)"
                      data-center-lat="@((MetroManilaCities.MinLatitude + (MetroManilaCities.MaxLatitude - MetroManilaCities.MinLatitude) / 2).ToString(inv))"
