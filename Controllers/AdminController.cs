@@ -83,9 +83,45 @@ public class AdminController(
     [HttpPost("Admin/Users/{id}/Unlock"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Unlock(string id)
     {
-        if (await dashboard.UnlockAsync(id) == LockOutcome.NotFound) return NotFound();
-        TempData["Success"] = "Account unlocked.";
+        switch (await dashboard.UnlockAsync(id))
+        {
+            case LockOutcome.Success: TempData["Success"] = "Account unlocked."; break;
+            case LockOutcome.NotFound: return NotFound();
+            default: TempData["Error"] = "That account cannot be unlocked."; break;
+        }
         return RedirectToAction(nameof(Users));
+    }
+
+    [HttpPost("Admin/Users/{id}/Delete"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(string id)
+    {
+        switch (await dashboard.DeleteAsync(AdminId(), id))
+        {
+            case LockOutcome.Success: TempData["Success"] = "Account deleted. Its donation and request history is kept as \"Deleted user\"."; break;
+            case LockOutcome.NotFound: return NotFound();
+            default: TempData["Error"] = "That account cannot be deleted."; break;
+        }
+        return RedirectToAction(nameof(Users));
+    }
+
+    // Renders the temporary password directly (no redirect), so it is never put in TempData or a URL.
+    [HttpPost("Admin/Users/{id}/ResetPassword"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(string id)
+    {
+        var result = await dashboard.ResetPasswordAsync(AdminId(), id);
+        switch (result.Outcome)
+        {
+            case LockOutcome.Success:
+                Response.Headers.CacheControl = "no-store";
+                return View(new PasswordResetViewModel
+                {
+                    FullName = result.FullName!, Email = result.Email, TemporaryPassword = result.TemporaryPassword!,
+                });
+            case LockOutcome.NotFound: return NotFound();
+            default:
+                TempData["Error"] = "That account's password cannot be reset.";
+                return RedirectToAction(nameof(Users));
+        }
     }
 
     [HttpGet("Admin/Requests")]
