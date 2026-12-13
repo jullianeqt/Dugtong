@@ -24,6 +24,12 @@ public class ApplicationUser : IdentityUser
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    /// <summary>
+    /// Set (UTC) when an admin deletes the account. The row is kept, anonymized and locked, so donation
+    /// and request history stays intact (D-39).
+    /// </summary>
+    public DateTime? DeletedAt { get; set; }
+
     public DonorProfile? DonorProfile { get; set; }
 
     /// <summary>Verification submissions made by this user.</summary>
