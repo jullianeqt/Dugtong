@@ -10,8 +10,10 @@ public class RegisterInputModel
     [Required, StringLength(100), Display(Name = "Full name (as on your ID)")]
     public string FullName { get; set; } = "";
 
-    [Required, EmailAddress, RegularExpression(@"^[A-Za-z0-9._%+-]+@gmail\.com$",
-        ErrorMessage = "Please use a Gmail address (@gmail.com).")]
+    // "+" aliases are refused (one inbox, one account), and the
+    // domain is matched in any letter case. Explicit classes instead of (?i) so client-side validation works too.
+    [Required, EmailAddress, RegularExpression(@"^\s*[A-Za-z0-9._-]+@[Gg][Mm][Aa][Ii][Ll]\.[Cc][Oo][Mm]\s*$",
+        ErrorMessage = "Please use a Gmail address (@gmail.com) without a \"+\" alias.")]
     public string Email { get; set; } = "";
 
     [Required, RegularExpression(@"^(09|\+639)\d{9}$", ErrorMessage = "Use 09XXXXXXXXX")]

@@ -52,6 +52,8 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
+// Re-check the security stamp every minute so an admin lock ends existing sessions quickly.
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
 builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
@@ -85,7 +87,9 @@ builder.Services.AddScoped<IStoryService, StoryService>();
 
 var app = builder.Build();
 
-if (!app.Environment.IsDevelopment())
+// Apply migrations on real deployments only. Development uses `dotnet ef database update`, and the
+// "Testing" environment builds its SQLite schema with EnsureCreated (the migrations are PostgreSQL-only).
+if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
 {
     await using var migrationScope = app.Services.CreateAsyncScope();
     var db = migrationScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

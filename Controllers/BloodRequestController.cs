@@ -67,7 +67,11 @@ public class BloodRequestController(IBloodRequestService requests, IRequestDetai
         if (vm is null)
             return NotFound();
 
-        if (vm.City is { } city && await bloodBanks.FindPublicAsync(vm.Hospital, city.GetDisplayName()) is { } bank)
+        // Prefer the stored link so a renamed bank stays selected; fall back to the name snapshot for old rows.
+        var bank = vm.BloodBankId is { } bankId ? await bloodBanks.FindPublicAsync(bankId) : null;
+        if (bank is null && vm.City is { } city)
+            bank = await bloodBanks.FindPublicAsync(vm.Hospital, city.GetDisplayName());
+        if (bank is not null)
         {
             vm.BloodBankId = bank.BloodBankId;
             vm.Hospital = bank.Name;
@@ -157,7 +161,7 @@ public class BloodRequestController(IBloodRequestService requests, IRequestDetai
         if (result.Succeeded)
             TempData["Success"] = "The request was cancelled.";
         else
-            TempData["Warning"] = "Only open requests can be cancelled.";
+            TempData["Warning"] = "Only open or matched requests can be cancelled.";
         return RedirectBack(returnUrl, nameof(Dashboard), id);
     }
 
@@ -173,6 +177,8 @@ public class BloodRequestController(IBloodRequestService requests, IRequestDetai
 
         if (result.Succeeded)
             TempData["Success"] = "The request was marked as fulfilled.";
+        else if (result.Outcome == RequestOutcome.PendingDonations)
+            TempData["Warning"] = "Mark each accepted donor as completed, or cancel their acceptance, before marking the request fulfilled.";
         else
             TempData["Warning"] = "That request can no longer be marked as fulfilled.";
         // Admins have no requester dashboard; send them back to the request itself.

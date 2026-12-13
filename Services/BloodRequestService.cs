@@ -114,9 +114,12 @@ public class BloodRequestService(
         var request = await LoadOwnedAsync(userId, id);
         if (request is null)
             return new BloodRequestResult(RequestOutcome.NotFound);
-        if (request.Status != RequestStatus.Open)
+        // A matched request can be withdrawn too (e.g. the patient no longer needs blood).
+        if (request.Status is not (RequestStatus.Open or RequestStatus.Matched))
             return new BloodRequestResult(RequestOutcome.InvalidState, id);
 
+        // Release donors who have not donated yet; their contact is hidden again. Completed ones stay.
+        await CancelLiveResponsesAsync(id);
         request.Status = RequestStatus.Removed;
         await db.SaveChangesAsync();
         return new BloodRequestResult(RequestOutcome.Success, id);
@@ -130,9 +133,19 @@ public class BloodRequestService(
             return new BloodRequestResult(RequestOutcome.NotFound);
 
         await ApplyExpiryAsync([request]);
-        if (request.Status is not (RequestStatus.Open or RequestStatus.Matched))
+        // Expired is allowed: the units may have been given after the deadline passed.
+        if (request.Status is not (RequestStatus.Open or RequestStatus.Matched or RequestStatus.Expired))
             return new BloodRequestResult(RequestOutcome.InvalidState, id);
 
+        // Fulfilling with accepted donors outstanding would strand them: their donation could no longer be
+        // recorded (no history, no cooldown) and their contact would stay visible.
+        var outstanding = await db.DonationResponses.AnyAsync(d =>
+            d.BloodRequestId == id && d.ResponseStatus == ResponseStatus.Accepted);
+        if (outstanding)
+            return new BloodRequestResult(RequestOutcome.PendingDonations, id);
+
+        // Pending (not yet accepted) responses lapse with the request.
+        await CancelLiveResponsesAsync(id);
         request.Status = RequestStatus.Fulfilled;
         await db.SaveChangesAsync();
         return new BloodRequestResult(RequestOutcome.Success, id);
@@ -199,12 +212,7 @@ public class BloodRequestService(
         if (request.Status is not (RequestStatus.Open or RequestStatus.Matched))
             return new BloodRequestResult(RequestOutcome.InvalidState, id);
 
-        var live = await db.DonationResponses
-            .Where(d => d.BloodRequestId == id &&
-                (d.ResponseStatus == ResponseStatus.Pending || d.ResponseStatus == ResponseStatus.Accepted))
-            .ToListAsync();
-        foreach (var d in live)
-            d.ResponseStatus = ResponseStatus.Cancelled;
+        await CancelLiveResponsesAsync(id);
 
         request.Status = RequestStatus.Removed;
         request.RemovalReason = trimmed;
@@ -248,6 +256,17 @@ public class BloodRequestService(
             Active = items.Where(i => i.IsActive).ToList(),
             Closed = items.Where(i => !i.IsActive).ToList(),
         };
+    }
+
+    /// <summary>Marks the request's Pending and Accepted responses Cancelled (saved by the caller).</summary>
+    private async Task CancelLiveResponsesAsync(int requestId)
+    {
+        var live = await db.DonationResponses
+            .Where(d => d.BloodRequestId == requestId &&
+                (d.ResponseStatus == ResponseStatus.Pending || d.ResponseStatus == ResponseStatus.Accepted))
+            .ToListAsync();
+        foreach (var d in live)
+            d.ResponseStatus = ResponseStatus.Cancelled;
     }
 
     // Ownership lives in the query: someone else's request is indistinguishable from a missing one.

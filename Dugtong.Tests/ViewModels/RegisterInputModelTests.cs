@@ -34,7 +34,7 @@ public class RegisterInputModelTests
     {
         var m = Valid(); m.Email = "x@yahoo.com";
         var r = Validate(m);
-        Assert.Contains(r, x => x.ErrorMessage == "Please use a Gmail address (@gmail.com).");
+        Assert.Contains(r, x => x.ErrorMessage == "Please use a Gmail address (@gmail.com) without a \"+\" alias.");
     }
 
     [Theory]
