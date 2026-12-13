@@ -118,7 +118,7 @@
 
 @* ---- Hospital and map ---- *@
 <div class="row g-4">
-    <div class="col-lg-5">
+    <div class="col-md-6 col-lg-5">
         <section class="card h-100" aria-labelledby="hospital-title">
             <div class="card-body d-flex flex-column gap-3">
                 <h2 class="h5 mb-0" id="hospital-title">@Html.Icon("hospital") Hospital</h2>
@@ -138,7 +138,7 @@
             </div>
         </section>
     </div>
-    <div class="col-lg-7">
+    <div class="col-md-6 col-lg-7">
         <div class="req-map">
             <partial name="_Map" model="@((decimal?)Model.Latitude, (decimal?)Model.Longitude)" />
         </div>
