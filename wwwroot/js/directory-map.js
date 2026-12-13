@@ -19,7 +19,8 @@
     const list = document.querySelector('[data-directory-list]');
     const status = document.querySelector('[data-directory-status]');
     const locateBtn = document.querySelector('[data-locate]');
-    const narrow = window.matchMedia('(max-width: 991.98px)');
+    // The map sits beside the list on wide screens (and, for blood banks, on tablets) and below it otherwise.
+    const mapBesideList = () => !!list && mapEl.getBoundingClientRect().left >= list.getBoundingClientRect().right - 1;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const PIN_TEXT = { bloodbank: 'B', drive: 'D' };
 
@@ -75,7 +76,7 @@
         if (opts.pan) map.setView(entry.data.lat, entry.data.lng, 15);
         map.openInfo(entry.marker, popupNode(entry.data));
         // From a pin on a wide screen, bring the matching card into view next to the map.
-        if (opts.fromMap && entry.card && !narrow.matches) {
+        if (opts.fromMap && entry.card && mapBesideList()) {
             entry.card.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
         }
     }
@@ -118,8 +119,8 @@
         const entry = entries.get(btn.dataset.showOnMap);
         if (!entry) return;
         select(entry, { pan: true });
-        // On narrow screens the map sits below the list.
-        if (narrow.matches) mapEl.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+        // When the map sits below the list, bring it into view.
+        if (!mapBesideList()) mapEl.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     });
 
     // ----- "Use my location" (blood banks) -----
