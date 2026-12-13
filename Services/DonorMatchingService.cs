@@ -172,7 +172,7 @@ public class DonorMatchingService(
     private IQueryable<DonorProfile> EligibleDonors()
     {
         var today = Helpers.ManilaTime.DateOf(timeProvider.GetUtcNow().UtcDateTime);   // cooldown uses the Manila calendar date
-        var verifiedIds = verification.WhereVerified(db.Users.AsNoTracking()).Select(u => u.Id);
+        var verifiedIds = ActiveVerifiedUserIds();
         return db.DonorProfiles.AsNoTracking()
             .Where(p => p.IsAvailable)
             .Where(cooldown.NotInCooldown(today))
@@ -182,11 +182,17 @@ public class DonorMatchingService(
     /// <summary>Open/Matched, not past deadline, requester verified. Translates to SQL.</summary>
     private IQueryable<BloodRequest> OpenRequests()
     {
-        var verifiedIds = verification.WhereVerified(db.Users.AsNoTracking()).Select(u => u.Id);
+        var verifiedIds = ActiveVerifiedUserIds();
         return db.BloodRequests.AsNoTracking()
             .Where(IsOpenAt(timeProvider.GetUtcNow().UtcDateTime))
             .Where(r => verifiedIds.Contains(r.RequesterId));
     }
+
+    /// <summary>Verified users that an admin has not locked (a lock sets LockoutEnd to MaxValue).</summary>
+    private IQueryable<string> ActiveVerifiedUserIds() =>
+        verification.WhereVerified(db.Users.AsNoTracking())
+            .Where(u => u.LockoutEnd != DateTimeOffset.MaxValue)
+            .Select(u => u.Id);
 
     // Single home of the open-request rule so #33's shared expiry filter can replace it.
     // Deadlines are stored in UTC, so compare against UTC now, the same clock BloodRequestService.IsOpen uses. Does not write the Expired status.

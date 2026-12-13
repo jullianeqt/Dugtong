@@ -275,7 +275,8 @@ public sealed class RequestDetailsServiceTests : IDisposable
         Assert.NotNull(vm);
         Assert.Equal(RequestStatus.Expired, vm.Status);
         Assert.Empty(vm.CompatibleDonors);
-        Assert.False(vm.CanFulfil);
+        Assert.True(vm.CanFulfil);    // units may arrive after the deadline
+        Assert.False(vm.CanCancel);
     }
 
     [Fact]

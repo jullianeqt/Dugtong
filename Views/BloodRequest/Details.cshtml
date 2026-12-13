@@ -98,7 +98,7 @@
                 @if (Model.CanCancel)
                 {
                     <form asp-action="Cancel" asp-route-id="@Model.BloodRequestId" method="post"
-                          onsubmit="return confirm('Cancel this request? Donors will no longer see it. This cannot be undone.');">
+                          onsubmit="return confirm('Cancel this request? Donors will no longer see it, and any accepted donors will be released. This cannot be undone.');">
                         <input type="hidden" name="returnUrl" value="@detailsUrl" />
                         <button type="submit" class="btn btn-outline-danger" data-loading-text="Cancelling…">@Html.Icon("x") Cancel request</button>
                     </form>

@@ -1,4 +1,5 @@
 using System.Net;
+using Dugtong.Models;
 using Dugtong.Models.Enums;
 using Dugtong.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -36,9 +37,23 @@ public sealed class GatingHttpTests(DugtongWebFactory factory) : IClassFixture<D
     {
         var user = await factory.CreateUserAsync();
         var client = await factory.LoginAsync(user);
+        // Rule 17: a request must name a blood bank from the directory.
+        var bankId = await factory.WithDbAsync(async db =>
+        {
+            var bank = new BloodBank
+            {
+                Name = "Sample Medical Center", City = "Makati", Latitude = 14.55470m, Longitude = 121.02440m,
+                CreatedAt = factory.LocalNow, UpdatedAt = factory.LocalNow,
+            };
+            db.BloodBanks.Add(bank);
+            await db.SaveChangesAsync();
+            return bank.BloodBankId;
+        });
+        var form = ValidRequestForm();
+        form["BloodBankId"] = bankId.ToString();
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/BloodRequest/Create")).StatusCode);
-        var post = await DugtongWebFactory.PostAsync(client, "/BloodRequest/Create", ValidRequestForm(), tokenPage: "/BloodRequest/Create");
+        var post = await DugtongWebFactory.PostAsync(client, "/BloodRequest/Create", form, tokenPage: "/BloodRequest/Create");
 
         Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
         var saved = Assert.Single(await factory.WithDbAsync(db => db.BloodRequests.Where(r => r.RequesterId == user.Id).ToListAsync()));

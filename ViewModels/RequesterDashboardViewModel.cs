@@ -25,8 +25,8 @@ public class RequesterRequestItem
 
     public bool IsActive => Status is RequestStatus.Open or RequestStatus.Matched;
     public bool CanEdit => Status == RequestStatus.Open;
-    public bool CanCancel => Status == RequestStatus.Open;
-    public bool CanFulfil => IsActive;
+    public bool CanCancel => IsActive;
+    public bool CanFulfil => IsActive || Status == RequestStatus.Expired;
 }
 
 /// <summary>Status filter on the requester dashboard (<c>?tab=</c>).</summary>
