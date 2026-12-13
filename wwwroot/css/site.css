@@ -349,6 +349,8 @@ textarea.form-control { min-height: 6rem; }
 .form-switch .form-check-input:checked { background-color: var(--ok); }
 .form-floating > .form-control, .form-floating > .form-select { min-height: 58px; }
 .field-validation-error, .text-danger { color: var(--crimson-ink) !important; font-weight: 700; }
+/* Field messages sit on their own line with breathing room above (the input/tile) and below (the next field). */
+.field-validation-error { display: block; margin-top: .5rem; margin-bottom: .25rem; font-size: .9rem; line-height: 1.35; }
 .input-validation-error { border-color: var(--crimson) !important; background-color: var(--crimson-soft); }
 .validation-summary-errors ul { margin-bottom: 0; padding-left: 1.1rem; }
 .form-hint { font-size: .9rem; color: var(--ink-70); margin-top: .25rem; }
