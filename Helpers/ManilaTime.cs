@@ -12,9 +12,12 @@ public static class ManilaTime
     public static DateTime ToManila(DateTime utc) =>
         DateTime.SpecifyKind(utc, DateTimeKind.Unspecified).Add(Offset);
 
-    /// <summary>A Manila wall-clock time (as entered in a datetime-local field) as a UTC instant.</summary>
+    /// <summary>
+    /// A Manila wall-clock time (as entered in a datetime-local field) as a UTC instant (Kind Utc).
+    /// The Kind must be Utc: Npgsql refuses to write any other Kind to a <c>timestamp with time zone</c> column.
+    /// </summary>
     public static DateTime ToUtc(DateTime manilaLocal) =>
-        DateTime.SpecifyKind(manilaLocal, DateTimeKind.Unspecified).Subtract(Offset);
+        DateTime.SpecifyKind(manilaLocal.Subtract(Offset), DateTimeKind.Utc);
 
     /// <summary>The Manila calendar date of a UTC instant.</summary>
     public static DateOnly DateOf(DateTime utc) => DateOnly.FromDateTime(ToManila(utc));
