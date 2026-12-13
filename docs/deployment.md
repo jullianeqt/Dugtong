@@ -13,9 +13,11 @@ The Dockerfile builds and runs the .NET 11 app. Render injects `DATABASE_URL`; `
 
 ## After the first deploy
 
-Outside Development the app creates the `User` and `Admin` roles but **no admin account, demo data or blood banks** (`SeedData` seeds those in Development only, and the PostgreSQL migration inserts no blood banks). Until you do the steps below, nobody can be verified and no request can be posted.
+Outside Development the app creates the `User` and `Admin` roles, and the `admin@dugtong.test` account only if `Seed__AdminPassword` is set. It creates **no demo data or blood banks** (`SeedData` seeds those in Development only, and the PostgreSQL migration inserts no blood banks). Until you do the steps below, nobody can be verified and no request can be posted.
 
-1. **Create the first admin.** Register normally on the live site with a Gmail address you control. Then open the database from the Render dashboard (**dugtong-db → Connect → PSQL Command**) and run, with your own email:
+1. **Create the first admin.** The quickest way: in the Render dashboard open **dugtong → Environment**, add `Seed__AdminPassword` with a strong password (uppercase, lowercase, number and symbol, at least 6 characters), save, and let the service redeploy. On startup the app creates **`admin@dugtong.test`** with that password (the log shows "Created the admin account"). Sign in with it. The setting is read only when the account is first created: changing it later does not change the password (use **Manage account → Password** instead), and removing it does not delete the account.
+
+   Alternatively, promote your own account: register normally on the live site with a Gmail address you control. Then open the database from the Render dashboard (**dugtong-db → Connect → PSQL Command**) and run, with your own email:
 
    ```sql
    INSERT INTO "AspNetUserRoles" ("UserId", "RoleId")
