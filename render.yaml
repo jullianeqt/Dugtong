@@ -21,3 +21,7 @@ services:
         fromDatabase:
           name: dugtong-db
           property: connectionString
+      # Password for the seeded admin (admin@dugtong.test). sync: false = Render asks for the value in the
+      # dashboard; it is never stored in Git. Read only when the account is first created.
+      - key: Seed__AdminPassword
+        sync: false
