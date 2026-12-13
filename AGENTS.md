@@ -34,7 +34,7 @@ Footer disclaimer, shown on all relevant pages:
 | Backend | C# / ASP.NET Core MVC (.NET 11) |
 | Frontend | Razor Views, HTML, CSS, JavaScript, Bootstrap |
 | Maps (P1) | **Google Maps JavaScript API + Places API (New)** when `Maps:GoogleApiKey` is configured; Leaflet.js + OpenStreetMap tiles as the no-key fallback (see D-25). The blood bank and blood drive pages always use Leaflet (D-30) |
-| UI design | "Bayanihan" design system ported from the Figma Make prototype, see [`docs/ui-style-guide.md`](docs/ui-style-guide.md) |
+| UI design | "Bayanihan" design system ported from the Figma Make prototype, with palette A (**Clinical Trust**) active and light/dark mode, see [`docs/ui-style-guide.md`](docs/ui-style-guide.md) |
 | Location | Browser Geolocation API (with user consent) |
 | Database | PostgreSQL (Render managed PostgreSQL in production; local PostgreSQL for development) |
 | ORM | Entity Framework Core |

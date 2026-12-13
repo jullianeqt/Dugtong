@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Engine** | SQL Server LocalDB |
-| **Database** | Name set by `ConnectionStrings:DefaultConnection` (template default `aspnet-Dugtong-...`; `DugOngDB` is the intended name if you override it) |
+| **Engine** | PostgreSQL (local PostgreSQL for development, Render managed PostgreSQL in production) via Npgsql |
+| **Database** | Name set by `ConnectionStrings:DefaultConnection` (default `dugtong` on `localhost:5432`). In production Render injects `DATABASE_URL`, which `Program.cs` converts to an Npgsql connection string |
 | **Approach** | EF Core Code-First + Migrations |
 | **Context** | `Dugtong.Data.ApplicationDbContext : IdentityDbContext<ApplicationUser>` |
-| **Migrations** | `00000000000000_CreateIdentitySchema` (stock Identity tables), then `20261125025339_InitialBloodDonationSchema` (`ApplicationUser` columns + domain tables), `AddRequestRemovalAudit` and `AddDirectories` (see §7) |
+| **Migrations** | One PostgreSQL migration, `20261212135933_InitialPostgreSql` (Identity tables + all domain and directory tables). The earlier SQL Server migrations are kept for reference in `Data/Migrations.SqlServer/` and are not compiled (see §7) |
 
 ---
 
@@ -138,7 +138,7 @@ erDiagram
     }
 ```
 
-Identity's own tables come from the scaffold migration `00000000000000_CreateIdentitySchema`. `BloodBanks`, `BloodDrives` and `Stories` are standalone directory tables with no foreign keys.
+Identity's own tables are created by `InitialPostgreSql` along with the domain tables. `BloodBanks`, `BloodDrives` and `Stories` are standalone directory tables with no foreign keys.
 
 ## 2. Enums (stored as `int`)
 
@@ -227,7 +227,7 @@ On **approve**, the service copies `DeclaredBloodType` → `DonorProfile.BloodTy
 | `RemovedById` | `nvarchar(450)` | Nullable FK → users, `Restrict`. The removing admin. Null for a requester's own cancel |
 | `RemovedAt` | `datetime2` | Nullable, **UTC** (shown in PH time). Set with `RemovedById` |
 
-A requester's own cancel sets `Status = Removed` and leaves all three removal columns null. Migration: `AddRequestRemovalAudit`.
+A requester's own cancel sets `Status = Removed` and leaves all three removal columns null. (Originally added by the SQL Server migration `AddRequestRemovalAudit`; now part of `InitialPostgreSql`.)
 
 ### 3.6 `DonationResponses` and 3.7 `DonationHistories`
 Unchanged from Revision 1. `DonationResponses` has a unique index on (`DonorProfileId`, `BloodRequestId`). `DonationHistories.DonationDate` is a `date`, and `DonationType` defaults to `"Whole Blood"`.
@@ -428,7 +428,9 @@ dotnet ef migrations add <Name>                # when the model changes (Add-Mig
 dotnet ef database drop --force                # dev only: start over
 ```
 
-The existing migrations are `CreateIdentitySchema` (the stock Identity tables), `InitialBloodDonationSchema` (the `ApplicationUser` columns on `AspNetUsers`, the domain tables, indexes, the `CK_BloodRequest_Units` check and `Restrict` FKs), `AddRequestRemovalAudit` (the three removal columns on `BloodRequests`) and `AddDirectories` (the `BloodBanks`, `BloodDrives` and `Stories` tables with their indexes, plus the 4 starter blood banks, see §8).
+The only active migration is `InitialPostgreSql` (in `Data/Migrations/`). It creates the Identity tables, the `ApplicationUser` columns on `AspNetUsers`, the domain tables, indexes, the `CK_BloodRequest_Units` check, `Restrict` FKs, the request removal columns, the `BloodRequests.BloodBankId` link and the `BloodBanks`, `BloodDrives` and `Stories` tables. Outside Development the app applies pending migrations on startup.
+
+The SQL Server history (`CreateIdentitySchema`, `InitialBloodDonationSchema`, `AddRequestRemovalAudit`, `AddDirectories`, `ScopeBloodBanksToMetroManila`, `LinkBloodBanksToRequests`) is archived in `Data/Migrations.SqlServer/` and excluded from the build (`<Compile Remove>` in `Dugtong.csproj`).
 
 Rules: never edit pushed migrations, commit the migration and snapshot together, and use PascalCase names.
 
@@ -448,4 +450,4 @@ Rules: never edit pushed migrations, commit the migration and snapshot together,
 
 Seeding runs only in the Development environment. See [setup-guide.md](setup-guide.md) for the account list.
 
-**Starter blood banks (every environment).** `AddDirectories` inserts four listings from the former OpenStreetMap extract (© OpenStreetMap contributors, ODbL 1.0). `ScopeBloodBanksToMetroManila` imports the supplied Metro Manila directory without replacing existing records. Imported listings have no phone or pin unless one was already present on a matching record. Hours come from the supplied directory; visitors should confirm with the facility. Admins can maintain these listings like any other entry.
+**Blood banks.** `InitialPostgreSql` inserts **no** blood banks, so a new PostgreSQL database (local or Render) starts with an empty directory. An admin adds listings at `/Admin/BloodBanks`. Blood requests need at least one listing (rule 17). The old SQL Server migrations used to insert starter and imported Metro Manila listings; on PostgreSQL, `DemoBloodBankPins` (Development only) only adds pins to, or removes, those original rows when they already exist.

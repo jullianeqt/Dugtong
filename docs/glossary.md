@@ -30,5 +30,5 @@
 | **Urgency** | Normal, High, or Critical. Affects sort order. |
 | **Unit** | One bag of donated whole blood (~450 mL). |
 | **Crossmatching** | A lab test done by the hospital/blood bank. **Not** done by this app. |
-| **LocalDB** | Lightweight SQL Server for development (`(localdb)\MSSQLLocalDB`). |
+| **PostgreSQL** | The database. Local PostgreSQL for development; Render managed PostgreSQL in production. |
 | **Code-First** | EF Core creates the DB schema from C# classes via migrations. |

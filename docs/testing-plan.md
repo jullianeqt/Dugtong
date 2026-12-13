@@ -10,7 +10,7 @@
 | **Responsive** | Dev tools | 375 / 768 / 1280 px |
 
 ```powershell
-dotnet test        # 518 tests; needs no LocalDB and no secrets
+dotnet test        # 768 tests; needs no database server and no secrets
 ```
 
 The project is `Dugtong.Tests/` (already in `Dugtong.slnx`). Layout:
@@ -22,7 +22,7 @@ The project is `Dugtong.Tests/` (already in `Dugtong.slnx`). Layout:
 | `ViewModels/` | Registration validation, verification status view model |
 | `Infrastructure/` | `TestDbFactory`, `DugtongWebFactory` (SQLite in memory) |
 
-> SQLite translates some date arithmetic differently from SQL Server. Before each demo, also run the manual checklist (§4) against LocalDB with the demo seed data.
+> SQLite translates some date arithmetic differently from PostgreSQL. Before each demo, also run the manual checklist (§4) against a local PostgreSQL database with the demo seed data.
 
 ## 2. Unit tests
 
@@ -125,7 +125,7 @@ The project is `Dugtong.Tests/` (already in `Dugtong.slnx`). Layout:
 
 ## 5. QA sign-off results (issue #57, 2026-11-25)
 
-Run against the real app on a throwaway SQL Server LocalDB database, with fake seed data, driven over HTTP (register with multipart uploads, antiforgery tokens, cookie jars).
+Run before the PostgreSQL move, against the real app on a throwaway SQL Server LocalDB database, with fake seed data, driven over HTTP (register with multipart uploads, antiforgery tokens, cookie jars).
 
 | PRD §7 step | Result |
 |---|---|

@@ -367,3 +367,6 @@ App_Data/uploads/
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# Local Tailwind CSS CLI binary (exceeds GitHub 100 MB limit)
+tools/tailwindcss.exe
