@@ -4,13 +4,13 @@ Matches AGENTS.md §12. Each bullet is a suggested GitHub issue.
 
 Status key: ✅ done · 🟡 in progress · ⬜ not started (as of 2026-11-25)
 
-All feature milestones (01-10) are merged to `main` with 543 automated tests, QA sign-off (#57) and updated docs (#49). Release v1.0.0 (#50) is tagged with the presentation; an optional public deployment (#58) is not started.
+All feature milestones (01-10) are merged to `main` with 543 automated tests, QA sign-off (#57) and updated docs (#49). Release v1.0.0 (#50) is tagged with the presentation. A free-tier preview runs on Render with PostgreSQL (#58, see [deployment.md](deployment.md)); persistent upload storage is still missing.
 
 ---
 
 ### 01 · Project Initialization and Setup ✅
 - ✅ ASP.NET Core MVC project with Individual Accounts (Identity)
-- ✅ LocalDB `DugOngDB`
+- ✅ Local database (originally SQL Server LocalDB; PostgreSQL since the Render move)
 - ✅ Git + GitHub repo
 - ✅ `AGENTS.md`, `README.md`, `/docs` (Revision 2; refreshed to match the code in #49)
 - ✅ `App_Data/uploads/` is in `.gitignore`
@@ -75,11 +75,11 @@ All feature milestones (01-10) are merged to `main` with 543 automated tests, QA
 - Bootstrap polish, badges, empty states, alerts, disclaimer
 - Full manual checklist + responsive check
 - **Done when:** the acceptance script passes on a fresh DB
-- **Status:** Done. 543 automated tests; the acceptance script passed on a fresh SQL Server LocalDB (#57).
+- **Status:** Done. The acceptance script passed on a fresh SQL Server LocalDB (#57), before the move to PostgreSQL. The suite now has 768 automated tests.
 
 ### 11 · Documentation and Deployment 🟡 (deployment optional)
 - ✅ Update docs to match the code, add screenshots (fake data) (#49)
-- ⬜ Optional deployment (needs persistent storage for uploads) (#58)
+- 🟡 Deployment (#58): free-tier Render preview with PostgreSQL is live; still needs persistent storage for uploads and data-protection keys, a first admin and blood bank listings ([deployment.md](deployment.md))
 - ✅ Presentation (include the RA 10173 privacy notes) and release v1.0.0 (#50)
 
 ---

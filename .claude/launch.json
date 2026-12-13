@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dugtong",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--launch-profile", "http"],
+      "port": 5081
+    },
+    {
+      "name": "dugtong-alt",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--launch-profile", "http", "--urls", "http://localhost:5082", "--property:BaseOutputPath=C:/Users/ASUS/AppData/Local/Temp/claude/s/085675456651/scratchpad/runbin/"],
+      "port": 5082
+    }
+  ]
+}
