@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -70,7 +71,8 @@ public class RegisterModel : PageModel
         ValidateFile(Input.GovernmentId, "Input.GovernmentId");
         ValidateFile(Input.BloodTypeProof, "Input.BloodTypeProof");
 
-        if (ModelState.IsValid && await _userManager.FindByEmailAsync(Input.Email) is not null)
+        Input.Email = Input.Email?.Trim().ToLowerInvariant() ?? "";
+        if (ModelState.IsValid && await GmailInboxTakenAsync(Input.Email))
             ModelState.AddModelError("Input.Email", "An account with this email already exists.");
 
         if (!ModelState.IsValid)
@@ -152,6 +154,16 @@ public class RegisterModel : PageModel
             try { _files.Delete(file.StoredFileName); }
             catch (Exception ex) { _logger.LogWarning(ex, "Could not delete an orphaned upload."); }
         }
+    }
+
+    /// <summary>
+    /// Gmail ignores dots in the username, so "juan.dc@gmail.com" and "juandc@gmail.com" are one inbox.
+    /// Compares dot-less normalized emails so the same inbox cannot register twice.
+    /// </summary>
+    private Task<bool> GmailInboxTakenAsync(string email)
+    {
+        var canonical = email.ToUpperInvariant().Replace(".", "");
+        return _db.Users.AnyAsync(u => u.NormalizedEmail != null && u.NormalizedEmail.Replace(".", "") == canonical);
     }
 
     private void ValidateFile(IFormFile? file, string key)

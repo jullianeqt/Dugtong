@@ -123,6 +123,13 @@ public sealed class AdminDashboardServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ListUsers_SearchIgnoresLetterCase()
+    {
+        Assert.Equal(["Ben Reyes"], (await _sut.ListUsersAsync("reyes", null, null)).Select(u => u.FullName));
+        Assert.Equal(["Ben Reyes"], (await _sut.ListUsersAsync("BEN", null, null)).Select(u => u.FullName));
+    }
+
+    [Fact]
     public async Task ListUsers_FiltersCombine_AndExcludeAdmins()
     {
         Assert.Equal(3, (await _sut.ListUsersAsync(null, null, null)).Count);
@@ -158,6 +165,17 @@ public sealed class AdminDashboardServiceTests : IDisposable
         _db.SaveChanges();
         Assert.Equal(LockOutcome.NotAllowed, await _sut.LockAsync("admin", "admin2"));
         Assert.Equal(LockOutcome.NotFound, await _sut.LockAsync("admin", "nobody"));
+    }
+
+    [Fact]
+    public async Task Lock_ChangesSecurityStamp_SoExistingSessionsEnd()
+    {
+        var before = (await _db.Users.AsNoTracking().SingleAsync(u => u.Id == "a")).SecurityStamp;
+
+        Assert.Equal(LockOutcome.Success, await _sut.LockAsync("admin", "a"));
+
+        var after = (await _db.Users.AsNoTracking().SingleAsync(u => u.Id == "a")).SecurityStamp;
+        Assert.NotEqual(before, after);
     }
 
     [Fact]
