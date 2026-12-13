@@ -48,7 +48,7 @@ Unverified users get a "Pending verification" panel instead of the request list.
 | Method | Route | Access | Purpose | ViewModel |
 |---|---|---|---|---|
 | GET | `/BloodRequest/Dashboard` | User | Requester dashboard | `RequesterDashboardViewModel` |
-| GET | `/BloodRequest/Create` | Verified | Form with map pin / "use my location" | `BloodRequestViewModel` |
+| GET | `/BloodRequest/Create` | Verified | Form: search and select a blood bank from the Metro Manila directory; the map previews its saved location | `BloodRequestViewModel` |
 | POST | `/BloodRequest/Create` | Verified | Save (no rate limit) | `BloodRequestViewModel` |
 | GET/POST | `/BloodRequest/Edit/{id}` | Verified + Owner | Edit an Open request | `BloodRequestViewModel` |
 | GET | `/BloodRequest/Details/{id}` | Owner, Admin, a currently compatible donor, or a donor who accepted/completed it | Request, units X/Y, map. Owner/Admin also get compatible donors (distance only) and accepted donors (contact + map). A donor sees only the request and their own match. Anyone else gets 404 | `RequestDetailsViewModel` (`IRequestDetailsService`) |
@@ -132,10 +132,11 @@ public int? BloodRequestId { get; set; }
 [Required, StringLength(10), RegularExpression(@"^[A-Za-z]\.?([A-Za-z]\.?){0,4}$",
   ErrorMessage = "Initials only, e.g. J.D.C.")] public string PatientInitials { get; set; } = "";
 [Required, Display(Name = "Blood type needed")] public BloodType? BloodType { get; set; }
-[Required, StringLength(150)] public string Hospital { get; set; } = "";
+[Required, StringLength(150)] public string Hospital { get; set; } = "";   // display only; the server uses the bank's name
+public int? BloodBankId { get; set; }      // selected directory blood bank; required on save (rule 17)
 [Required, Display(Name = "City (Metro Manila)")] public MetroManilaCity? City { get; set; }
-public decimal? Latitude { get; set; }     // from map pin / GPS. Null → city centroid (approximate).
-public decimal? Longitude { get; set; }
+public decimal? Latitude { get; set; }     // preview only. The server resolves name, city and coordinates from BloodBankId;
+public decimal? Longitude { get; set; }    // a bank without a pin uses the city centroid (approximate).
 [Range(1, 10)] public int UnitsNeeded { get; set; } = 1;
 [Required] public Urgency Urgency { get; set; } = Urgency.Normal;
 [Required, DataType(DataType.DateTime)] public DateTime Deadline { get; set; }   // entered as Manila time, stored as UTC
@@ -237,7 +238,7 @@ No schema changes or migrations were needed. UI conventions: [ui-style-guide.md]
 
 ## 10. Directories (Revision 3, 2026-12-12)
 
-Blood banks and blood drives cover the whole Philippines; accounts and requests stay Metro Manila. Decisions: D-27 to D-31 in [decisions.md](decisions.md). The Hospitals finder (`/Hospitals`) and the request-form prefill (`/BloodRequest/Create?hospital=&lat=&lng=&city=`) are removed (D-31).
+Blood drives cover the whole Philippines. Blood banks, accounts and requests are Metro Manila only (D-32, Revision 4). Decisions: D-27 to D-33 in [decisions.md](decisions.md). The Hospitals finder (`/Hospitals`) and the request-form prefill (`/BloodRequest/Create?hospital=&lat=&lng=&city=`) are removed (D-31).
 
 ### Public — `BloodBanksController`, `BloodDrivesController`, `StoriesController` [Anon]
 
@@ -256,7 +257,7 @@ One **Content** item in the admin nav opens `/Admin/BloodBanks`. POSTs redirect 
 | Method | Route | Purpose | ViewModel |
 |---|---|---|---|
 | GET | `/Admin/BloodBanks` | Blood bank list | — |
-| GET/POST | `/Admin/BloodBanks/New` | Add a blood bank (pin inside the Philippines) | `BloodBankFormViewModel` |
+| GET/POST | `/Admin/BloodBanks/New` | Add a blood bank in one of the 17 Metro Manila LGUs (pin optional; if given, inside the Metro Manila bounds) | `BloodBankFormViewModel` |
 | GET/POST | `/Admin/BloodBanks/{id}/Edit` | Edit a blood bank | `BloodBankFormViewModel` |
 | POST | `/Admin/BloodBanks/{id}/Delete` | Delete a blood bank | — |
 | GET | `/Admin/BloodDrives` | All drives, latest start first | — |
