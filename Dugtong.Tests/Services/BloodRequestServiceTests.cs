@@ -333,12 +333,45 @@ public sealed class BloodRequestServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Cancel_Matched_IsRefused()
+    public async Task Cancel_Matched_RemovesRequest_AndReleasesLiveDonorsButKeepsCompleted()
     {
         var r = Seed("owner", RequestStatus.Matched, _sut.Now.AddDays(1));
+        var accepted = AddResponse(r.BloodRequestId, "d1", ResponseStatus.Accepted);
+        var completed = AddResponse(r.BloodRequestId, "d2", ResponseStatus.Completed);
+
+        Assert.Equal(RequestOutcome.Success, (await _sut.CancelAsync("owner", r.BloodRequestId)).Outcome);
+
+        _db.ChangeTracker.Clear();
+        Assert.Equal(RequestStatus.Removed, (await _db.BloodRequests.SingleAsync()).Status);
+        Assert.Equal(ResponseStatus.Cancelled, (await _db.DonationResponses.FindAsync(accepted))!.ResponseStatus);
+        Assert.Equal(ResponseStatus.Completed, (await _db.DonationResponses.FindAsync(completed))!.ResponseStatus);
+    }
+
+    [Theory]
+    [InlineData(RequestStatus.Fulfilled)]
+    [InlineData(RequestStatus.Removed)]
+    public async Task Cancel_ClosedRequest_IsRefused(RequestStatus status)
+    {
+        var r = Seed("owner", status, _sut.Now.AddDays(1));
 
         Assert.Equal(RequestOutcome.InvalidState, (await _sut.CancelAsync("owner", r.BloodRequestId)).Outcome);
-        Assert.Equal(RequestStatus.Matched, (await _db.BloodRequests.SingleAsync()).Status);
+    }
+
+    private int AddResponse(int requestId, string donorId, ResponseStatus status)
+    {
+        var user = NewUser(donorId);
+        _db.Users.Add(user);
+        var profile = new DonorProfile { UserId = user.Id, BloodType = BloodType.OPositive };
+        _db.DonorProfiles.Add(profile);
+        _db.SaveChanges();
+        var response = new DonationResponse
+        {
+            DonorProfileId = profile.DonorProfileId, BloodRequestId = requestId,
+            ResponseStatus = status, ResponseDate = _sut.Now,
+        };
+        _db.DonationResponses.Add(response);
+        _db.SaveChanges();
+        return response.DonationResponseId;
     }
 
     // ---- UTC storage regressions ----
@@ -473,7 +506,6 @@ public sealed class BloodRequestServiceTests : IDisposable
     [Theory]
     [InlineData(RequestStatus.Fulfilled)]
     [InlineData(RequestStatus.Removed)]
-    [InlineData(RequestStatus.Expired)]
     public async Task Fulfil_ClosedRequest_IsRefused(RequestStatus status)
     {
         var r = Seed("owner", status, _sut.Now.AddDays(1));
@@ -482,12 +514,23 @@ public sealed class BloodRequestServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Fulfil_PastDeadline_IsExpiredNotFulfilled()
+    public async Task Fulfil_PastDeadline_IsAllowed_UnitsCanArriveAfterTheDeadline()
     {
         var r = Seed("owner", RequestStatus.Open, _sut.Now.AddMinutes(-1));
+        AddResponse(r.BloodRequestId, "d1", ResponseStatus.Completed);
 
-        Assert.Equal(RequestOutcome.InvalidState, (await _sut.FulfilAsync("owner", false, r.BloodRequestId)).Outcome);
-        Assert.Equal(RequestStatus.Expired, (await _db.BloodRequests.SingleAsync()).Status);
+        Assert.Equal(RequestOutcome.Success, (await _sut.FulfilAsync("owner", false, r.BloodRequestId)).Outcome);
+        Assert.Equal(RequestStatus.Fulfilled, (await _db.BloodRequests.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task Fulfil_WithAcceptedDonorNotYetCompleted_IsRefused()
+    {
+        var r = Seed("owner", RequestStatus.Matched, _sut.Now.AddDays(1));
+        AddResponse(r.BloodRequestId, "d1", ResponseStatus.Accepted);
+
+        Assert.Equal(RequestOutcome.PendingDonations, (await _sut.FulfilAsync("owner", false, r.BloodRequestId)).Outcome);
+        Assert.Equal(RequestStatus.Matched, (await _db.BloodRequests.SingleAsync()).Status);
     }
 
     [Fact]
