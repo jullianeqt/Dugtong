@@ -48,6 +48,15 @@ public sealed class DirectoryServiceTests : IDisposable
         Longitude = 120.98422m,
     };
 
+    [Fact]
+    public async Task SearchBanks_IgnoresLetterCase()
+    {
+        Assert.Equal(DirectoryOutcome.Ok, (await _banks.CreateAsync(ValidBank("Makati Medical Center", "Makati"))).Outcome);
+
+        Assert.Single(await _banks.SearchAsync("makati med"));
+        Assert.Single(await _banks.SearchAsync("MAKATI"));
+    }
+
     /// <summary>A drive tomorrow 9 AM to 3 PM, Manila time.</summary>
     private static BloodDriveFormViewModel ValidDrive() => new()
     {

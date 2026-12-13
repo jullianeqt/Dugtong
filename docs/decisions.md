@@ -89,3 +89,13 @@ New entries. The ones above are unchanged except where marked superseded.
 | # | Topic | Decision | Why |
 |---|---|---|---|
 | D-33 | Hospital on a blood request | Requesters must type and select a blood bank from the admin-managed Metro Manila blood bank directory. The server resolves the selected bank and stores a nullable `BloodBankId` link plus a name, city and coordinate snapshot; arbitrary hospital names or client-supplied coordinates are rejected. The map previews that bank's pin. If the directory has no pin, the map shows the bank's city center as approximate. Existing Development demo requests are backfilled to directory banks; unmatched non-demo legacy requests remain visible as unlinked in admin moderation. Supersedes the request-form hospital search and manual pin selection in D-25 and D-31; map providers are unchanged | Keep request locations tied to an available, maintained blood bank record |
+
+## 2026-12-13 — Request lifecycle and account fixes
+
+| # | Topic | Decision | Why |
+|---|---|---|---|
+| D-34 | Fulfilling a request | A request can be marked **Fulfilled** from `Open`, `Matched` **or `Expired`**, but only when no donor is still `Accepted`: each accepted donor must first be marked completed or have their acceptance cancelled. Pending responses are cancelled with it | Fulfilling with an accepted donor outstanding meant their donation could never be recorded (no history, no cooldown) and their contact stayed visible. Units can arrive after the deadline |
+| D-35 | Cancelling a request | The requester can cancel a `Matched` request as well as an `Open` one. Pending and Accepted responses are cancelled (contact hidden again); Completed ones and their history stay | A requester had no way to withdraw a request once a donor accepted |
+| D-36 | Cooldown on completion | Marking a donation completed is refused if the donor already has a recorded donation less than 3 calendar months before or after the new date | Cooldown was only checked on accept, so a donor who accepted several requests could have two donations recorded inside 3 months (rule 6) |
+| D-37 | Admin lock | Locking an account also changes its security stamp (sessions end within a minute) and removes the user from matching on both sides. Temporary lockouts from failed sign-ins don't hide anyone | A lock previously only blocked the next sign-in |
+| D-38 | Gmail addresses | Emails are stored in lower case and the domain is matched in any case. `+` aliases are refused, and an address that differs from an existing one only by dots is treated as a duplicate | Gmail ignores dots and `+suffix`, so one inbox could register several accounts |

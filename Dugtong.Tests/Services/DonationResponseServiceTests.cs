@@ -420,6 +420,52 @@ public sealed class DonationResponseServiceTests : IDisposable
 
     // ---------- #42 Complete ----------
 
+    [Fact]
+    public async Task Complete_SecondDonationWithinThreeMonths_IsInvalid_AndCreatesNothing()
+    {
+        // The donor accepted two requests while eligible; only the first completion may be recorded.
+        var (requester, donorUser, donor, _, firstId) = await Accepted();
+        var second = AddRequest(AddUser());
+        var secondId = (await _sut.AcceptAsync(donorUser.Id, second.BloodRequestId)).ResponseId!.Value;
+        Assert.True((await _sut.CompleteAsync(requester.Id, false, firstId, Today)).Succeeded);
+
+        var result = await _sut.CompleteAsync(second.RequesterId, false, secondId, Today);
+
+        Assert.Equal(ResponseOutcome.Invalid, result.Outcome);
+        Reload();
+        Assert.Single(_db.DonationHistories);
+        Assert.Equal(ResponseStatus.Accepted, _db.DonationResponses.Single(r => r.DonationResponseId == secondId).ResponseStatus);
+    }
+
+    [Fact]
+    public async Task Complete_ThreeMonthsAfterPreviousDonation_IsAllowed()
+    {
+        var requester = AddUser();
+        var donorUser = AddUser();
+        var donor = AddDonor(donorUser, BloodType.ONegative, lastDonation: Today.AddMonths(-3));
+        var request = AddRequest(requester);
+        var responseId = (await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).ResponseId!.Value;
+
+        Assert.True((await _sut.CompleteAsync(requester.Id, false, responseId, Today)).Succeeded);
+    }
+
+    [Fact]
+    public async Task Accept_RequestOfAdminLockedRequester_IsNotEligible()
+    {
+        var requester = AddUser();
+        requester.LockoutEnd = DateTimeOffset.MaxValue;
+        _db.SaveChanges();
+        var donorUser = AddUser();
+        AddDonor(donorUser, BloodType.ONegative);
+        var request = AddRequest(requester);
+
+        var result = await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId);
+
+        Assert.Equal(ResponseOutcome.NotEligible, result.Outcome);
+        Reload();
+        Assert.Empty(_db.DonationResponses);
+    }
+
     [Fact] // I21
     public async Task Complete_CreatesExactlyOneHistoryRow_AndMarksCompleted()
     {

@@ -131,6 +131,35 @@ public sealed class DonorMatchingServiceTests : IDisposable
         Assert.Equal(request.Latitude, match.HospitalLatitude);
     }
 
+    [Fact]
+    public async Task AdminLockedRequester_RequestIsHidden_AndLockedDonorIsNotListed()
+    {
+        var requester = AddUser();
+        var (donor, _) = NewDonor(BloodType.ONegative);
+        var request = AddRequest(requester, BloodType.APositive);
+        requester.LockoutEnd = DateTimeOffset.MaxValue;
+        _db.SaveChanges();
+
+        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+
+        requester.LockoutEnd = null;
+        donor.LockoutEnd = DateTimeOffset.MaxValue;
+        _db.SaveChanges();
+        Assert.Empty(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+    }
+
+    [Fact]
+    public async Task TemporaryLoginLockout_DoesNotHideDonor()
+    {
+        var requester = AddUser();
+        var (donor, _) = NewDonor(BloodType.ONegative);
+        var request = AddRequest(requester, BloodType.APositive);
+        donor.LockoutEnd = new DateTimeOffset(Now.AddMinutes(5), TimeSpan.Zero);   // 5 failed sign-ins
+        _db.SaveChanges();
+
+        Assert.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+    }
+
     [Fact] // I11
     public async Task BPositiveDonor_DoesNotSeeAPositiveRequest()
     {
