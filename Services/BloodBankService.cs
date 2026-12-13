@@ -35,9 +35,12 @@ public class BloodBankService(ApplicationDbContext db, TimeProvider timeProvider
         if (term is null || term.Length < 2)
             return [];
 
-        term = term[..Math.Min(term.Length, 80)];
+        // PostgreSQL LIKE is case-sensitive, so compare lower-cased values.
+        term = term[..Math.Min(term.Length, 80)].ToLowerInvariant();
         return await PublicBanks()
-            .Where(b => b.Name.Contains(term) || (b.AddressLine != null && b.AddressLine.Contains(term)) || b.City.Contains(term))
+            .Where(b => b.Name.ToLower().Contains(term)
+                || (b.AddressLine != null && b.AddressLine.ToLower().Contains(term))
+                || b.City.ToLower().Contains(term))
             .OrderBy(b => b.Name).ThenBy(b => b.City)
             .Take(10)
             .ToListAsync();

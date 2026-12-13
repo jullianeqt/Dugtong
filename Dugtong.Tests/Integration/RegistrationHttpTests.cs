@@ -141,4 +141,33 @@ public sealed class RegistrationHttpTests(DugtongWebFactory factory) : IClassFix
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
         Assert.Equal(1, await factory.WithDbAsync(db => db.Users.CountAsync(u => u.Email == email)));
     }
+
+    [Fact]
+    public async Task SameGmailInboxWithDots_IsRejected()
+    {
+        var local = $"dotted{Guid.NewGuid():N}";
+        Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync($"{local}@gmail.com")).StatusCode);
+
+        var second = await RegisterAsync($"{local[..3]}.{local[3..]}@gmail.com");
+
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Contains("An account with this email already exists.", await second.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task UppercaseGmailDomain_IsAccepted_AndStoredLowercase()
+    {
+        var local = $"upper{Guid.NewGuid():N}";
+
+        Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync($"{local}@Gmail.COM")).StatusCode);
+        Assert.Equal(1, await factory.WithDbAsync(db => db.Users.CountAsync(u => u.Email == $"{local}@gmail.com")));
+    }
+
+    [Fact]
+    public async Task PlusAlias_IsRejected()
+    {
+        var response = await RegisterAsync($"alias{Guid.NewGuid():N}+x@gmail.com");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
 }

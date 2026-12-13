@@ -149,6 +149,19 @@ public class DonationResponseService(
         if (request.Status is RequestStatus.Removed or RequestStatus.Fulfilled)
             return new(ResponseOutcome.InvalidState, "This request is closed.");
 
+        // Re-check the 3-month rule here: a donor can accept several requests while eligible, so only one
+        // completed donation may fall within any 3-month window.
+        var windowStart = donationDate.AddMonths(-DonationCooldownService.CooldownMonths);
+        var windowEnd = donationDate.AddMonths(DonationCooldownService.CooldownMonths);
+        var clash = await db.DonationHistories.AsNoTracking()
+            .Where(h => h.DonorProfileId == response.DonorProfileId
+                && h.DonationDate > windowStart && h.DonationDate < windowEnd)
+            .Select(h => (DateOnly?)h.DonationDate)
+            .FirstOrDefaultAsync();
+        if (clash is { } other)
+            return new(ResponseOutcome.Invalid,
+                $"This donor already has a donation recorded on {other:MMM d, yyyy}. Donations must be at least 3 months apart; cancel this acceptance instead.");
+
         // DonationDate is a Manila calendar date, so compare Manila dates (timestamps are UTC).
         var today = ManilaTime.DateOf(Now);
         var earliest = ManilaTime.DateOf(response.ResponseDate);
@@ -241,7 +254,8 @@ public class DonationResponseService(
         if (!requests.IsOpen(requests.Now).Compile()(request))
             return new(null, null, NotEligible("This request is no longer open."));
 
-        if (!await verification.IsVerifiedAsync(request.RequesterId))
+        if (!await verification.IsVerifiedAsync(request.RequesterId)
+            || await db.Users.AnyAsync(u => u.Id == request.RequesterId && u.LockoutEnd == DateTimeOffset.MaxValue))
             return new(null, null, NotEligible("This request is not available."));
 
         return new(donor, request, null);

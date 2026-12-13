@@ -16,6 +16,8 @@ public enum RequestOutcome
     Invalid,
     /// <summary>The caller's account is not verified.</summary>
     NotVerified,
+    /// <summary>Accepted donors still need to be marked completed or cancelled before the request can be fulfilled.</summary>
+    PendingDonations,
 }
 
 /// <summary>Outcome of a request action. Errors are (field, message).</summary>

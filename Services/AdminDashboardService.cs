@@ -60,8 +60,9 @@ public class AdminDashboardService(
         var query = NonAdminUsers().AsNoTracking();
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var term = q.Trim();
-            query = query.Where(u => u.FullName.Contains(term) || (u.Email != null && u.Email.Contains(term)));
+            // PostgreSQL LIKE is case-sensitive, so compare lower-cased values.
+            var term = q.Trim().ToLowerInvariant();
+            query = query.Where(u => u.FullName.ToLower().Contains(term) || (u.Email != null && u.Email.ToLower().Contains(term)));
         }
         if (city is not null) query = query.Where(u => u.City == city);
         if (bloodType is not null) query = query.Where(u => u.DonorProfile != null && u.DonorProfile.BloodType == bloodType);
@@ -90,7 +91,12 @@ public class AdminDashboardService(
 
         await users.SetLockoutEnabledAsync(user, true);
         var result = await users.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
-        return result.Succeeded ? LockOutcome.Success : LockOutcome.NotAllowed;
+        if (!result.Succeeded) return LockOutcome.NotAllowed;
+
+        // A lockout only blocks the next sign-in. Changing the security stamp also ends the sessions
+        // the user already has (checked by the SecurityStampValidator, see Program.cs).
+        await users.UpdateSecurityStampAsync(user);
+        return LockOutcome.Success;
     }
 
     public async Task<LockOutcome> UnlockAsync(string userId)

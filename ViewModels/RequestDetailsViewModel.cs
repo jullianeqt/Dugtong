@@ -43,6 +43,6 @@ public class RequestDetailsViewModel
     public bool CanSeeDonors => IsOwner || IsAdminViewer;
     public bool IsActive => Status is RequestStatus.Open or RequestStatus.Matched;
     public bool CanEdit => IsOwner && Status == RequestStatus.Open;
-    public bool CanCancel => IsOwner && Status == RequestStatus.Open;
-    public bool CanFulfil => (IsOwner || IsAdminViewer) && IsActive;
+    public bool CanCancel => IsOwner && IsActive;
+    public bool CanFulfil => (IsOwner || IsAdminViewer) && (IsActive || Status == RequestStatus.Expired);
 }
