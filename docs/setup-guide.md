@@ -50,7 +50,7 @@ On a fresh clone, restore packages first (otherwise `dotnet ef` fails with NETSD
 dotnet restore
 ```
 
-Create or update the database (including the Metro Manila blood bank import):
+Create or update the database. The PostgreSQL migration creates an empty blood bank directory; sign in as the admin and add listings at `/Admin/BloodBanks` before posting requests:
 
 ```powershell
 dotnet ef database update
@@ -143,7 +143,7 @@ Emails only. The password is whatever you set in User Secrets (§4).
 dotnet test
 ```
 
-The suite (518 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQLite database and a test web host, so it needs neither PostgreSQL nor secrets. See [testing-plan.md](testing-plan.md).
+The suite (768 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQLite database and a test web host, so it needs neither PostgreSQL nor secrets. See [testing-plan.md](testing-plan.md).
 
 ## 9. Common problems
 
