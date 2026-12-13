@@ -81,8 +81,10 @@ Unverified users get a "Pending verification" panel instead of the request list.
 | GET | `/Admin/Document/{documentId}` | Stream any document (inline) | — |
 | POST | `/Admin/Verifications/{id}/Approve` | Approve | — |
 | POST | `/Admin/Verifications/{id}/Reject` | Reject (remarks required) | `ReviewDecisionViewModel` |
-| GET | `/Admin/Users?q=&city=&bloodType=` | Users (admins excluded) | `UserListViewModel` |
-| POST | `/Admin/Users/{id}/Lock`, `/Unlock` | Identity lockout. An admin cannot lock themselves or another admin. Users are never deleted | — |
+| GET | `/Admin/Users?q=&city=&bloodType=` | Users (admins and deleted accounts excluded) | `UserListViewModel` |
+| POST | `/Admin/Users/{id}/Lock`, `/Unlock` | Identity lockout. An admin cannot lock themselves or another admin. A deleted account cannot be unlocked | — |
+| POST | `/Admin/Users/{id}/ResetPassword` | Sets a random temporary password and renders it once (D-40). Not for self, admins or deleted accounts | `PasswordResetViewModel` |
+| POST | `/Admin/Users/{id}/Delete` | Anonymizing delete (D-39): personal data, documents and login removed, history kept as "Deleted user". Not for self or admins | — |
 | GET | `/Admin/Requests?status=` | All requests | `RequestModerationViewModel` |
 | POST | `/Admin/Requests/{id}/Remove` | Form field `reason` (required, 1-500 chars). → Removed (soft delete). Stores reason, admin and UTC time; a missing/blank/too-long reason is rejected and nothing changes. The Removed rows show reason, remover and PH time; the owner's details page shows the reason only | — |
 
