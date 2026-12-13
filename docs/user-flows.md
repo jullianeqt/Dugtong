@@ -9,7 +9,7 @@ flowchart TD
     C -- Rejected --> R[Re-upload] --> B
     C -- Approved --> V[Verified account]
     V --> SW{Switch mode}
-    SW -- Requester mode --> D[Post request + hospital pin<br/>Status: Open]
+    SW -- Requester mode --> D[Post request at a directory blood bank<br/>Status: Open]
     SW -- Donor mode --> L[Share my location<br/>toggle availability]
     D --> E[System: compatible, available, verified,<br/>not in cooldown, not self → sort by distance]
     L --> E
@@ -78,7 +78,7 @@ Verification queue → review page (documents side by side) → approve/reject �
 ### Requester mode
 | ID | Story | AC |
 |---|---|---|
-| US-R1 | As a requester, I want to pin the hospital so nearby donors see it first. | Map pin or GPS. Falls back to the city centroid with an "approx." label. |
+| US-R1 | As a requester, I want to choose the hospital's blood bank so nearby donors see it first. | Selected from the Metro Manila blood bank directory; its saved pin is used, or the city centroid with an "approx." label. |
 | US-R2 | As a requester, I want to post as often as I need. | No posting limit or cooldown. |
 | US-R3 | As a requester, I want nearby compatible donors. | Sorted by distance. Shows ≈ km + city. No contact. |
 | US-R4 | As a requester, I want accepted donors' number and location. | Only on my own request details page. |

@@ -5,7 +5,7 @@
 | **Product** | DUG+ONG (Dugtong): Blood Donation Coordination Web Application |
 | **Coverage** | Metro Manila only |
 | **Type** | Web application (responsive, no mobile app) |
-| **Stack** | ASP.NET Core MVC · Razor · Bootstrap · EF Core · SQL Server LocalDB · ASP.NET Core Identity · Leaflet/OSM (maps) |
+| **Stack** | ASP.NET Core MVC · Razor · Bootstrap · EF Core · PostgreSQL · ASP.NET Core Identity · Leaflet/OSM (maps) |
 | **Revision** | 2 (2026-11-24): see [`decisions.md`](decisions.md) |
 | **Source of truth** | [`/AGENTS.md`](../AGENTS.md). If this document conflicts with it, AGENTS.md wins. |
 
@@ -47,7 +47,7 @@ See [`idea.md`](idea.md) for the background.
 One person has **one account** and switches modes with a button. The mode changes the dashboard and menu, not the permissions.
 
 ### Personas
-- **Maria:** Her father in a Manila hospital needs 2 units of A+ by Friday. She registers, gets verified, switches to Requester mode, and drops a pin on the hospital.
+- **Maria:** Her father in a Manila hospital needs 2 units of A+ by Friday. She registers, gets verified, switches to Requester mode, and selects the hospital's blood bank from the directory.
 - **Paolo:** O−, lives in Pasig, donated 2 months ago. He's in cooldown, so his dashboard shows when he can donate again. He can still post a request for his own family if needed.
 - **Admin Lea:** Checks each new account's ID and blood type proof.
 
@@ -106,7 +106,7 @@ Priority: **P0** = must have for MVP · **P1** = should have · **P2** = nice to
 |---|---|---|
 | REQ-1 | Only **verified** users can create a request (server-side). **No limit** on how many or how often. | P0 |
 | REQ-2 | Fields: patient initials, blood type needed, **selected blood bank from the Metro Manila directory**, its city and saved location (lat/lng; approximate city center only when no pin is stored), units (1–10), urgency, deadline. | P0 |
-| REQ-3 | Hospital location: set by **map pin** (P1) or **"Use my current location"** (P0). If neither is set, the city centroid is used and marked approximate. | P0 |
+| REQ-3 | Hospital location: taken on the server from the **selected blood bank's** directory entry. Requesters cannot type a hospital or send their own coordinates (rule 17, D-33). A bank without a saved pin uses its city centroid, marked approximate. | P0 |
 | REQ-4 | Patient **initials only**. | P0 |
 | REQ-5 | Deadline must be in the future when created. | P0 |
 | REQ-6 | Owner can edit or cancel (→ Removed) an Open request. | P1 |
