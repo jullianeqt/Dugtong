@@ -11,14 +11,18 @@ using Microsoft.Extensions.Options;
 namespace Dugtong.Data;
 
 /// <summary>
-/// Idempotent startup seeding: the Identity roles, plus (Development only) a fake admin account.
+/// Idempotent startup seeding: the Identity roles, the admin account (when a password is configured),
+/// and (Development only) the demo data.
 /// </summary>
 public static class SeedData
 {
     /// <summary>Fake development admin. The <c>.test</c> TLD is reserved and can never belong to a real person.</summary>
     public const string DevAdminEmail = "admin@dugtong.test";
 
-    /// <summary>Configuration key (User Secrets) holding the dev admin password.</summary>
+    /// <summary>
+    /// Configuration key holding the admin password: User Secrets in Development, the
+    /// <c>Seed__AdminPassword</c> environment variable on Render. Used only when the account is first created.
+    /// </summary>
     public const string AdminPasswordKey = "Seed:AdminPassword";
 
     /// <summary>Configuration key (User Secrets) holding the shared password of every demo account.</summary>
@@ -32,15 +36,22 @@ public static class SeedData
 
         await EnsureRolesAsync(sp.GetRequiredService<RoleManager<IdentityRole>>());
 
-        if (sp.GetRequiredService<IHostEnvironment>().IsDevelopment())
+        var env = sp.GetRequiredService<IHostEnvironment>();
+        var config = sp.GetRequiredService<IConfiguration>();
+
+        // The admin account is seeded in every real environment, so a fresh deployment has someone who can
+        // verify accounts. Outside Development it is created only when a password is configured; the
+        // automated tests ("Testing") create their own users.
+        if (env.IsDevelopment() || (!env.IsEnvironment("Testing") && !string.IsNullOrWhiteSpace(config[AdminPasswordKey])))
         {
             await EnsureDevAdminAsync(
                 sp.GetRequiredService<UserManager<ApplicationUser>>(),
-                sp.GetRequiredService<IConfiguration>()[AdminPasswordKey],
+                config[AdminPasswordKey],
                 logger);
-
-            await EnsureDemoDataAsync(sp, sp.GetRequiredService<IConfiguration>()[DemoPasswordKey], logger);
         }
+
+        if (env.IsDevelopment())
+            await EnsureDemoDataAsync(sp, config[DemoPasswordKey], logger);
     }
 
     private sealed record DemoUser(
@@ -469,8 +480,9 @@ public static class SeedData
     }
 
     /// <summary>
-    /// Creates the admin-only dev account. Admins get no DonorProfile and are not added to the User role.
-    /// Skips (with a warning) when no password is configured; there is deliberately no fallback password.
+    /// Creates the admin-only account (<see cref="DevAdminEmail"/>). Admins get no DonorProfile and are not added
+    /// to the User role. Skips (with a warning) when no password is configured; there is deliberately no fallback
+    /// password. An existing account's password is never changed, so rotating the setting has no effect.
     /// </summary>
     public static async Task EnsureDevAdminAsync(
         UserManager<ApplicationUser> userManager, string? password, ILogger logger)
@@ -506,6 +518,7 @@ public static class SeedData
                 logger.LogWarning("Could not create dev admin: {Errors}", Describe(created));
                 return;
             }
+            logger.LogInformation("Created the admin account {Email}.", DevAdminEmail);
         }
 
         if (!await userManager.IsInRoleAsync(admin, Roles.Admin))
