@@ -5,7 +5,7 @@
 > **For coordination only. Always confirm with the hospital or blood bank.**  
 > DUG+ONG does not collect blood, provide medical advice, assess medical eligibility, or perform laboratory crossmatching.
 
-> **Demo data vs. public directories:** Seeded accounts (`@dugtong.test`), sample blood requests, and sample uploaded IDs are **fictional**. Public Metro Manila blood-bank entries (12 source facilities in the fresh Development database; some with campus-level map pins) are real facility listings—always call ahead to confirm hours and availability.
+> **Demo data vs. public directories:** Seeded accounts (`@dugtong.test`), sample blood requests, and sample uploaded IDs are **fictional**. Public Metro Manila blood-bank entries are added by admins and describe real facilities—always call ahead to confirm hours and availability. A new PostgreSQL database starts with an empty directory.
 
 ---
 
@@ -45,7 +45,7 @@ See **[docs/screenshots/README.md](docs/screenshots/README.md)** for the complet
 | Backend | C# / ASP.NET Core MVC (`.NET 11`) |
 | Frontend | Razor Views, Bootstrap 5, CSS design tokens (light/dark mode), vanilla JavaScript, Three.js (progressive 3D landing hero) |
 | Maps & Location | Leaflet.js + OpenStreetMap tiles (optional Google Maps + Places hospital search via `Maps:GoogleApiKey`), Browser Geolocation API |
-| Database & ORM | Microsoft SQL Server LocalDB, Entity Framework Core (Code-First with Migrations) |
+| Database & ORM | PostgreSQL (local for development, Render managed PostgreSQL in production), Entity Framework Core (Code-First with Migrations, Npgsql) |
 | Authentication | ASP.NET Core Identity (`User` and `Admin` roles) |
 | File Storage | Local disk outside `wwwroot` (`App_Data/uploads/`, git-ignored, admin/owner-only access) |
 | Testing | xUnit (`Dugtong.Tests/`, in-memory SQLite + test web host) |
@@ -54,13 +54,13 @@ See **[docs/screenshots/README.md](docs/screenshots/README.md)** for the complet
 
 ## Quick Start
 
-Requires **Windows**, the **.NET 11 SDK**, **SQL Server LocalDB**, and `dotnet-ef` (`dotnet tool install --global dotnet-ef`).
+Requires **Windows**, the **.NET 11 SDK**, a local **PostgreSQL** server (17 or later), and `dotnet-ef` (`dotnet tool install --global dotnet-ef`).
 
 ```powershell
 git clone <repo-url>
 cd Dugtong
 dotnet restore
-dotnet ef database update                                   # or Update-Database in Package Manager Console
+dotnet ef database update                                   # creates the PostgreSQL schema (or Update-Database in Package Manager Console)
 dotnet user-secrets set "Seed:AdminPassword" "<fake-dev-password>"
 dotnet user-secrets set "Seed:DemoPassword"  "<fake-dev-password>"
 dotnet run --launch-profile https                           # https://localhost:7179 (or F5 in Visual Studio)
@@ -91,7 +91,7 @@ See [docs/setup-guide.md](docs/setup-guide.md) for the full demo account list, c
 | Role / Mode | Capabilities |
 |---|---|
 | **Donor mode** | Toggle availability, share location with consent, browse compatible open requests sorted by distance, accept or decline requests, track donation history and 3-month cooldown |
-| **Requester mode** | Post blood requests with a hospital map pin, browse nearby compatible donors, view accepted donors' contact details and location, mark donations completed, mark requests fulfilled |
+| **Requester mode** | Post blood requests at a blood bank chosen from the Metro Manila directory, browse nearby compatible donors, view accepted donors' contact details and location, mark donations completed, mark requests fulfilled |
 | **Admin** | Review and approve/reject account verifications (government ID + blood type proof), manage users, moderate requests, view statistics, and manage public Blood Banks, Blood Drives, and Stories |
 
 ---
