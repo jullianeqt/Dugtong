@@ -10,7 +10,7 @@
 | **Responsive** | Dev tools | 375 / 768 / 1280 px |
 
 ```powershell
-dotnet test        # 768 tests; needs no database server and no secrets
+dotnet test        # 796 tests; needs no database server and no secrets
 ```
 
 The project is `Dugtong.Tests/` (already in `Dugtong.slnx`). Layout:

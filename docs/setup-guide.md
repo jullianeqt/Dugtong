@@ -143,7 +143,7 @@ Emails only. The password is whatever you set in User Secrets (§4).
 dotnet test
 ```
 
-The suite (768 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQLite database and a test web host, so it needs neither PostgreSQL nor secrets. See [testing-plan.md](testing-plan.md).
+The suite (796 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQLite database and a test web host, so it needs neither PostgreSQL nor secrets. See [testing-plan.md](testing-plan.md).
 
 ## 9. Common problems
 

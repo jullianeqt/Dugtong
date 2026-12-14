@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Dugtong.Tests.Services;
+namespace Dugtong.Tests.Controllers;
 
 public class DashboardControllerTests
 {

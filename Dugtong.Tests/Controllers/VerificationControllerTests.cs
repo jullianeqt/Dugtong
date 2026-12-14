@@ -14,7 +14,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Dugtong.Tests.Services;
+namespace Dugtong.Tests.Controllers;
 
 public sealed class VerificationControllerTests : IDisposable
 {

@@ -75,7 +75,7 @@ All feature milestones (01-10) are merged to `main` with 543 automated tests, QA
 - Bootstrap polish, badges, empty states, alerts, disclaimer
 - Full manual checklist + responsive check
 - **Done when:** the acceptance script passes on a fresh DB
-- **Status:** Done. The acceptance script passed on a fresh SQL Server LocalDB (#57), before the move to PostgreSQL. The suite now has 768 automated tests.
+- **Status:** Done. The acceptance script passed on a fresh SQL Server LocalDB (#57), before the move to PostgreSQL. The suite now has 796 automated tests (as of 2026-12-14).
 
 ### 11 · Documentation and Deployment 🟡 (deployment optional)
 - ✅ Update docs to match the code, add screenshots (fake data) (#49)
