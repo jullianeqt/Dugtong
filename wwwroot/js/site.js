@@ -16,6 +16,8 @@
             return;
         }
 
+        // threshold 0: reveal as soon as any part enters the view. A ratio threshold never fires for an
+        // element taller than the viewport divided by that ratio (e.g. a long admin table), leaving it hidden.
         var observer = new IntersectionObserver(function (entries) {
             var shown = 0;
             entries.forEach(function (entry) {
@@ -31,7 +33,7 @@
                 // Drop the delay afterwards so hover effects stay snappy.
                 setTimeout(function () { el.style.transitionDelay = ""; }, 1200);
             });
-        }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+        }, { threshold: 0, rootMargin: "0px 0px -40px 0px" });
 
         targets.forEach(function (el) {
             el.classList.add("reveal");
