@@ -4,8 +4,16 @@ using Dugtong.Tests.Infrastructure;
 namespace Dugtong.Tests.Integration;
 
 /// <summary>The restyled Register page and the scaffolded Login page keep Identity's behaviour.</summary>
-public sealed class IdentityPagesHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class IdentityPagesHttpTests
 {
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
     private static async Task<HttpResponseMessage> PostLoginAsync(HttpClient client, string email, string password, string? returnUrl = null)
     {
         var url = "/Identity/Account/Login" + (returnUrl is null ? "" : "?returnUrl=" + Uri.EscapeDataString(returnUrl));
@@ -17,7 +25,7 @@ public sealed class IdentityPagesHttpTests(DugtongWebFactory factory) : IClassFi
         }));
     }
 
-    [Fact]
+    [Test]
     public async Task Register_KeepsEveryFieldName()
     {
         var html = await factory.NewClient().GetStringAsync("/Identity/Account/Register");
@@ -28,15 +36,15 @@ public sealed class IdentityPagesHttpTests(DugtongWebFactory factory) : IClassFi
             "Input.GovernmentId", "Input.ProofType", "Input.BloodTypeProof", "Input.Password", "Input.ConfirmPassword",
             "Input.AgreeToPrivacyNotice",
         })
-            Assert.Contains($"name=\"{name}\"", html);
+            Assert.That(html, Does.Contain($"name=\"{name}\""));
 
-        Assert.Contains("id=\"registerSubmit\"", html);
-        Assert.Contains("data-val-range-min=\"True\"", html);     // the privacy box keeps its must-be-ticked rule
-        Assert.Contains("/js/validation-extensions", html);
-        Assert.Equal(3, html.Split("accept=\".jpg,.jpeg,.png,.pdf\"").Length);
+        Assert.That(html, Does.Contain("id=\"registerSubmit\""));
+        Assert.That(html, Does.Contain("data-val-range-min=\"True\""));     // the privacy box keeps its must-be-ticked rule
+        Assert.That(html, Does.Contain("/js/validation-extensions"));
+        Assert.That(html.Split("accept=\".jpg,.jpeg,.png,.pdf\"").Length, Is.EqualTo(3));
     }
 
-    [Fact]
+    [Test]
     public async Task Register_InvalidPost_KeepsTheChosenBloodTypeAndProof()
     {
         var client = factory.NewClient();
@@ -51,37 +59,37 @@ public sealed class IdentityPagesHttpTests(DugtongWebFactory factory) : IClassFi
         var response = await client.PostAsync("/Identity/Account/Register", form);
         var html = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Matches("value=\"BNegative\"[^>]*checked", html);
-        Assert.Matches("value=\"MedicalCertificate\"[^>]*checked", html);
-        Assert.DoesNotMatch("value=\"OPositive\"[^>]*checked", html);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Match("value=\"BNegative\"[^>]*checked"));
+        Assert.That(html, Does.Match("value=\"MedicalCertificate\"[^>]*checked"));
+        Assert.That(html, Does.Not.Match("value=\"OPositive\"[^>]*checked"));
     }
 
-    [Fact]
+    [Test]
     public async Task Login_WrongPassword_ShowsAnError()
     {
         var user = await factory.CreateUserAsync();
 
         var response = await PostLoginAsync(factory.NewClient(), user.Email, "Wrong-Passw0rd!");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Invalid login attempt.", await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Invalid login attempt."));
     }
 
-    [Fact]
+    [Test]
     public async Task Login_RedirectsToALocalReturnUrl_ButNotToAnotherSite()
     {
         var user = await factory.CreateUserAsync();
 
         var local = await PostLoginAsync(factory.NewClient(), user.Email, user.Password, "/Verification");
-        Assert.Equal(HttpStatusCode.Redirect, local.StatusCode);
-        Assert.Equal("/Verification", local.Headers.Location!.OriginalString);
+        Assert.That(local.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(local.Headers.Location!.OriginalString, Is.EqualTo("/Verification"));
 
         var external = await PostLoginAsync(factory.NewClient(), user.Email, user.Password, "https://evil.example/");
-        Assert.NotEqual(HttpStatusCode.Redirect, external.StatusCode);   // LocalRedirect refuses it
+        Assert.That(external.StatusCode, Is.Not.EqualTo(HttpStatusCode.Redirect));   // LocalRedirect refuses it
     }
 
-    [Fact]
+    [Test]
     public async Task Login_LocksTheAccountAfterRepeatedFailures()
     {
         var user = await factory.CreateUserAsync();
@@ -90,20 +98,20 @@ public sealed class IdentityPagesHttpTests(DugtongWebFactory factory) : IClassFi
         for (var i = 0; i < 5; i++)
             last = await PostLoginAsync(factory.NewClient(), user.Email, "Wrong-Passw0rd!");
 
-        Assert.Equal(HttpStatusCode.Redirect, last.StatusCode);
-        Assert.Contains("/Account/Lockout", last.Headers.Location!.OriginalString);
+        Assert.That(last.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(last.Headers.Location!.OriginalString, Does.Contain("/Account/Lockout"));
         var correct = await PostLoginAsync(factory.NewClient(), user.Email, user.Password);
-        Assert.Contains("/Account/Lockout", correct.Headers.Location!.OriginalString);
+        Assert.That(correct.Headers.Location!.OriginalString, Does.Contain("/Account/Lockout"));
     }
 
-    [Fact]
+    [Test]
     public async Task ForgotPassword_SaysResetByEmailIsOff_AndHasNoForm()
     {
         var response = await factory.NewClient().GetAsync("/Identity/Account/ForgotPassword");
         var html = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("isn't turned on", html);
-        Assert.DoesNotContain("name=\"Input.Email\"", html);    // no form that pretends to send an e-mail
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain("isn't turned on"));
+        Assert.That(html, Does.Not.Contain("name=\"Input.Email\""));    // no form that pretends to send an e-mail
     }
 }

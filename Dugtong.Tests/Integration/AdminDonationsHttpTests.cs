@@ -5,8 +5,16 @@ using Dugtong.Tests.Infrastructure;
 
 namespace Dugtong.Tests.Integration;
 
-public sealed class AdminDonationsHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class AdminDonationsHttpTests
 {
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
     private async Task<TestUser> SeedDonationAsync(string hospital)
     {
         var donor = await factory.CreateUserAsync(BloodType.ONegative, fullName: "Donation Sample Donor");
@@ -22,22 +30,21 @@ public sealed class AdminDonationsHttpTests(DugtongWebFactory factory) : IClassF
         return donor;
     }
 
-    [Theory]
-    [InlineData("/Admin/Donations")]
-    [InlineData("/Admin/Donations/Export")]
+    [TestCase("/Admin/Donations")]
+    [TestCase("/Admin/Donations/Export")]
     public async Task Donations_AreDeniedForOrdinaryUsers_AndAnonymous(string url)
     {
         var anonymous = await factory.NewClient().GetAsync(url);
-        Assert.Equal(HttpStatusCode.Redirect, anonymous.StatusCode);
+        Assert.That(anonymous.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         var client = await factory.LoginAsync(await factory.CreateUserAsync());
         var response = await client.GetAsync(url);
-        Assert.True(response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect);
+        Assert.That(response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, Is.True);
         if (response.StatusCode == HttpStatusCode.Redirect)
-            Assert.Contains("AccessDenied", response.Headers.Location!.OriginalString);
+            Assert.That(response.Headers.Location!.OriginalString, Does.Contain("AccessDenied"));
     }
 
-    [Fact]
+    [Test]
     public async Task Admin_SeesDonationList_WithDonorName()
     {
         await SeedDonationAsync("Listed Sample Hospital");
@@ -45,11 +52,11 @@ public sealed class AdminDonationsHttpTests(DugtongWebFactory factory) : IClassF
 
         var html = await client.GetStringAsync("/Admin/Donations");
 
-        Assert.Contains("Listed Sample Hospital", html);
-        Assert.Contains("Donation Sample Donor", html);
+        Assert.That(html, Does.Contain("Listed Sample Hospital"));
+        Assert.That(html, Does.Contain("Donation Sample Donor"));
     }
 
-    [Fact]
+    [Test]
     public async Task Admin_InvalidRange_ShowsErrorAndNoRows()
     {
         await SeedDonationAsync("Hidden By Range Hospital");
@@ -57,11 +64,11 @@ public sealed class AdminDonationsHttpTests(DugtongWebFactory factory) : IClassF
 
         var html = await client.GetStringAsync("/Admin/Donations?from=2026-12-01&to=2026-01-01");
 
-        Assert.Contains("start date must be on or before", html);
-        Assert.DoesNotContain("Hidden By Range Hospital", html);
+        Assert.That(html, Does.Contain("start date must be on or before"));
+        Assert.That(html, Does.Not.Contain("Hidden By Range Hospital"));
     }
 
-    [Fact]
+    [Test]
     public async Task Admin_CanExportCsv()
     {
         await SeedDonationAsync("Exported Sample Hospital");
@@ -69,14 +76,14 @@ public sealed class AdminDonationsHttpTests(DugtongWebFactory factory) : IClassF
 
         var response = await client.GetAsync("/Admin/Donations/Export?from=2026-11-01&to=2026-11-30");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.StartsWith("text/csv", response.Content.Headers.ContentType!.ToString());
-        Assert.Contains("attachment", response.Content.Headers.ContentDisposition!.ToString());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(response.Content.Headers.ContentType!.ToString(), Does.StartWith("text/csv"));
+        Assert.That(response.Content.Headers.ContentDisposition!.ToString(), Does.Contain("attachment"));
         var csv = await response.Content.ReadAsStringAsync();
-        Assert.Contains("Date,Donor,Donor blood type", csv);
-        Assert.Contains($"2026-11-20,Donation Sample Donor,{BloodType.ONegative.GetDisplayName()},Exported Sample Hospital", csv);
+        Assert.That(csv, Does.Contain("Date,Donor,Donor blood type"));
+        Assert.That(csv, Does.Contain($"2026-11-20,Donation Sample Donor,{BloodType.ONegative.GetDisplayName()},Exported Sample Hospital"));
 
         var bad = await client.GetAsync("/Admin/Donations/Export?from=2026-12-01&to=2026-01-01");
-        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        Assert.That(bad.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 }

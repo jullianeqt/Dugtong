@@ -81,52 +81,52 @@ public sealed class DonorRequestsServiceTests : IDisposable
         _db.SaveChanges();
     }
 
-    [Fact]
+    [Test]
     public async Task Unverified_ReportsUnverified()
     {
         var u = AddUser(verified: false);
         AddDonor(u);
         var vm = await _sut.GetAsync(u.Id, null);
-        Assert.Equal(DonorRequestsEmptyReason.Unverified, vm.EmptyReason);
-        Assert.Empty(vm.Requests);
+        Assert.That(vm.EmptyReason, Is.EqualTo(DonorRequestsEmptyReason.Unverified));
+        Assert.That(vm.Requests, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Unavailable_ReportsUnavailable()
     {
         var u = AddUser();
         AddDonor(u, available: false);
         var vm = await _sut.GetAsync(u.Id, null);
-        Assert.Equal(DonorRequestsEmptyReason.Unavailable, vm.EmptyReason);
+        Assert.That(vm.EmptyReason, Is.EqualTo(DonorRequestsEmptyReason.Unavailable));
     }
 
-    [Fact]
+    [Test]
     public async Task InCooldown_ReportsNextEligibleDate()
     {
         var u = AddUser();
         AddDonor(u, lastDonation: new DateOnly(2026, 10, 1));
         var vm = await _sut.GetAsync(u.Id, null);
-        Assert.Equal(DonorRequestsEmptyReason.InCooldown, vm.EmptyReason);
-        Assert.Equal(new DateOnly(2027, 1, 1), vm.NextEligibleDate);
+        Assert.That(vm.EmptyReason, Is.EqualTo(DonorRequestsEmptyReason.InCooldown));
+        Assert.That(vm.NextEligibleDate, Is.EqualTo(new DateOnly(2027, 1, 1)));
     }
 
-    [Fact]
+    [Test]
     public async Task NoRequests_ReportsNoMatches()
     {
         var u = AddUser();
         AddDonor(u);
         var vm = await _sut.GetAsync(u.Id, null);
-        Assert.Equal(DonorRequestsEmptyReason.NoMatches, vm.EmptyReason);
+        Assert.That(vm.EmptyReason, Is.EqualTo(DonorRequestsEmptyReason.NoMatches));
     }
 
-    [Fact]
+    [Test]
     public async Task NoProfile_ReportsNoProfile()
     {
         var vm = await _sut.GetAsync("missing", null);
-        Assert.Equal(DonorRequestsEmptyReason.NoProfile, vm.EmptyReason);
+        Assert.That(vm.EmptyReason, Is.EqualTo(DonorRequestsEmptyReason.NoProfile));
     }
 
-    [Fact]
+    [Test]
     public async Task Matches_AreNearestFirst_AndFilterApplies()
     {
         var donor = AddUser();
@@ -137,27 +137,27 @@ public sealed class DonorRequestsServiceTests : IDisposable
         AddRequest(requester, 0.30);  // ~33 km
 
         var all = await _sut.GetAsync(donor.Id, null);
-        Assert.Equal(DonorRequestsEmptyReason.None, all.EmptyReason);
-        Assert.Equal(3, all.Requests.Count);
-        Assert.True(all.Requests[0].DistanceKm < all.Requests[1].DistanceKm);
-        Assert.True(all.Requests[1].DistanceKm < all.Requests[2].DistanceKm);
+        Assert.That(all.EmptyReason, Is.EqualTo(DonorRequestsEmptyReason.None));
+        Assert.That(all.Requests.Count, Is.EqualTo(3));
+        Assert.That(all.Requests[0].DistanceKm < all.Requests[1].DistanceKm, Is.True);
+        Assert.That(all.Requests[1].DistanceKm < all.Requests[2].DistanceKm, Is.True);
 
         var within20 = await _sut.GetAsync(donor.Id, 20);
-        Assert.Equal(2, within20.Requests.Count);
-        Assert.Equal(20, within20.MaxKm);
+        Assert.That(within20.Requests.Count, Is.EqualTo(2));
+        Assert.That(within20.MaxKm, Is.EqualTo(20));
 
         var within5 = await _sut.GetAsync(donor.Id, 5);
-        Assert.Single(within5.Requests);
+        Assert.That(within5.Requests, Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task UnsupportedFilterValue_IsTreatedAsAny()
     {
         var donor = AddUser();
         AddDonor(donor);
         AddRequest(AddUser(), 0.30);
         var vm = await _sut.GetAsync(donor.Id, 1);
-        Assert.Null(vm.MaxKm);
-        Assert.Single(vm.Requests);
+        Assert.That(vm.MaxKm, Is.Null);
+        Assert.That(vm.Requests, Has.Exactly(1).Items);
     }
 }

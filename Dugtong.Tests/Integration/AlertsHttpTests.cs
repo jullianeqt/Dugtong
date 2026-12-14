@@ -4,18 +4,26 @@ using Dugtong.Tests.Infrastructure;
 
 namespace Dugtong.Tests.Integration;
 
-public sealed class AlertsHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class AlertsHttpTests
 {
-    [Fact]
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
+    [Test]
     public async Task Anonymous_IsRedirectedToLogin()
     {
         var response = await factory.NewClient().GetAsync("/Alerts");
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("/Identity/Account/Login", response.Headers.Location!.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.Contain("/Identity/Account/Login"));
     }
 
-    [Fact]
+    [Test]
     public async Task SignedInUser_SeesAlerts_AndBellRendersOnlyANumber()
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive, phone: "09175550101", fullName: "Alerts Requester");
@@ -27,14 +35,14 @@ public sealed class AlertsHttpTests(DugtongWebFactory factory) : IClassFixture<D
         var html = await client.GetStringAsync("/Alerts");
         var other = await client.GetStringAsync("/Alerts?filter=account");
 
-        Assert.Contains("A donor accepted your request", html);
-        Assert.DoesNotContain("A donor accepted your request", other);
-        Assert.Contains("nav-count", html);
-        Assert.DoesNotContain("09175550102", html);
-        Assert.DoesNotContain("Alerts Donor", html);
+        Assert.That(html, Does.Contain("A donor accepted your request"));
+        Assert.That(other, Does.Not.Contain("A donor accepted your request"));
+        Assert.That(html, Does.Contain("nav-count"));
+        Assert.That(html, Does.Not.Contain("09175550102"));
+        Assert.That(html, Does.Not.Contain("Alerts Donor"));
     }
 
-    [Fact]
+    [Test]
     public async Task UserWithNoActivity_SeesEmptyState()
     {
         var user = await factory.CreateUserAsync(verification: null);
@@ -42,11 +50,11 @@ public sealed class AlertsHttpTests(DugtongWebFactory factory) : IClassFixture<D
 
         var response = await client.GetAsync("/Alerts");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("all caught up", await response.Content.ReadAsStringAsync());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("all caught up"));
     }
 
-    [Fact]
+    [Test]
     public async Task Admin_IsForbiddenFromAlerts()
     {
         var admin = await factory.CreateUserAsync(admin: true);
@@ -54,6 +62,6 @@ public sealed class AlertsHttpTests(DugtongWebFactory factory) : IClassFixture<D
 
         var response = await client.GetAsync("/Alerts");
 
-        Assert.True(response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect);
+        Assert.That(response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Redirect, Is.True);
     }
 }

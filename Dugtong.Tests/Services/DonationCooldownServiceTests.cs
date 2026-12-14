@@ -40,77 +40,77 @@ public class DonationCooldownServiceTests
 
     private static DonationCooldownService Sut(ApplicationDbContext db, DateOnly today) => new(db, ClockAt(today));
 
-    [Fact] // U8
+    [Test] // U8
     public async Task NoDonations_NotInCooldown_AndNoDates()
     {
         using var db = NewDb();
         var donor = AddDonor(db);
         var sut = Sut(db, new DateOnly(2026, 11, 24));
 
-        Assert.Null(await sut.GetLastDonationDateAsync(donor.DonorProfileId));
-        Assert.Null(await sut.GetNextEligibleDateAsync(donor.DonorProfileId));
-        Assert.False(await sut.IsInCooldownAsync(donor.DonorProfileId));
+        Assert.That(await sut.GetLastDonationDateAsync(donor.DonorProfileId), Is.Null);
+        Assert.That(await sut.GetNextEligibleDateAsync(donor.DonorProfileId), Is.Null);
+        Assert.That(await sut.IsInCooldownAsync(donor.DonorProfileId), Is.False);
     }
 
-    [Fact] // U9
+    [Test] // U9
     public async Task DonatedThreeMonthsMinusOneDayAgo_IsInCooldown()
     {
         using var db = NewDb();
         var donor = AddDonor(db, new DateOnly(2026, 8, 25));
         var sut = Sut(db, new DateOnly(2026, 11, 24));
 
-        Assert.True(await sut.IsInCooldownAsync(donor.DonorProfileId));
-        Assert.Equal(new DateOnly(2026, 11, 25), await sut.GetNextEligibleDateAsync(donor.DonorProfileId));
+        Assert.That(await sut.IsInCooldownAsync(donor.DonorProfileId), Is.True);
+        Assert.That(await sut.GetNextEligibleDateAsync(donor.DonorProfileId), Is.EqualTo(new DateOnly(2026, 11, 25)));
     }
 
-    [Fact] // U10
+    [Test] // U10
     public async Task ExactBoundaryDay_IsEligible()
     {
         using var db = NewDb();
         var donor = AddDonor(db, new DateOnly(2026, 8, 25));
         var sut = Sut(db, new DateOnly(2026, 11, 25));
 
-        Assert.False(await sut.IsInCooldownAsync(donor.DonorProfileId));
+        Assert.That(await sut.IsInCooldownAsync(donor.DonorProfileId), Is.False);
     }
 
-    [Fact] // U11
+    [Test] // U11
     public async Task SeveralDonations_LatestWins()
     {
         using var db = NewDb();
         var donor = AddDonor(db, new DateOnly(2025, 1, 10), new DateOnly(2026, 10, 1), new DateOnly(2026, 3, 5));
         var sut = Sut(db, new DateOnly(2026, 11, 24));
 
-        Assert.Equal(new DateOnly(2026, 10, 1), await sut.GetLastDonationDateAsync(donor.DonorProfileId));
-        Assert.Equal(new DateOnly(2027, 1, 1), await sut.GetNextEligibleDateAsync(donor.DonorProfileId));
-        Assert.True(await sut.IsInCooldownAsync(donor.DonorProfileId));
+        Assert.That(await sut.GetLastDonationDateAsync(donor.DonorProfileId), Is.EqualTo(new DateOnly(2026, 10, 1)));
+        Assert.That(await sut.GetNextEligibleDateAsync(donor.DonorProfileId), Is.EqualTo(new DateOnly(2027, 1, 1)));
+        Assert.That(await sut.IsInCooldownAsync(donor.DonorProfileId), Is.True);
     }
 
-    [Theory] // U12: month-end and leap-year handling
-    [InlineData(2026, 11, 30, 2027, 2, 28)]
-    [InlineData(2027, 11, 30, 2028, 2, 29)] // leap year
-    [InlineData(2026, 5, 31, 2026, 8, 31)]
-    [InlineData(2026, 12, 31, 2027, 3, 31)]
-    [InlineData(2025, 11, 29, 2026, 2, 28)]
+    // U12: month-end and leap-year handling
+    [TestCase(2026, 11, 30, 2027, 2, 28)]
+    [TestCase(2027, 11, 30, 2028, 2, 29)] // leap year
+    [TestCase(2026, 5, 31, 2026, 8, 31)]
+    [TestCase(2026, 12, 31, 2027, 3, 31)]
+    [TestCase(2025, 11, 29, 2026, 2, 28)]
     public async Task NextEligibleDate_HandlesMonthEndsAndLeapYears(int ly, int lm, int ld, int ey, int em, int ed)
     {
         using var db = NewDb();
         var donor = AddDonor(db, new DateOnly(ly, lm, ld));
         var sut = Sut(db, new DateOnly(ly, lm, ld));
 
-        Assert.Equal(new DateOnly(ey, em, ed), await sut.GetNextEligibleDateAsync(donor.DonorProfileId));
+        Assert.That(await sut.GetNextEligibleDateAsync(donor.DonorProfileId), Is.EqualTo(new DateOnly(ey, em, ed)));
     }
 
-    [Fact] // U12 (boundary on a clamped month-end)
+    [Test] // U12 (boundary on a clamped month-end)
     public async Task Nov30Donation_EligibleOnFeb28_NotDayBefore()
     {
         using var db = NewDb();
         var donor = AddDonor(db, new DateOnly(2026, 11, 30));
 
-        Assert.True(await Sut(db, new DateOnly(2027, 2, 27)).IsInCooldownAsync(donor.DonorProfileId));
-        Assert.False(await Sut(db, new DateOnly(2027, 2, 28)).IsInCooldownAsync(donor.DonorProfileId));
+        Assert.That(await Sut(db, new DateOnly(2027, 2, 27)).IsInCooldownAsync(donor.DonorProfileId), Is.True);
+        Assert.That(await Sut(db, new DateOnly(2027, 2, 28)).IsInCooldownAsync(donor.DonorProfileId), Is.False);
     }
 
-    [Fact] // U13: accepting a request does not start cooldown
+    [Test] // U13: accepting a request does not start cooldown
     public async Task AcceptedResponse_WithoutHistory_DoesNotStartCooldown()
     {
         using var db = NewDb();
@@ -124,10 +124,10 @@ public class DonationCooldownServiceTests
         });
         db.SaveChanges();
 
-        Assert.False(await Sut(db, new DateOnly(2026, 11, 24)).IsInCooldownAsync(donor.DonorProfileId));
+        Assert.That(await Sut(db, new DateOnly(2026, 11, 24)).IsInCooldownAsync(donor.DonorProfileId), Is.False);
     }
 
-    [Fact] // U14: "today" is Philippine local time, not UTC
+    [Test] // U14: "today" is Philippine local time, not UTC
     public async Task Today_UsesLocalTimeZone()
     {
         using var db = NewDb();
@@ -138,10 +138,10 @@ public class DonationCooldownServiceTests
         clock.SetUtcNow(new DateTimeOffset(2026, 11, 24, 17, 0, 0, TimeSpan.Zero));
         var sut = new DonationCooldownService(db, clock);
 
-        Assert.False(await sut.IsInCooldownAsync(donor.DonorProfileId));
+        Assert.That(await sut.IsInCooldownAsync(donor.DonorProfileId), Is.False);
     }
 
-    [Fact]
+    [Test]
     public void NotInCooldown_Expression_FiltersDonors()
     {
         using var db = NewDb();
@@ -154,13 +154,13 @@ public class DonationCooldownServiceTests
         var eligible = db.DonorProfiles.Where(sut.NotInCooldown(new DateOnly(2026, 11, 25)))
             .Select(p => p.DonorProfileId).ToList();
 
-        Assert.Contains(never.DonorProfileId, eligible);
-        Assert.Contains(boundary.DonorProfileId, eligible);
-        Assert.Contains(old.DonorProfileId, eligible);
-        Assert.DoesNotContain(recent.DonorProfileId, eligible);
+        Assert.That(eligible, Does.Contain(never.DonorProfileId));
+        Assert.That(eligible, Does.Contain(boundary.DonorProfileId));
+        Assert.That(eligible, Does.Contain(old.DonorProfileId));
+        Assert.That(eligible, Does.Not.Contain(recent.DonorProfileId));
     }
 
-    [Fact]
+    [Test]
     public async Task CooldownBoundary_UsesTheManilaDate_NotTheUtcDate()
     {
         using var db = NewDb();
@@ -171,10 +171,10 @@ public class DonationCooldownServiceTests
 
         // 2026-11-25 15:59 UTC is still 2026-11-25 in Manila: one day to go.
         clock.SetUtcNow(new DateTimeOffset(2026, 11, 25, 15, 59, 0, TimeSpan.Zero));
-        Assert.True(await sut.IsInCooldownAsync(donor.DonorProfileId));
+        Assert.That(await sut.IsInCooldownAsync(donor.DonorProfileId), Is.True);
 
         // 2026-11-25 20:00 UTC is already 2026-11-26 in Manila: cooldown is over.
         clock.SetUtcNow(new DateTimeOffset(2026, 11, 25, 20, 0, 0, TimeSpan.Zero));
-        Assert.False(await sut.IsInCooldownAsync(donor.DonorProfileId));
+        Assert.That(await sut.IsInCooldownAsync(donor.DonorProfileId), Is.False);
     }
 }

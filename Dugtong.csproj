@@ -11,8 +11,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="11.0.1" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.1" />
   </ItemGroup>
 
@@ -22,11 +22,6 @@
     <Content Remove="Dugtong.Tests/**" />
     <EmbeddedResource Remove="Dugtong.Tests/**" />
     <None Remove="Dugtong.Tests/**" />
-  </ItemGroup>
-
-  <!-- Keep the historical SQL Server migrations out of the active PostgreSQL migration assembly. -->
-  <ItemGroup>
-    <Compile Remove="Data/Migrations.SqlServer/**/*.cs" />
   </ItemGroup>
 
 </Project>

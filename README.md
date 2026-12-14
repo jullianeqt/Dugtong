@@ -5,7 +5,7 @@
 > **For coordination only. Always confirm with the hospital or blood bank.**  
 > DUG+ONG does not collect blood, provide medical advice, assess medical eligibility, or perform laboratory crossmatching.
 
-> **Demo data vs. public directories:** Seeded accounts (`@dugtong.test`), sample blood requests, and sample uploaded IDs are **fictional**. Public Metro Manila blood-bank entries are added by admins and describe real facilities—always call ahead to confirm hours and availability. A new PostgreSQL database starts with an empty directory.
+> **Demo data vs. public directories:** Seeded accounts (`@dugtong.test`), sample blood requests, and sample uploaded IDs are **fictional**. Public Metro Manila blood-bank entries are added by admins and describe real facilities—always call ahead to confirm hours and availability. A new production database starts with an empty directory (Development seeds the few listings the demo requests use).
 
 ---
 
@@ -45,22 +45,22 @@ See **[docs/screenshots/README.md](docs/screenshots/README.md)** for the complet
 | Backend | C# / ASP.NET Core MVC (`.NET 11`) |
 | Frontend | Razor Views, Bootstrap 5, CSS design tokens (light/dark mode), vanilla JavaScript, Three.js (progressive 3D landing hero) |
 | Maps & Location | Leaflet.js + OpenStreetMap tiles (optional Google Maps + Places hospital search via `Maps:GoogleApiKey`), Browser Geolocation API |
-| Database & ORM | PostgreSQL (local for development, Render managed PostgreSQL in production), Entity Framework Core (Code-First with Migrations, Npgsql) |
+| Database & ORM | Microsoft SQL Server (SQL Server LocalDB for development), Entity Framework Core (Code-First with Migrations, `Microsoft.EntityFrameworkCore.SqlServer`) |
 | Authentication | ASP.NET Core Identity (`User` and `Admin` roles) |
 | File Storage | Local disk outside `wwwroot` (`App_Data/uploads/`, git-ignored, admin/owner-only access) |
-| Testing | xUnit (`Dugtong.Tests/`, in-memory SQLite + test web host) |
+| Testing | NUnit (`Dugtong.Tests/`, in-memory SQLite + test web host) |
 
 ---
 
 ## Quick Start
 
-Requires **Windows**, the **.NET 11 SDK**, a local **PostgreSQL** server (17 or later), and `dotnet-ef` (`dotnet tool install --global dotnet-ef`).
+Requires **Windows**, the **.NET 11 SDK**, **SQL Server LocalDB** (installed with Visual Studio's "ASP.NET and web development" workload), and `dotnet-ef` (`dotnet tool install --global dotnet-ef`).
 
 ```powershell
 git clone <repo-url>
 cd Dugtong
 dotnet restore
-dotnet ef database update                                   # creates the PostgreSQL schema (or Update-Database in Package Manager Console)
+dotnet ef database update                                   # creates the DugtongDb SQL Server database (or Update-Database in Package Manager Console)
 dotnet user-secrets set "Seed:AdminPassword" "<fake-dev-password>"
 dotnet user-secrets set "Seed:DemoPassword"  "<fake-dev-password>"
 dotnet run --launch-profile https                           # https://localhost:7179 (or F5 in Visual Studio)

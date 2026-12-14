@@ -78,7 +78,7 @@ public sealed class AdminDashboardServiceTests : IDisposable
         return r.BloodRequestId;
     }
 
-    [Fact]
+    [Test]
     public async Task Stats_ExpiredCountsPastDeadlineOpenAndMatched_WithoutMutatingData()
     {
         var past = Now.AddHours(-1);
@@ -93,26 +93,26 @@ public sealed class AdminDashboardServiceTests : IDisposable
 
         var stats = await _sut.GetStatsAsync();
 
-        Assert.Equal(new RequestStatusCounts(Open: 1, Matched: 1, Fulfilled: 1, Expired: 3, Removed: 1), stats.RequestsByStatus);
-        Assert.Equal(RequestStatus.Expired, stats.RecentRequests.Single(r => r.BloodRequestId == staleOpen).Status);
+        Assert.That(stats.RequestsByStatus, Is.EqualTo(new RequestStatusCounts(Open: 1, Matched: 1, Fulfilled: 1, Expired: 3, Removed: 1)));
+        Assert.That(stats.RecentRequests.Single(r => r.BloodRequestId == staleOpen).Status, Is.EqualTo(RequestStatus.Expired));
 
         _db.ChangeTracker.Clear();
-        Assert.Equal(RequestStatus.Open, (await _db.BloodRequests.FindAsync(staleOpen))!.Status);
+        Assert.That((await _db.BloodRequests.FindAsync(staleOpen))!.Status, Is.EqualTo(RequestStatus.Open));
     }
 
-    [Fact]
+    [Test]
     public async Task Stats_CountsUsersByBloodTypeAndCity_ExcludingAdmins()
     {
         var stats = await _sut.GetStatsAsync();
 
-        Assert.Equal(3, stats.TotalUsers);
-        Assert.Equal(2, stats.UsersByBloodType.Single(x => x.BloodType == BloodType.OPositive).Count);
-        Assert.Equal(1, stats.UsersByBloodType.Single(x => x.BloodType == BloodType.ANegative).Count);
-        Assert.Equal(1, stats.UsersByCity.Single(x => x.City == MetroManilaCity.Manila).Count);
-        Assert.Equal(2, stats.UsersByCity.Single(x => x.City == MetroManilaCity.QuezonCity).Count);
+        Assert.That(stats.TotalUsers, Is.EqualTo(3));
+        Assert.That(stats.UsersByBloodType.Single(x => x.BloodType == BloodType.OPositive).Count, Is.EqualTo(2));
+        Assert.That(stats.UsersByBloodType.Single(x => x.BloodType == BloodType.ANegative).Count, Is.EqualTo(1));
+        Assert.That(stats.UsersByCity.Single(x => x.City == MetroManilaCity.Manila).Count, Is.EqualTo(1));
+        Assert.That(stats.UsersByCity.Single(x => x.City == MetroManilaCity.QuezonCity).Count, Is.EqualTo(2));
     }
 
-    [Fact]
+    [Test]
     public async Task Stats_CountsCompletedDonations()
     {
         var profileId = _db.DonorProfiles.First().DonorProfileId;
@@ -121,27 +121,27 @@ public sealed class AdminDashboardServiceTests : IDisposable
             new DonationHistory { DonorProfileId = profileId, DonationDate = new DateOnly(2026, 2, 1), Hospital = "H", CreatedAt = Now });
         _db.SaveChanges();
 
-        Assert.Equal(2, (await _sut.GetStatsAsync()).CompletedDonations);
+        Assert.That((await _sut.GetStatsAsync()).CompletedDonations, Is.EqualTo(2));
     }
 
-    [Fact]
+    [Test]
     public async Task ListUsers_SearchIgnoresLetterCase()
     {
-        Assert.Equal(["Ben Reyes"], (await _sut.ListUsersAsync("reyes", null, null)).Select(u => u.FullName));
-        Assert.Equal(["Ben Reyes"], (await _sut.ListUsersAsync("BEN", null, null)).Select(u => u.FullName));
+        Assert.That((await _sut.ListUsersAsync("reyes", null, null)).Select(u => u.FullName), Is.EqualTo(["Ben Reyes"]));
+        Assert.That((await _sut.ListUsersAsync("BEN", null, null)).Select(u => u.FullName), Is.EqualTo(["Ben Reyes"]));
     }
 
-    [Fact]
+    [Test]
     public async Task ListUsers_FiltersCombine_AndExcludeAdmins()
     {
-        Assert.Equal(3, (await _sut.ListUsersAsync(null, null, null)).Count);
-        Assert.Equal(["Cy Santos"], (await _sut.ListUsersAsync(null, MetroManilaCity.QuezonCity, BloodType.ANegative)).Select(u => u.FullName));
-        Assert.Equal(["Ben Reyes"], (await _sut.ListUsersAsync("Reyes", MetroManilaCity.QuezonCity, BloodType.OPositive)).Select(u => u.FullName));
-        Assert.Empty(await _sut.ListUsersAsync("Ana", MetroManilaCity.QuezonCity, null));
-        Assert.Equal(["b@gmail.com"], (await _sut.ListUsersAsync("b@gmail", null, null)).Select(u => u.Email));
+        Assert.That((await _sut.ListUsersAsync(null, null, null)).Count, Is.EqualTo(3));
+        Assert.That((await _sut.ListUsersAsync(null, MetroManilaCity.QuezonCity, BloodType.ANegative)).Select(u => u.FullName), Is.EqualTo(["Cy Santos"]));
+        Assert.That((await _sut.ListUsersAsync("Reyes", MetroManilaCity.QuezonCity, BloodType.OPositive)).Select(u => u.FullName), Is.EqualTo(["Ben Reyes"]));
+        Assert.That(await _sut.ListUsersAsync("Ana", MetroManilaCity.QuezonCity, null), Is.Empty);
+        Assert.That((await _sut.ListUsersAsync("b@gmail", null, null)).Select(u => u.Email), Is.EqualTo(["b@gmail.com"]));
     }
 
-    [Fact]
+    [Test]
     public async Task ListUsers_ShowsLatestVerificationAndLockState()
     {
         _db.AccountVerifications.AddRange(
@@ -152,61 +152,61 @@ public sealed class AdminDashboardServiceTests : IDisposable
 
         var rows = await _sut.ListUsersAsync(null, null, null);
 
-        Assert.Equal(VerificationStatus.Approved, rows.Single(r => r.Id == "a").Verification);
-        Assert.Null(rows.Single(r => r.Id == "c").Verification);
-        Assert.True(rows.Single(r => r.Id == "b").IsLocked);
-        Assert.False(rows.Single(r => r.Id == "a").IsLocked);
+        Assert.That(rows.Single(r => r.Id == "a").Verification, Is.EqualTo(VerificationStatus.Approved));
+        Assert.That(rows.Single(r => r.Id == "c").Verification, Is.Null);
+        Assert.That(rows.Single(r => r.Id == "b").IsLocked, Is.True);
+        Assert.That(rows.Single(r => r.Id == "a").IsLocked, Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task Lock_AdminCannotLockSelfOrAnotherAdmin()
     {
-        Assert.Equal(LockOutcome.NotAllowed, await _sut.LockAsync("admin", "admin"));
+        Assert.That(await _sut.LockAsync("admin", "admin"), Is.EqualTo(LockOutcome.NotAllowed));
         _db.Users.Add(NewUser("admin2", "Admin Two", MetroManilaCity.Manila));
         _db.UserRoles.Add(new IdentityUserRole<string> { UserId = "admin2", RoleId = "role-admin" });
         _db.SaveChanges();
-        Assert.Equal(LockOutcome.NotAllowed, await _sut.LockAsync("admin", "admin2"));
-        Assert.Equal(LockOutcome.NotFound, await _sut.LockAsync("admin", "nobody"));
+        Assert.That(await _sut.LockAsync("admin", "admin2"), Is.EqualTo(LockOutcome.NotAllowed));
+        Assert.That(await _sut.LockAsync("admin", "nobody"), Is.EqualTo(LockOutcome.NotFound));
     }
 
-    [Fact]
+    [Test]
     public async Task Lock_ChangesSecurityStamp_SoExistingSessionsEnd()
     {
         var before = (await _db.Users.AsNoTracking().SingleAsync(u => u.Id == "a")).SecurityStamp;
 
-        Assert.Equal(LockOutcome.Success, await _sut.LockAsync("admin", "a"));
+        Assert.That(await _sut.LockAsync("admin", "a"), Is.EqualTo(LockOutcome.Success));
 
         var after = (await _db.Users.AsNoTracking().SingleAsync(u => u.Id == "a")).SecurityStamp;
-        Assert.NotEqual(before, after);
+        Assert.That(after, Is.Not.EqualTo(before));
     }
 
-    [Fact]
+    [Test]
     public async Task LockAndUnlock_ToggleIdentityLockout_AndKeepUser()
     {
-        Assert.Equal(LockOutcome.Success, await _sut.LockAsync("admin", "a"));
+        Assert.That(await _sut.LockAsync("admin", "a"), Is.EqualTo(LockOutcome.Success));
         _db.ChangeTracker.Clear();
-        Assert.Equal(DateTimeOffset.MaxValue, (await _db.Users.FindAsync("a"))!.LockoutEnd);
+        Assert.That((await _db.Users.FindAsync("a"))!.LockoutEnd, Is.EqualTo(DateTimeOffset.MaxValue));
 
-        Assert.Equal(LockOutcome.Success, await _sut.UnlockAsync("a"));
+        Assert.That(await _sut.UnlockAsync("a"), Is.EqualTo(LockOutcome.Success));
         _db.ChangeTracker.Clear();
-        Assert.Null((await _db.Users.FindAsync("a"))!.LockoutEnd);
-        Assert.Equal(LockOutcome.NotFound, await _sut.UnlockAsync("nobody"));
+        Assert.That((await _db.Users.FindAsync("a"))!.LockoutEnd, Is.Null);
+        Assert.That(await _sut.UnlockAsync("nobody"), Is.EqualTo(LockOutcome.NotFound));
     }
 
     // --- Delete (D-39) ---
 
-    [Fact]
+    [Test]
     public async Task Delete_AdminCannotDeleteSelfOrAnotherAdmin()
     {
-        Assert.Equal(LockOutcome.NotAllowed, await _sut.DeleteAsync("admin", "admin"));
+        Assert.That(await _sut.DeleteAsync("admin", "admin"), Is.EqualTo(LockOutcome.NotAllowed));
         _db.Users.Add(NewUser("admin2", "Admin Two", MetroManilaCity.Manila));
         _db.UserRoles.Add(new IdentityUserRole<string> { UserId = "admin2", RoleId = "role-admin" });
         _db.SaveChanges();
-        Assert.Equal(LockOutcome.NotAllowed, await _sut.DeleteAsync("admin", "admin2"));
-        Assert.Equal(LockOutcome.NotFound, await _sut.DeleteAsync("admin", "nobody"));
+        Assert.That(await _sut.DeleteAsync("admin", "admin2"), Is.EqualTo(LockOutcome.NotAllowed));
+        Assert.That(await _sut.DeleteAsync("admin", "nobody"), Is.EqualTo(LockOutcome.NotFound));
     }
 
-    [Fact]
+    [Test]
     public async Task Delete_AnonymizesLocksAndHidesUser_ButKeepsHistory()
     {
         var profileId = _db.DonorProfiles.Single(p => p.UserId == "a").DonorProfileId;
@@ -221,31 +221,31 @@ public sealed class AdminDashboardServiceTests : IDisposable
         _db.SaveChanges();
         var stamp = user.SecurityStamp;
 
-        Assert.Equal(LockOutcome.Success, await _sut.DeleteAsync("admin", "a"));
+        Assert.That(await _sut.DeleteAsync("admin", "a"), Is.EqualTo(LockOutcome.Success));
 
         _db.ChangeTracker.Clear();
         var deleted = await _db.Users.SingleAsync(u => u.Id == "a");
-        Assert.Equal(AdminDashboardService.DeletedUserName, deleted.FullName);
-        Assert.Equal("deleted-a@deleted.invalid", deleted.Email);
-        Assert.Null(deleted.PasswordHash);
-        Assert.Null(deleted.PhoneNumber);
-        Assert.Null(deleted.Latitude);
-        Assert.Equal(DateTimeOffset.MaxValue, deleted.LockoutEnd);
-        Assert.NotEqual(stamp, deleted.SecurityStamp);
-        Assert.NotNull(deleted.DeletedAt);
-        Assert.Empty(_db.AccountVerifications.Where(x => x.UserId == "a"));
-        Assert.Empty(_db.VerificationDocuments);
-        Assert.Equal(["2026/11/id.png"], _files.Deleted);
+        Assert.That(deleted.FullName, Is.EqualTo(AdminDashboardService.DeletedUserName));
+        Assert.That(deleted.Email, Is.EqualTo("deleted-a@deleted.invalid"));
+        Assert.That(deleted.PasswordHash, Is.Null);
+        Assert.That(deleted.PhoneNumber, Is.Null);
+        Assert.That(deleted.Latitude, Is.Null);
+        Assert.That(deleted.LockoutEnd, Is.EqualTo(DateTimeOffset.MaxValue));
+        Assert.That(deleted.SecurityStamp, Is.Not.EqualTo(stamp));
+        Assert.That(deleted.DeletedAt, Is.Not.Null);
+        Assert.That(_db.AccountVerifications.Where(x => x.UserId == "a"), Is.Empty);
+        Assert.That(_db.VerificationDocuments, Is.Empty);
+        Assert.That(_files.Deleted, Is.EqualTo(["2026/11/id.png"]));
 
-        Assert.Single(_db.DonationHistories.Where(h => h.DonorProfileId == profileId));
-        Assert.Equal(RequestStatus.Fulfilled, (await _db.BloodRequests.FindAsync(done))!.Status);
-        Assert.DoesNotContain(await _sut.ListUsersAsync(null, null, null), r => r.Id == "a");
-        Assert.Equal(2, (await _sut.GetStatsAsync()).TotalUsers);
-        Assert.Equal(LockOutcome.NotAllowed, await _sut.UnlockAsync("a"));
-        Assert.Equal(LockOutcome.NotFound, await _sut.DeleteAsync("admin", "a"));
+        Assert.That(_db.DonationHistories.Where(h => h.DonorProfileId == profileId), Has.Exactly(1).Items);
+        Assert.That((await _db.BloodRequests.FindAsync(done))!.Status, Is.EqualTo(RequestStatus.Fulfilled));
+        Assert.That((await _sut.ListUsersAsync(null, null, null)).Any(r => r.Id == "a"), Is.False);
+        Assert.That((await _sut.GetStatsAsync()).TotalUsers, Is.EqualTo(2));
+        Assert.That(await _sut.UnlockAsync("a"), Is.EqualTo(LockOutcome.NotAllowed));
+        Assert.That(await _sut.DeleteAsync("admin", "a"), Is.EqualTo(LockOutcome.NotFound));
     }
 
-    [Fact]
+    [Test]
     public async Task Delete_RemovesLiveRequests_AndCancelsLiveResponses()
     {
         var mine = AddRequest(RequestStatus.Matched, Now.AddDays(2)); // posted by "a"
@@ -263,21 +263,21 @@ public sealed class AdminDashboardServiceTests : IDisposable
             new DonationResponse { DonorProfileId = aProfile, BloodRequestId = theirs.BloodRequestId, ResponseStatus = ResponseStatus.Accepted, ResponseDate = Now });
         _db.SaveChanges();
 
-        Assert.Equal(LockOutcome.Success, await _sut.DeleteAsync("admin", "a"));
+        Assert.That(await _sut.DeleteAsync("admin", "a"), Is.EqualTo(LockOutcome.Success));
 
         _db.ChangeTracker.Clear();
         var removed = (await _db.BloodRequests.FindAsync(mine))!;
-        Assert.Equal(RequestStatus.Removed, removed.Status);
-        Assert.Equal("admin", removed.RemovedById);
-        Assert.False(string.IsNullOrEmpty(removed.RemovalReason));
-        Assert.Equal(RequestStatus.Open, (await _db.BloodRequests.FindAsync(theirs.BloodRequestId))!.Status);
-        Assert.All(_db.DonationResponses, d => Assert.Equal(ResponseStatus.Cancelled, d.ResponseStatus));
-        Assert.False(_db.DonorProfiles.Single(p => p.DonorProfileId == aProfile).IsAvailable);
+        Assert.That(removed.Status, Is.EqualTo(RequestStatus.Removed));
+        Assert.That(removed.RemovedById, Is.EqualTo("admin"));
+        Assert.That(string.IsNullOrEmpty(removed.RemovalReason), Is.False);
+        Assert.That((await _db.BloodRequests.FindAsync(theirs.BloodRequestId))!.Status, Is.EqualTo(RequestStatus.Open));
+        AssertEx.All(_db.DonationResponses, d => Assert.That(d.ResponseStatus, Is.EqualTo(ResponseStatus.Cancelled)));
+        Assert.That(_db.DonorProfiles.Single(p => p.DonorProfileId == aProfile).IsAvailable, Is.False);
     }
 
     // --- Password reset (D-40) ---
 
-    [Fact]
+    [Test]
     public async Task ResetPassword_SetsWorkingTemporaryPassword_AndEndsSessions()
     {
         var hasher = new PasswordHasher<ApplicationUser>();
@@ -288,35 +288,35 @@ public sealed class AdminDashboardServiceTests : IDisposable
 
         var result = await _sut.ResetPasswordAsync("admin", "a");
 
-        Assert.Equal(LockOutcome.Success, result.Outcome);
-        Assert.Equal("Ana Cruz", result.FullName);
+        Assert.That(result.Outcome, Is.EqualTo(LockOutcome.Success));
+        Assert.That(result.FullName, Is.EqualTo("Ana Cruz"));
         _db.ChangeTracker.Clear();
         var after = await _db.Users.SingleAsync(u => u.Id == "a");
-        Assert.NotEqual(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(after, after.PasswordHash!, result.TemporaryPassword!));
-        Assert.Equal(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(after, after.PasswordHash!, "OldPass1!"));
-        Assert.NotEqual(stamp, after.SecurityStamp);
+        Assert.That(hasher.VerifyHashedPassword(after, after.PasswordHash!, result.TemporaryPassword!), Is.Not.EqualTo(PasswordVerificationResult.Failed));
+        Assert.That(hasher.VerifyHashedPassword(after, after.PasswordHash!, "OldPass1!"), Is.EqualTo(PasswordVerificationResult.Failed));
+        Assert.That(after.SecurityStamp, Is.Not.EqualTo(stamp));
     }
 
-    [Fact]
+    [Test]
     public async Task ResetPassword_NotAllowedForSelfAdminsOrDeleted()
     {
-        Assert.Equal(LockOutcome.NotAllowed, (await _sut.ResetPasswordAsync("admin", "admin")).Outcome);
-        Assert.Equal(LockOutcome.NotFound, (await _sut.ResetPasswordAsync("admin", "nobody")).Outcome);
+        Assert.That((await _sut.ResetPasswordAsync("admin", "admin")).Outcome, Is.EqualTo(LockOutcome.NotAllowed));
+        Assert.That((await _sut.ResetPasswordAsync("admin", "nobody")).Outcome, Is.EqualTo(LockOutcome.NotFound));
         await _sut.DeleteAsync("admin", "b");
-        Assert.Equal(LockOutcome.NotFound, (await _sut.ResetPasswordAsync("admin", "b")).Outcome);
+        Assert.That((await _sut.ResetPasswordAsync("admin", "b")).Outcome, Is.EqualTo(LockOutcome.NotFound));
     }
 
-    [Fact]
+    [Test]
     public void TemporaryPassword_MeetsDefaultIdentityRules()
     {
         for (var i = 0; i < 50; i++)
         {
             var p = AdminDashboardService.GenerateTemporaryPassword();
-            Assert.Equal(14, p.Length);
-            Assert.Contains(p, char.IsUpper);
-            Assert.Contains(p, char.IsLower);
-            Assert.Contains(p, char.IsDigit);
-            Assert.Contains(p, c => !char.IsLetterOrDigit(c));
+            Assert.That(p.Length, Is.EqualTo(14));
+            Assert.That(p.Any(char.IsUpper), Is.True);
+            Assert.That(p.Any(char.IsLower), Is.True);
+            Assert.That(p.Any(char.IsDigit), Is.True);
+            Assert.That(p.Any(c => !char.IsLetterOrDigit(c)), Is.True);
         }
     }
 

@@ -29,84 +29,76 @@ public class BloodCompatibilityServiceTests
 
     private readonly BloodCompatibilityService _sut = new();
 
-    public static TheoryData<BloodType, BloodType, bool> AllPairs()
+    public static IEnumerable<TestCaseData> AllPairs()
     {
-        var data = new TheoryData<BloodType, BloodType, bool>();
         for (var d = 0; d < 8; d++)
             for (var r = 0; r < 8; r++)
-                data.Add(MatrixOrder[d], MatrixOrder[r], Matrix[d][r] == 1);
-        return data;
+                yield return new TestCaseData(MatrixOrder[d], MatrixOrder[r], Matrix[d][r] == 1);
     }
 
-    public static TheoryData<BloodType, BloodType> AllPairsWithoutExpectation()
+    public static IEnumerable<TestCaseData> AllPairsWithoutExpectation()
     {
-        var data = new TheoryData<BloodType, BloodType>();
         foreach (var d in All)
             foreach (var r in All)
-                data.Add(d, r);
-        return data;
+                yield return new TestCaseData(d, r);
     }
 
     // U1
-    [Theory]
-    [MemberData(nameof(AllPairs))]
+    [TestCaseSource(nameof(AllPairs))]
     public void IsCompatible_MatchesMatrix(BloodType donor, BloodType recipient, bool expected)
     {
-        Assert.Equal(expected, _sut.IsCompatible(donor, recipient));
+        Assert.That(_sut.IsCompatible(donor, recipient), Is.EqualTo(expected));
     }
 
-    [Fact]
+    [Test]
     public void IsCompatible_HasExactly27CompatiblePairsOutOf64()
     {
         var pairs = (from d in All from r in All select (d, r)).ToList();
-        Assert.Equal(64, pairs.Count);
-        Assert.Equal(27, pairs.Count(p => _sut.IsCompatible(p.d, p.r)));
+        Assert.That(pairs.Count, Is.EqualTo(64));
+        Assert.That(pairs.Count(p => _sut.IsCompatible(p.d, p.r)), Is.EqualTo(27));
     }
 
     // U2
-    [Fact]
+    [Test]
     public void CanDonateTo_ONegative_IsAllEightTypes()
     {
-        Assert.Equal(All, _sut.CanDonateTo(BloodType.ONegative));
+        Assert.That(_sut.CanDonateTo(BloodType.ONegative), Is.EqualTo(All));
     }
 
     // U3
-    [Fact]
+    [Test]
     public void CanDonateTo_ABPositive_IsOnlyABPositive()
     {
-        Assert.Equal([BloodType.ABPositive], _sut.CanDonateTo(BloodType.ABPositive));
+        Assert.That(_sut.CanDonateTo(BloodType.ABPositive), Is.EqualTo([BloodType.ABPositive]));
     }
 
     // U4
-    [Fact]
+    [Test]
     public void CanReceiveFrom_ABPositive_IsAllEightTypes()
     {
-        Assert.Equal(All, _sut.CanReceiveFrom(BloodType.ABPositive));
+        Assert.That(_sut.CanReceiveFrom(BloodType.ABPositive), Is.EqualTo(All));
     }
 
     // U5
-    [Fact]
+    [Test]
     public void CanReceiveFrom_ONegative_IsOnlyONegative()
     {
-        Assert.Equal([BloodType.ONegative], _sut.CanReceiveFrom(BloodType.ONegative));
+        Assert.That(_sut.CanReceiveFrom(BloodType.ONegative), Is.EqualTo([BloodType.ONegative]));
     }
 
     // U6
-    [Fact]
+    [Test]
     public void CanReceiveFrom_APositive_IsOMinusOPlusAMinusAPlus()
     {
-        Assert.Equal(
-            [BloodType.ONegative, BloodType.OPositive, BloodType.ANegative, BloodType.APositive],
-            _sut.CanReceiveFrom(BloodType.APositive));
+        Assert.That(_sut.CanReceiveFrom(BloodType.APositive), Is.EqualTo([BloodType.ONegative, BloodType.OPositive, BloodType.ANegative, BloodType.APositive]));
     }
 
     // U7
-    [Theory]
-    [MemberData(nameof(AllPairsWithoutExpectation))]
+    [TestCaseSource(nameof(AllPairsWithoutExpectation))]
     public void ThreeMethods_Agree(BloodType donor, BloodType recipient)
     {
         var viaIsCompatible = _sut.IsCompatible(donor, recipient);
-        Assert.Equal(viaIsCompatible, _sut.CanDonateTo(donor).Contains(recipient));
-        Assert.Equal(viaIsCompatible, _sut.CanReceiveFrom(recipient).Contains(donor));
+        Assert.That(_sut.CanDonateTo(donor).Contains(recipient), Is.EqualTo(viaIsCompatible));
+        Assert.That(_sut.CanReceiveFrom(recipient).Contains(donor), Is.EqualTo(viaIsCompatible));
     }
 }

@@ -12,8 +12,16 @@ namespace Dugtong.Tests.Integration;
 /// and Leaflet without one. The public directory pages always use Leaflet, even with a key. No real key is used:
 /// the tests configure "test-key".
 /// </summary>
-public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class MapsHttpTests
 {
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
     private const string BootstrapMarker = "__ib__";   // appears once in Google's dynamic library import bootstrap
 
     private WebApplicationFactory<Program> WithMaps(string key, string? mapId = null) =>
@@ -35,35 +43,35 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
             ["Input.Email"] = user.Email, ["Input.Password"] = user.Password, ["Input.RememberMe"] = "false",
             ["__RequestVerificationToken"] = token,
         }));
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         return client;
     }
 
     private static int Count(string html, string value) => Regex.Matches(html, Regex.Escape(value)).Count;
 
-    [Fact]
+    [Test]
     public async Task RequestForm_WithoutKey_UsesLeafletPicker()
     {
         var client = await factory.LoginAsync(await factory.CreateUserAsync());
 
         var response = await client.GetAsync("/BloodRequest/Create");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("id=\"map\"", html);
-        Assert.Contains("data-strict-bounds=\"true\"", html);
-        Assert.Contains("data-min-lat=", html);
-        Assert.Contains("data-max-lng=", html);
-        Assert.Contains("leaflet.js", html);
-        Assert.Contains("\"provider\":\"leaflet\"", html);
-        Assert.DoesNotContain(BootstrapMarker, html);
-        Assert.DoesNotContain("hospital-search-q", html);   // _HospitalSearch renders nothing without a key
-        Assert.Equal(1, Count(html, "/js/map.js"));
+        Assert.That(html, Does.Contain("id=\"map\""));
+        Assert.That(html, Does.Contain("data-strict-bounds=\"true\""));
+        Assert.That(html, Does.Contain("data-min-lat="));
+        Assert.That(html, Does.Contain("data-max-lng="));
+        Assert.That(html, Does.Contain("leaflet.js"));
+        Assert.That(html, Does.Contain("\"provider\":\"leaflet\""));
+        Assert.That(html, Does.Not.Contain(BootstrapMarker));
+        Assert.That(html, Does.Not.Contain("hospital-search-q"));   // _HospitalSearch renders nothing without a key
+        Assert.That(Count(html, "/js/map.js"), Is.EqualTo(1));
     }
 
     // ----- with a (fake) key -----
 
-    [Fact]
+    [Test]
     public async Task BloodBanks_WithKey_StillUsesLeaflet()
     {
         await factory.WithDbAsync(db =>
@@ -79,18 +87,18 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
 
         var html = await Client(app).GetStringAsync("/BloodBanks");
 
-        Assert.DoesNotContain(BootstrapMarker, html);
-        Assert.DoesNotContain("test-key", html);
-        Assert.DoesNotContain("test-map-id", html);
-        Assert.Contains("\"provider\":\"leaflet\"", html);
-        Assert.Contains("leaflet.js", html);
-        Assert.Contains("data-strict-bounds=\"true\"", html);
-        Assert.Contains("data-min-lat=", html);
-        Assert.Contains("data-max-lng=", html);
-        Assert.Equal(1, Count(html, "/js/map.js"));
+        Assert.That(html, Does.Not.Contain(BootstrapMarker));
+        Assert.That(html, Does.Not.Contain("test-key"));
+        Assert.That(html, Does.Not.Contain("test-map-id"));
+        Assert.That(html, Does.Contain("\"provider\":\"leaflet\""));
+        Assert.That(html, Does.Contain("leaflet.js"));
+        Assert.That(html, Does.Contain("data-strict-bounds=\"true\""));
+        Assert.That(html, Does.Contain("data-min-lat="));
+        Assert.That(html, Does.Contain("data-max-lng="));
+        Assert.That(Count(html, "/js/map.js"), Is.EqualTo(1));
     }
 
-    [Fact]
+    [Test]
     public async Task RequestForm_WithKey_RendersLoaderWithKeyAndMapId()
     {
         var user = await factory.CreateUserAsync();
@@ -99,13 +107,13 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
 
         var html = await client.GetStringAsync("/BloodRequest/Create");
 
-        Assert.Equal(1, Count(html, BootstrapMarker));
-        Assert.Contains("key: \"test-key\"", html);
-        Assert.Contains("\"provider\":\"google\"", html);
-        Assert.Contains("\"mapId\":\"test-map-id\"", html);
+        Assert.That(Count(html, BootstrapMarker), Is.EqualTo(1));
+        Assert.That(html, Does.Contain("key: \"test-key\""));
+        Assert.That(html, Does.Contain("\"provider\":\"google\""));
+        Assert.That(html, Does.Contain("\"mapId\":\"test-map-id\""));
     }
 
-    [Fact]
+    [Test]
     public async Task RequestForm_WithKey_DefaultsToDemoMapId()
     {
         var user = await factory.CreateUserAsync();
@@ -114,10 +122,10 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
 
         var html = await client.GetStringAsync("/BloodRequest/Create");
 
-        Assert.Contains("\"mapId\":\"DEMO_MAP_ID\"", html);
+        Assert.That(html, Does.Contain("\"mapId\":\"DEMO_MAP_ID\""));
     }
 
-    [Fact]
+    [Test]
     public async Task RequestForm_WithKey_EncodesTheKeyForScript()
     {
         var user = await factory.CreateUserAsync();
@@ -126,12 +134,12 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
 
         var html = await client.GetStringAsync("/BloodRequest/Create");
 
-        Assert.DoesNotContain("bad\"</script>", html);
-        Assert.DoesNotContain("<b>key", html);
-        Assert.Contains("key: \"bad\\u0022\\u003C/script\\u003E\\u003Cb\\u003Ekey\"", html);
+        Assert.That(html, Does.Not.Contain("bad\"</script>"));
+        Assert.That(html, Does.Not.Contain("<b>key"));
+        Assert.That(html, Does.Contain("key: \"bad\\u0022\\u003C/script\\u003E\\u003Cb\\u003Ekey\""));
     }
 
-    [Fact]
+    [Test]
     public async Task RequestForm_WithKey_StillRenders_WithGoogleLoaderOnceAndNoLeaflet()
     {
         var user = await factory.CreateUserAsync();
@@ -140,13 +148,13 @@ public sealed class MapsHttpTests(DugtongWebFactory factory) : IClassFixture<Dug
 
         var response = await client.GetAsync("/BloodRequest/Create");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("id=\"map\"", html);
-        Assert.Contains("id=\"Latitude\"", html);
-        Assert.Contains("id=\"Hospital\"", html);
-        Assert.DoesNotContain("leaflet.js", html);
-        Assert.Equal(1, Count(html, BootstrapMarker));
-        Assert.Equal(1, Count(html, "/js/map.js"));
+        Assert.That(html, Does.Contain("id=\"map\""));
+        Assert.That(html, Does.Contain("id=\"Latitude\""));
+        Assert.That(html, Does.Contain("id=\"Hospital\""));
+        Assert.That(html, Does.Not.Contain("leaflet.js"));
+        Assert.That(Count(html, BootstrapMarker), Is.EqualTo(1));
+        Assert.That(Count(html, "/js/map.js"), Is.EqualTo(1));
     }
 }

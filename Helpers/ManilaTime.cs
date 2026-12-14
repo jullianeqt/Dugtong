@@ -14,7 +14,7 @@ public static class ManilaTime
 
     /// <summary>
     /// A Manila wall-clock time (as entered in a datetime-local field) as a UTC instant (Kind Utc).
-    /// The Kind must be Utc: Npgsql refuses to write any other Kind to a <c>timestamp with time zone</c> column.
+    /// The Kind is Utc so the value is unambiguous; SQL Server stores it in a <c>datetime2</c> column as UTC.
     /// </summary>
     public static DateTime ToUtc(DateTime manilaLocal) =>
         DateTime.SpecifyKind(manilaLocal.Subtract(Offset), DateTimeKind.Utc);

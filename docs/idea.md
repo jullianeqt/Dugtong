@@ -71,4 +71,4 @@ Every relevant page carries this disclaimer:
 
 ## 7. Scope of this project
 
-This is a 2nd-year BSCS **Application Development** project built with **ASP.NET Core MVC, EF Core, PostgreSQL, and ASP.NET Core Identity**. Scope is kept to the core coordination loop. Notifications, SMS, chat, directions, and mobile apps are **out of scope**. Maps are used only for location sharing and distance sorting. See [`prd.md`](prd.md) for the full requirements.
+This is a 2nd-year BSCS **Application Development** project built with **ASP.NET Core MVC, EF Core, SQL Server, and ASP.NET Core Identity**. Scope is kept to the core coordination loop. Notifications, SMS, chat, directions, and mobile apps are **out of scope**. Maps are used only for location sharing and distance sorting. See [`prd.md`](prd.md) for the full requirements.

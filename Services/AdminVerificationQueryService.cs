@@ -18,7 +18,7 @@ public class AdminVerificationQueryService(ApplicationDbContext db) : IAdminVeri
         var query = LatestPerUser().Where(v => v.Status == status);
         if (!string.IsNullOrWhiteSpace(q))
         {
-            // PostgreSQL LIKE is case-sensitive, so compare lower-cased values.
+            // Compare lower-cased values so the search is case-insensitive under any collation (incl. SQLite in tests).
             var term = q.Trim().ToLowerInvariant();
             query = query.Where(v => v.User.FullName.ToLower().Contains(term) || (v.User.Email != null && v.User.Email.ToLower().Contains(term)));
         }

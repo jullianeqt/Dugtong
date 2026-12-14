@@ -16,7 +16,7 @@ Start with [`/AGENTS.md`](../AGENTS.md), the source of truth. These docs expand 
 | [security-and-privacy.md](security-and-privacy.md) | Data inventory, authorization matrix, contact/location disclosure, upload security, RA 10173 | Any action touching another user's data |
 | [testing-plan.md](testing-plan.md) | Unit, integration, and manual test cases | Before every PR / demo |
 | [setup-guide.md](setup-guide.md) | Install, DB, secrets, run, troubleshooting | First day |
-| [deployment.md](deployment.md) | Render deployment (Docker web service + Render PostgreSQL), first admin, free-tier limits. The old Azure / SQL Server guide is archived in [deployment-sqlserver-archive.md](deployment-sqlserver-archive.md) | Milestone 11 / deploying |
+| [deployment.md](deployment.md) | Deployment with SQL Server (Docker web service + an external SQL Server / Azure SQL), first admin, limits. The longer Azure / IIS guide is in [deployment-sqlserver-archive.md](deployment-sqlserver-archive.md) | Milestone 11 / deploying |
 | [google-maps-setup.md](google-maps-setup.md) | Google Maps key, APIs to enable, restrictions, no-key fallback | Before using maps / hospital search |
 | [ui-style-guide.md](ui-style-guide.md) | Design system ported from the Figma Make prototype: tokens, components, page patterns | Any view work |
 | [roadmap.md](roadmap.md) | Milestones 01–11 with issues and "done when" | Sprint planning |

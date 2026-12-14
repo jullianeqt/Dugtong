@@ -48,13 +48,13 @@ public sealed class DirectoryServiceTests : IDisposable
         Longitude = 120.98422m,
     };
 
-    [Fact]
+    [Test]
     public async Task SearchBanks_IgnoresLetterCase()
     {
-        Assert.Equal(DirectoryOutcome.Ok, (await _banks.CreateAsync(ValidBank("Makati Medical Center", "Makati"))).Outcome);
+        Assert.That((await _banks.CreateAsync(ValidBank("Makati Medical Center", "Makati"))).Outcome, Is.EqualTo(DirectoryOutcome.Ok));
 
-        Assert.Single(await _banks.SearchAsync("makati med"));
-        Assert.Single(await _banks.SearchAsync("MAKATI"));
+        Assert.That(await _banks.SearchAsync("makati med"), Has.Exactly(1).Items);
+        Assert.That(await _banks.SearchAsync("MAKATI"), Has.Exactly(1).Items);
     }
 
     /// <summary>A drive tomorrow 9 AM to 3 PM, Manila time.</summary>
@@ -108,16 +108,15 @@ public sealed class DirectoryServiceTests : IDisposable
         ics.Replace("\r\n ", "").Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
 
     private static string Property(string ics, string name) =>
-        Assert.Single(Unfold(ics), l => l.StartsWith(name + ":", StringComparison.Ordinal))[(name.Length + 1)..];
+        AssertEx.Single(Unfold(ics), l => l.StartsWith(name + ":", StringComparison.Ordinal))[(name.Length + 1)..];
 
     // ---- Blood banks ----
 
-    [Theory]
-    [InlineData(14.33999, 121.0)]
-    [InlineData(14.79001, 121.0)]
-    [InlineData(14.6, 120.89999)]
-    [InlineData(14.6, 121.14001)]
-    [InlineData(10.3157, 123.8854)] // Cebu remains outside even though it is in the Philippines
+    [TestCase(14.33999, 121.0)]
+    [TestCase(14.79001, 121.0)]
+    [TestCase(14.6, 120.89999)]
+    [TestCase(14.6, 121.14001)]
+    [TestCase(10.3157, 123.8854)] // Cebu remains outside even though it is in the Philippines
     public async Task BankCreate_OutsideMetroManila_IsInvalid_OnLatitude(double lat, double lng)
     {
         var vm = ValidBank();
@@ -126,12 +125,12 @@ public sealed class DirectoryServiceTests : IDisposable
 
         var result = await _banks.CreateAsync(vm);
 
-        Assert.Equal(DirectoryOutcome.Invalid, result.Outcome);
-        Assert.Contains(result.Errors, e => e.Field == nameof(BloodBankFormViewModel.Latitude));
-        Assert.False(await _db.BloodBanks.AnyAsync());
+        Assert.That(result.Outcome, Is.EqualTo(DirectoryOutcome.Invalid));
+        Assert.That(result.Errors.Any(e => e.Field == nameof(BloodBankFormViewModel.Latitude)), Is.True);
+        Assert.That(await _db.BloodBanks.AnyAsync(), Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task BankCreate_TrimsText_AndStoresEmptyOptionalFieldsAsNull()
     {
         var vm = ValidBank(name: "  Test Blood Bank  ", city: " Manila ");
@@ -141,47 +140,44 @@ public sealed class DirectoryServiceTests : IDisposable
 
         var result = await _banks.CreateAsync(vm);
 
-        Assert.Equal(DirectoryOutcome.Ok, result.Outcome);
+        Assert.That(result.Outcome, Is.EqualTo(DirectoryOutcome.Ok));
         var bank = await _banks.FindAsync(result.Id!.Value);
-        Assert.NotNull(bank);
-        Assert.Equal("Test Blood Bank", bank.Name);
-        Assert.Equal("Manila", bank.City);
-        Assert.Null(bank.AddressLine);
-        Assert.Null(bank.Phone);
-        Assert.Equal("Mon–Fri 8 AM–5 PM", bank.Hours);
+        Assert.That(bank, Is.Not.Null);
+        Assert.That(bank.Name, Is.EqualTo("Test Blood Bank"));
+        Assert.That(bank.City, Is.EqualTo("Manila"));
+        Assert.That(bank.AddressLine, Is.Null);
+        Assert.That(bank.Phone, Is.Null);
+        Assert.That(bank.Hours, Is.EqualTo("Mon–Fri 8 AM–5 PM"));
     }
 
-    [Fact]
+    [Test]
     public async Task BankList_FiltersByCity_AndSortsByCityThenName()
     {
         foreach (var (name, city) in new[] { ("Zeta Bank", "Pasig"), ("Beta Bank", "Manila"), ("Alpha Bank", "Pasig"), ("Alpha Bank", "Manila") })
-            Assert.Equal(DirectoryOutcome.Ok, (await _banks.CreateAsync(ValidBank(name, city))).Outcome);
+            Assert.That((await _banks.CreateAsync(ValidBank(name, city))).Outcome, Is.EqualTo(DirectoryOutcome.Ok));
 
         var all = await _banks.ListAsync(null);
-        Assert.Equal(
-            ["Manila/Alpha Bank", "Manila/Beta Bank", "Pasig/Alpha Bank", "Pasig/Zeta Bank"],
-            all.Select(b => $"{b.City}/{b.Name}"));
+        Assert.That(all.Select(b => $"{b.City}/{b.Name}"), Is.EqualTo(["Manila/Alpha Bank", "Manila/Beta Bank", "Pasig/Alpha Bank", "Pasig/Zeta Bank"]));
 
         var pasig = await _banks.ListAsync("Pasig");
-        Assert.Equal(["Alpha Bank", "Zeta Bank"], pasig.Select(b => b.Name));
-        Assert.All(pasig, b => Assert.Equal("Pasig", b.City));
+        Assert.That(pasig.Select(b => b.Name), Is.EqualTo(["Alpha Bank", "Zeta Bank"]));
+        AssertEx.All(pasig, b => Assert.That(b.City, Is.EqualTo("Pasig")));
 
-        Assert.Equal(4, (await _banks.ListAsync("  ")).Count);
+        Assert.That((await _banks.ListAsync("  ")).Count, Is.EqualTo(4));
     }
 
-    [Fact]
+    [Test]
     public async Task BankCities_AreDistinctAndSorted()
     {
         foreach (var (name, city) in new[] { ("A", "Pasig"), ("B", "Manila"), ("C", "Pasig"), ("D", "Quezon City") })
             await _banks.CreateAsync(ValidBank(name, city));
 
-        Assert.Equal(["Manila", "Pasig", "Quezon City"], await _banks.CitiesAsync());
+        Assert.That(await _banks.CitiesAsync(), Is.EqualTo(["Manila", "Pasig", "Quezon City"]));
     }
 
-    [Theory]
-    [InlineData("Bangkok")]
-    [InlineData("Cebu City")]
-    [InlineData("Manila City")]
+    [TestCase("Bangkok")]
+    [TestCase("Cebu City")]
+    [TestCase("Manila City")]
     public async Task BankCreate_NoncanonicalCity_IsInvalid_EvenWithoutPin(string city)
     {
         var vm = ValidBank(city: city);
@@ -190,12 +186,12 @@ public sealed class DirectoryServiceTests : IDisposable
 
         var result = await _banks.CreateAsync(vm);
 
-        Assert.Equal(DirectoryOutcome.Invalid, result.Outcome);
-        Assert.Contains(result.Errors, e => e.Field == nameof(vm.City));
-        Assert.False(await _db.BloodBanks.AnyAsync());
+        Assert.That(result.Outcome, Is.EqualTo(DirectoryOutcome.Invalid));
+        Assert.That(result.Errors.Any(e => e.Field == nameof(vm.City)), Is.True);
+        Assert.That(await _db.BloodBanks.AnyAsync(), Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task BankCreate_AddressOnly_IsPublic_AndPinUpdatesRoundOrClear()
     {
         var vm = ValidBank();
@@ -204,30 +200,29 @@ public sealed class DirectoryServiceTests : IDisposable
         vm.Longitude = null;
 
         var created = await _banks.CreateAsync(vm);
-        Assert.Equal(DirectoryOutcome.Ok, created.Outcome);
-        var bank = Assert.Single(await _banks.ListAsync(null));
-        Assert.Equal("1 Test Street", bank.AddressLine);
-        Assert.Null(bank.Latitude);
-        Assert.Null(bank.Longitude);
+        Assert.That(created.Outcome, Is.EqualTo(DirectoryOutcome.Ok));
+        var bank = AssertEx.Single(await _banks.ListAsync(null));
+        Assert.That(bank.AddressLine, Is.EqualTo("1 Test Street"));
+        Assert.That(bank.Latitude, Is.Null);
+        Assert.That(bank.Longitude, Is.Null);
 
         vm.Latitude = 14.599516m;
         vm.Longitude = 120.984224m;
-        Assert.Equal(DirectoryOutcome.Ok, (await _banks.UpdateAsync(bank.BloodBankId, vm)).Outcome);
+        Assert.That((await _banks.UpdateAsync(bank.BloodBankId, vm)).Outcome, Is.EqualTo(DirectoryOutcome.Ok));
         var pinned = await _banks.FindAsync(bank.BloodBankId);
-        Assert.Equal(14.59952m, pinned!.Latitude);
-        Assert.Equal(120.98422m, pinned.Longitude);
+        Assert.That(pinned!.Latitude, Is.EqualTo(14.59952m));
+        Assert.That(pinned.Longitude, Is.EqualTo(120.98422m));
 
         vm.Latitude = null;
         vm.Longitude = null;
-        Assert.Equal(DirectoryOutcome.Ok, (await _banks.UpdateAsync(bank.BloodBankId, vm)).Outcome);
+        Assert.That((await _banks.UpdateAsync(bank.BloodBankId, vm)).Outcome, Is.EqualTo(DirectoryOutcome.Ok));
         var cleared = await _banks.FindAsync(bank.BloodBankId);
-        Assert.Null(cleared!.Latitude);
-        Assert.Null(cleared.Longitude);
+        Assert.That(cleared!.Latitude, Is.Null);
+        Assert.That(cleared.Longitude, Is.Null);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [TestCase(true)]
+    [TestCase(false)]
     public async Task BankCreate_PartialPin_IsInvalid(bool missingLatitude)
     {
         var vm = ValidBank();
@@ -236,14 +231,13 @@ public sealed class DirectoryServiceTests : IDisposable
 
         var result = await _banks.CreateAsync(vm);
 
-        Assert.Equal(DirectoryOutcome.Invalid, result.Outcome);
-        Assert.Contains(result.Errors, e => e.Field == nameof(vm.Latitude));
-        Assert.False(await _db.BloodBanks.AnyAsync());
+        Assert.That(result.Outcome, Is.EqualTo(DirectoryOutcome.Invalid));
+        Assert.That(result.Errors.Any(e => e.Field == nameof(vm.Latitude)), Is.True);
+        Assert.That(await _db.BloodBanks.AnyAsync(), Is.False);
     }
 
-    [Theory]
-    [InlineData("Bangkok", 14.6, 121.0)]
-    [InlineData("Manila", 10.3157, 123.8854)]
+    [TestCase("Bangkok", 14.6, 121.0)]
+    [TestCase("Manila", 10.3157, 123.8854)]
     public async Task BankUpdate_InvalidLocation_LeavesExistingRowUnchanged(string city, double lat, double lng)
     {
         var created = await _banks.CreateAsync(ValidBank());
@@ -253,15 +247,15 @@ public sealed class DirectoryServiceTests : IDisposable
 
         var result = await _banks.UpdateAsync(created.Id!.Value, vm);
 
-        Assert.Equal(DirectoryOutcome.Invalid, result.Outcome);
+        Assert.That(result.Outcome, Is.EqualTo(DirectoryOutcome.Invalid));
         var bank = await _banks.FindAsync(created.Id.Value);
-        Assert.Equal("Test Blood Bank", bank!.Name);
-        Assert.Equal("Manila", bank.City);
-        Assert.Equal(14.59951m, bank.Latitude);
-        Assert.Equal(120.98422m, bank.Longitude);
+        Assert.That(bank!.Name, Is.EqualTo("Test Blood Bank"));
+        Assert.That(bank.City, Is.EqualTo("Manila"));
+        Assert.That(bank.Latitude, Is.EqualTo(14.59951m));
+        Assert.That(bank.Longitude, Is.EqualTo(120.98422m));
     }
 
-    [Fact]
+    [Test]
     public async Task BankPublicLists_ExcludeInvalidLegacyLocations_AdminCanManageThem()
     {
         var publicBank = await _banks.CreateAsync(ValidBank());
@@ -275,34 +269,32 @@ public sealed class DirectoryServiceTests : IDisposable
         _db.BloodBanks.AddRange(legacy);
         await _db.SaveChangesAsync();
 
-        Assert.Equal(publicBank.Id, Assert.Single(await _banks.ListAsync(null)).BloodBankId);
-        Assert.Empty(await _banks.ListAsync("Bangkok"));
-        Assert.Equal(["Manila"], await _banks.CitiesAsync());
+        Assert.That(AssertEx.Single(await _banks.ListAsync(null)).BloodBankId, Is.EqualTo(publicBank.Id));
+        Assert.That(await _banks.ListAsync("Bangkok"), Is.Empty);
+        Assert.That(await _banks.CitiesAsync(), Is.EqualTo(["Manila"]));
         var adminBanks = await _banks.ListAllAsync();
-        Assert.All(legacy, bank => Assert.Contains(adminBanks, b => b.BloodBankId == bank.BloodBankId));
+        AssertEx.All(legacy, bank => Assert.That(adminBanks.Any(b => b.BloodBankId == bank.BloodBankId), Is.True));
 
         var outside = legacy[1];
-        Assert.NotNull(await _banks.FindAsync(outside.BloodBankId));
-        Assert.Equal(DirectoryOutcome.Ok,
-            (await _banks.UpdateAsync(outside.BloodBankId, ValidBank("Corrected bank", "Pasig"))).Outcome);
-        Assert.Equal("Corrected bank", Assert.Single(await _banks.ListAsync("Pasig")).Name);
-        Assert.True(await _banks.DeleteAsync(legacy[0].BloodBankId));
+        Assert.That(await _banks.FindAsync(outside.BloodBankId), Is.Not.Null);
+        Assert.That((await _banks.UpdateAsync(outside.BloodBankId, ValidBank("Corrected bank", "Pasig"))).Outcome, Is.EqualTo(DirectoryOutcome.Ok));
+        Assert.That(AssertEx.Single(await _banks.ListAsync("Pasig")).Name, Is.EqualTo("Corrected bank"));
+        Assert.That(await _banks.DeleteAsync(legacy[0].BloodBankId), Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task BankUpdateAndDelete_MissingId_AreNotFound()
     {
         var update = await _banks.UpdateAsync(999, ValidBank());
 
-        Assert.Equal(DirectoryOutcome.NotFound, update.Outcome);
-        Assert.False(await _banks.DeleteAsync(999));
+        Assert.That(update.Outcome, Is.EqualTo(DirectoryOutcome.NotFound));
+        Assert.That(await _banks.DeleteAsync(999), Is.False);
     }
 
     // ---- Blood drives ----
 
-    [Theory]
-    [InlineData(0)]      // ends when it starts
-    [InlineData(-60)]    // ends before it starts
+    [TestCase(0)]      // ends when it starts
+    [TestCase(-60)]    // ends before it starts
     public async Task DriveCreate_EndNotAfterStart_IsInvalid(int endOffsetMinutes)
     {
         var vm = ValidDrive();
@@ -310,12 +302,12 @@ public sealed class DirectoryServiceTests : IDisposable
 
         var result = await _drives.CreateAsync(vm);
 
-        Assert.Equal(DirectoryOutcome.Invalid, result.Outcome);
-        Assert.Contains(result.Errors, e => e.Field == nameof(BloodDriveFormViewModel.EndsAt));
-        Assert.False(await _db.BloodDrives.AnyAsync());
+        Assert.That(result.Outcome, Is.EqualTo(DirectoryOutcome.Invalid));
+        Assert.That(result.Errors.Any(e => e.Field == nameof(BloodDriveFormViewModel.EndsAt)), Is.True);
+        Assert.That(await _db.BloodDrives.AnyAsync(), Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task DriveCreate_EndingInThePast_IsInvalid()
     {
         var vm = ValidDrive();
@@ -324,27 +316,27 @@ public sealed class DirectoryServiceTests : IDisposable
 
         var result = await _drives.CreateAsync(vm);
 
-        Assert.Equal(DirectoryOutcome.Invalid, result.Outcome);
-        Assert.Contains(result.Errors, e => e.Field == nameof(BloodDriveFormViewModel.EndsAt));
+        Assert.That(result.Outcome, Is.EqualTo(DirectoryOutcome.Invalid));
+        Assert.That(result.Errors.Any(e => e.Field == nameof(BloodDriveFormViewModel.EndsAt)), Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task DriveCreate_StoresManilaInputAsUtc()
     {
         var result = await _drives.CreateAsync(ValidDrive());
 
-        Assert.Equal(DirectoryOutcome.Ok, result.Outcome);
+        Assert.That(result.Outcome, Is.EqualTo(DirectoryOutcome.Ok));
         var drive = await _drives.FindAsync(result.Id!.Value);
-        Assert.NotNull(drive);
-        Assert.Equal("Iloilo City", drive.City);
-        Assert.Equal(10.7202m, drive.Latitude);
-        Assert.Equal(122.5621m, drive.Longitude);
-        Assert.Equal(new DateTime(2026, 11, 26, 1, 0, 0), drive.StartsAt);
-        Assert.Equal(new DateTime(2026, 11, 26, 7, 0, 0), drive.EndsAt);
-        Assert.Equal(new DateTime(2026, 11, 26, 9, 0, 0), BloodDriveFormViewModel.FromEntity(drive).StartsAt);
+        Assert.That(drive, Is.Not.Null);
+        Assert.That(drive.City, Is.EqualTo("Iloilo City"));
+        Assert.That(drive.Latitude, Is.EqualTo(10.7202m));
+        Assert.That(drive.Longitude, Is.EqualTo(122.5621m));
+        Assert.That(drive.StartsAt, Is.EqualTo(new DateTime(2026, 11, 26, 1, 0, 0)));
+        Assert.That(drive.EndsAt, Is.EqualTo(new DateTime(2026, 11, 26, 7, 0, 0)));
+        Assert.That(BloodDriveFormViewModel.FromEntity(drive).StartsAt, Is.EqualTo(new DateTime(2026, 11, 26, 9, 0, 0)));
     }
 
-    [Fact]
+    [Test]
     public async Task DriveListUpcoming_ExcludesEndedDrives_AndOrdersByStart()
     {
         SeedDrive("Later", Now.AddDays(5), Now.AddDays(5).AddHours(6));
@@ -354,20 +346,20 @@ public sealed class DirectoryServiceTests : IDisposable
 
         var upcoming = await _drives.ListUpcomingAsync();
 
-        Assert.Equal(["In progress", "Sooner", "Later"], upcoming.Select(d => d.Title));
+        Assert.That(upcoming.Select(d => d.Title), Is.EqualTo(["In progress", "Sooner", "Later"]));
     }
 
-    [Fact]
+    [Test]
     public void DriveHasEnded_IsTrueFromTheEndTimeOn()
     {
-        Assert.False(_drives.HasEnded(new BloodDrive { StartsAt = Now.AddHours(-1), EndsAt = Now.AddMinutes(1) }));
-        Assert.True(_drives.HasEnded(new BloodDrive { StartsAt = Now.AddHours(-1), EndsAt = Now }));
-        Assert.True(_drives.HasEnded(new BloodDrive { StartsAt = Now.AddHours(-2), EndsAt = Now.AddHours(-1) }));
+        Assert.That(_drives.HasEnded(new BloodDrive { StartsAt = Now.AddHours(-1), EndsAt = Now.AddMinutes(1) }), Is.False);
+        Assert.That(_drives.HasEnded(new BloodDrive { StartsAt = Now.AddHours(-1), EndsAt = Now }), Is.True);
+        Assert.That(_drives.HasEnded(new BloodDrive { StartsAt = Now.AddHours(-2), EndsAt = Now.AddHours(-1) }), Is.True);
     }
 
     // ---- BuildCalendar ----
 
-    [Fact]
+    [Test]
     public void Calendar_UsesCrlf_AndFoldsLinesAt75Octets()
     {
         var title = string.Concat(Enumerable.Repeat("Dugo para sa Parañaque — ", 6)).Trim();
@@ -375,22 +367,22 @@ public sealed class DirectoryServiceTests : IDisposable
 
         var ics = _drives.BuildCalendar(CalendarDrive(title: title, details: details), DetailsUrl);
 
-        Assert.EndsWith("\r\n", ics, StringComparison.Ordinal);
+        Assert.That(ics, Does.EndWith("\r\n"));
         var physical = ics[..^2].Split("\r\n");
-        Assert.All(physical, line =>
+        AssertEx.All(physical, line =>
         {
-            Assert.DoesNotContain("\r", line, StringComparison.Ordinal);
-            Assert.DoesNotContain("\n", line, StringComparison.Ordinal);
-            Assert.True(Encoding.UTF8.GetByteCount(line) <= 75, $"Line longer than 75 octets: {line}");
+            Assert.That(line, Does.Not.Contain("\r"));
+            Assert.That(line, Does.Not.Contain("\n"));
+            Assert.That(Encoding.UTF8.GetByteCount(line) <= 75, Is.True, $"Line longer than 75 octets: {line}");
         });
-        Assert.Contains(physical, l => l.StartsWith(' '));                       // something was folded
-        Assert.Equal(title, Property(ics, "SUMMARY"));                           // and unfolds losslessly
-        Assert.StartsWith(details, Property(ics, "DESCRIPTION"), StringComparison.Ordinal);
-        Assert.Equal("BEGIN:VCALENDAR", physical[0]);
-        Assert.Equal("END:VCALENDAR", physical[^1]);
+        Assert.That(physical.Any(l => l.StartsWith(' ')), Is.True);                       // something was folded
+        Assert.That(Property(ics, "SUMMARY"), Is.EqualTo(title));                           // and unfolds losslessly
+        Assert.That(Property(ics, "DESCRIPTION"), Does.StartWith(details));
+        Assert.That(physical[0], Is.EqualTo("BEGIN:VCALENDAR"));
+        Assert.That(physical[^1], Is.EqualTo("END:VCALENDAR"));
     }
 
-    [Fact]
+    [Test]
     public void Calendar_EscapesTextValues()
     {
         var drive = CalendarDrive(
@@ -401,26 +393,26 @@ public sealed class DirectoryServiceTests : IDisposable
 
         var ics = _drives.BuildCalendar(drive, DetailsUrl);
 
-        Assert.Equal(@"Drive\; A\, B \\ C\nNext", Property(ics, "SUMMARY"));
-        Assert.Equal(@"Hall\; 2\, East\, Cebu City", Property(ics, "LOCATION"));
-        Assert.Equal(@"Line 1\nLine 2\; bring ID\, water\n\n" + DetailsUrl, Property(ics, "DESCRIPTION"));
+        Assert.That(Property(ics, "SUMMARY"), Is.EqualTo(@"Drive\; A\, B \\ C\nNext"));
+        Assert.That(Property(ics, "LOCATION"), Is.EqualTo(@"Hall\; 2\, East\, Cebu City"));
+        Assert.That(Property(ics, "DESCRIPTION"), Is.EqualTo(@"Line 1\nLine 2\; bring ID\, water\n\n" + DetailsUrl));
     }
 
-    [Fact]
+    [Test]
     public void Calendar_HasUtcTimes_Uid_Url_AndGeo()
     {
         var ics = _drives.BuildCalendar(CalendarDrive(), DetailsUrl);
 
-        Assert.Equal("20261201T010000Z", Property(ics, "DTSTART"));
-        Assert.Equal("20261201T073000Z", Property(ics, "DTEND"));
-        Assert.Equal("20261125T040000Z", Property(ics, "DTSTAMP"));
-        Assert.Equal("blood-drive-7@dugtong", Property(ics, "UID"));
-        Assert.Equal(DetailsUrl, Property(ics, "URL"));
-        Assert.Equal("10.31570;123.88540", Property(ics, "GEO"));
-        Assert.Single(Unfold(ics), l => l == "BEGIN:VEVENT");
+        Assert.That(Property(ics, "DTSTART"), Is.EqualTo("20261201T010000Z"));
+        Assert.That(Property(ics, "DTEND"), Is.EqualTo("20261201T073000Z"));
+        Assert.That(Property(ics, "DTSTAMP"), Is.EqualTo("20261125T040000Z"));
+        Assert.That(Property(ics, "UID"), Is.EqualTo("blood-drive-7@dugtong"));
+        Assert.That(Property(ics, "URL"), Is.EqualTo(DetailsUrl));
+        Assert.That(Property(ics, "GEO"), Is.EqualTo("10.31570;123.88540"));
+        AssertEx.Single(Unfold(ics), l => l == "BEGIN:VEVENT");
     }
 
-    [Fact]
+    [Test]
     public void Calendar_NewlineInDetails_CannotInjectAProperty()
     {
         var drive = CalendarDrive(details: "Bring ID\r\nDTSTART:19990101T000000Z\nX-INJECTED:1\rEND:VEVENT");
@@ -428,62 +420,62 @@ public sealed class DirectoryServiceTests : IDisposable
         var ics = _drives.BuildCalendar(drive, DetailsUrl);
 
         var lines = Unfold(ics);
-        Assert.Equal("20261201T010000Z", Property(ics, "DTSTART"));
-        Assert.DoesNotContain(lines, l => l.StartsWith("X-INJECTED", StringComparison.Ordinal));
-        Assert.Single(lines, l => l == "END:VEVENT");
+        Assert.That(Property(ics, "DTSTART"), Is.EqualTo("20261201T010000Z"));
+        Assert.That(lines.Any(l => l.StartsWith("X-INJECTED", StringComparison.Ordinal)), Is.False);
+        AssertEx.Single(lines, l => l == "END:VEVENT");
     }
 
     // ---- Stories ----
 
-    [Fact]
+    [Test]
     public async Task StoryCreate_UnknownPhotoKey_IsInvalid_KnownKeyIsAccepted()
     {
         var bad = await _stories.CreateAsync(ValidStory(photoKey: "not-a-photo"));
 
-        Assert.Equal(DirectoryOutcome.Invalid, bad.Outcome);
-        Assert.Contains(bad.Errors, e => e.Field == nameof(StoryFormViewModel.PhotoKey));
-        Assert.False(await _db.Stories.AnyAsync());
+        Assert.That(bad.Outcome, Is.EqualTo(DirectoryOutcome.Invalid));
+        Assert.That(bad.Errors.Any(e => e.Field == nameof(StoryFormViewModel.PhotoKey)), Is.True);
+        Assert.That(await _db.Stories.AnyAsync(), Is.False);
 
         var good = await _stories.CreateAsync(ValidStory(photoKey: Photos.Nurse.Key));
-        Assert.Equal(DirectoryOutcome.Ok, good.Outcome);
-        Assert.Equal(Photos.Nurse.Key, (await _stories.FindAsync(good.Id!.Value))!.PhotoKey);
+        Assert.That(good.Outcome, Is.EqualTo(DirectoryOutcome.Ok));
+        Assert.That((await _stories.FindAsync(good.Id!.Value))!.PhotoKey, Is.EqualTo(Photos.Nurse.Key));
     }
 
-    [Fact]
+    [Test]
     public async Task StoryPublishedAt_SetOnFirstPublish_KeptWhilePublished_ClearedOnUnpublish()
     {
         var created = await _stories.CreateAsync(ValidStory(published: false));
         var id = created.Id!.Value;
-        Assert.Null((await _stories.FindAsync(id))!.PublishedAt);
+        Assert.That((await _stories.FindAsync(id))!.PublishedAt, Is.Null);
 
         _clock.Advance(TimeSpan.FromHours(1));
         var firstPublish = Now.AddHours(1);
         await _stories.UpdateAsync(id, ValidStory(published: true));
-        Assert.Equal(firstPublish, (await _stories.FindAsync(id))!.PublishedAt);
+        Assert.That((await _stories.FindAsync(id))!.PublishedAt, Is.EqualTo(firstPublish));
 
         _clock.Advance(TimeSpan.FromHours(1));
         var edit = ValidStory(published: true);
         edit.Title = "An edited title";
         await _stories.UpdateAsync(id, edit);
         var edited = (await _stories.FindAsync(id))!;
-        Assert.Equal("An edited title", edited.Title);
-        Assert.Equal(firstPublish, edited.PublishedAt);
+        Assert.That(edited.Title, Is.EqualTo("An edited title"));
+        Assert.That(edited.PublishedAt, Is.EqualTo(firstPublish));
 
         await _stories.UpdateAsync(id, ValidStory(published: false));
         var unpublished = (await _stories.FindAsync(id))!;
-        Assert.False(unpublished.IsPublished);
-        Assert.Null(unpublished.PublishedAt);
+        Assert.That(unpublished.IsPublished, Is.False);
+        Assert.That(unpublished.PublishedAt, Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task StoryCreate_Published_SetsPublishedAtToNow()
     {
         var result = await _stories.CreateAsync(ValidStory(published: true));
 
-        Assert.Equal(Now, (await _stories.FindAsync(result.Id!.Value))!.PublishedAt);
+        Assert.That((await _stories.FindAsync(result.Id!.Value))!.PublishedAt, Is.EqualTo(Now));
     }
 
-    [Fact]
+    [Test]
     public async Task StoryListPublished_ExcludesUnpublished()
     {
         var draft = ValidStory(published: false);
@@ -493,6 +485,6 @@ public sealed class DirectoryServiceTests : IDisposable
 
         var published = await _stories.ListPublishedAsync();
 
-        Assert.Equal(["A test story"], published.Select(s => s.Title));
+        Assert.That(published.Select(s => s.Title), Is.EqualTo(["A test story"]));
     }
 }

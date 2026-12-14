@@ -63,16 +63,16 @@ public sealed class PublicStatsServiceTests : IDisposable
         return r;
     }
 
-    [Fact]
+    [Test]
     public async Task EmptyDatabase_ReturnsZeros()
     {
         var stats = await _sut.GetAsync();
 
-        Assert.Equal(new PublicStats(0, 0, 0, 0), stats);
-        Assert.True(stats.IsEmpty);
+        Assert.That(stats, Is.EqualTo(new PublicStats(0, 0, 0, 0)));
+        Assert.That(stats.IsEmpty, Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task VerifiedDonors_CountsOnlyAccountsWhoseLatestVerificationIsApproved()
     {
         AddUser(VerificationStatus.Approved);
@@ -84,11 +84,11 @@ public sealed class PublicStatsServiceTests : IDisposable
 
         var stats = await _sut.GetAsync();
 
-        Assert.Equal(2, stats.VerifiedDonors);
-        Assert.False(stats.IsEmpty);
+        Assert.That(stats.VerifiedDonors, Is.EqualTo(2));
+        Assert.That(stats.IsEmpty, Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task OpenRequests_UsesEffectiveStatus_AndDoesNotSaveExpiry()
     {
         var requester = AddUser(VerificationStatus.Approved);
@@ -103,13 +103,13 @@ public sealed class PublicStatsServiceTests : IDisposable
 
         var stats = await _sut.GetAsync();
 
-        Assert.Equal(2, stats.OpenRequests);
-        Assert.Equal(2, stats.FulfilledRequests);
+        Assert.That(stats.OpenRequests, Is.EqualTo(2));
+        Assert.That(stats.FulfilledRequests, Is.EqualTo(2));
         _db.ChangeTracker.Clear();
-        Assert.Equal(RequestStatus.Open, (await _db.BloodRequests.SingleAsync(r => r.BloodRequestId == pastOpen.BloodRequestId)).Status);
+        Assert.That((await _db.BloodRequests.SingleAsync(r => r.BloodRequestId == pastOpen.BloodRequestId)).Status, Is.EqualTo(RequestStatus.Open));
     }
 
-    [Fact]
+    [Test]
     public async Task CompletedDonations_CountsDonationHistoryRows()
     {
         var donor = AddUser(VerificationStatus.Approved);
@@ -120,6 +120,6 @@ public sealed class PublicStatsServiceTests : IDisposable
             new DonationHistory { DonorProfileId = donor.DonorProfile!.DonorProfileId, DonationDate = new DateOnly(2026, 6, 1), Hospital = "Fake Hospital", CreatedAt = Now });
         _db.SaveChanges();
 
-        Assert.Equal(2, (await _sut.GetAsync()).CompletedDonations);
+        Assert.That((await _sut.GetAsync()).CompletedDonations, Is.EqualTo(2));
     }
 }

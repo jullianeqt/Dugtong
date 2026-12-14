@@ -7,8 +7,16 @@ using Microsoft.EntityFrameworkCore;
 namespace Dugtong.Tests.Integration;
 
 /// <summary>Verification gating over HTTP (I3, I4, I5, I6, I27) and own-request rules (I13).</summary>
-public sealed class GatingHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class GatingHttpTests
 {
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
     private Dictionary<string, string> ValidRequestForm() => new()
     {
         ["PatientInitials"] = "J.D.", ["BloodType"] = "APositive", ["Hospital"] = "Sample Medical Center",
@@ -16,9 +24,9 @@ public sealed class GatingHttpTests(DugtongWebFactory factory) : IClassFixture<D
         ["Deadline"] = factory.LocalNow.AddDays(3).ToString("yyyy-MM-ddTHH:mm"),
     };
 
-    [Theory] // I3
-    [InlineData(VerificationStatus.Pending)]
-    [InlineData(VerificationStatus.Rejected)]
+    // I3
+    [TestCase(VerificationStatus.Pending)]
+    [TestCase(VerificationStatus.Rejected)]
     public async Task UnverifiedUser_CannotCreateRequest(VerificationStatus status)
     {
         var user = await factory.CreateUserAsync(verification: status);
@@ -27,12 +35,12 @@ public sealed class GatingHttpTests(DugtongWebFactory factory) : IClassFixture<D
         var page = await client.GetAsync("/BloodRequest/Create");
         var post = await DugtongWebFactory.PostAsync(client, "/BloodRequest/Create", ValidRequestForm());
 
-        Assert.Equal("/Verification", page.Headers.Location!.OriginalString);
-        Assert.Equal("/Verification", post.Headers.Location!.OriginalString);
-        Assert.Empty(await factory.WithDbAsync(db => db.BloodRequests.Where(r => r.RequesterId == user.Id).ToListAsync()));
+        Assert.That(page.Headers.Location!.OriginalString, Is.EqualTo("/Verification"));
+        Assert.That(post.Headers.Location!.OriginalString, Is.EqualTo("/Verification"));
+        Assert.That(await factory.WithDbAsync(db => db.BloodRequests.Where(r => r.RequesterId == user.Id).ToListAsync()), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task VerifiedUser_CanCreateRequest()
     {
         var user = await factory.CreateUserAsync();
@@ -52,15 +60,15 @@ public sealed class GatingHttpTests(DugtongWebFactory factory) : IClassFixture<D
         var form = ValidRequestForm();
         form["BloodBankId"] = bankId.ToString();
 
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/BloodRequest/Create")).StatusCode);
+        Assert.That((await client.GetAsync("/BloodRequest/Create")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var post = await DugtongWebFactory.PostAsync(client, "/BloodRequest/Create", form, tokenPage: "/BloodRequest/Create");
 
-        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
-        var saved = Assert.Single(await factory.WithDbAsync(db => db.BloodRequests.Where(r => r.RequesterId == user.Id).ToListAsync()));
-        Assert.Equal(RequestStatus.Open, saved.Status);
+        Assert.That(post.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        var saved = AssertEx.Single(await factory.WithDbAsync(db => db.BloodRequests.Where(r => r.RequesterId == user.Id).ToListAsync()));
+        Assert.That(saved.Status, Is.EqualTo(RequestStatus.Open));
     }
 
-    [Fact] // I4
+    [Test] // I4
     public async Task UnverifiedUser_CannotAccept()
     {
         var owner = await factory.CreateUserAsync(BloodType.APositive);
@@ -69,12 +77,12 @@ public sealed class GatingHttpTests(DugtongWebFactory factory) : IClassFixture<D
 
         var response = await DugtongWebFactory.PostAsync(await factory.LoginAsync(unverified), $"/DonationResponse/Accept/{id}");
 
-        Assert.Equal("/Verification", response.Headers.Location!.OriginalString);
-        Assert.Empty(await factory.WithDbAsync(db => db.DonationResponses.Where(r => r.BloodRequestId == id).ToListAsync()));
-        Assert.Equal(RequestStatus.Open, await factory.WithDbAsync(db => db.BloodRequests.Where(r => r.BloodRequestId == id).Select(r => r.Status).SingleAsync()));
+        Assert.That(response.Headers.Location!.OriginalString, Is.EqualTo("/Verification"));
+        Assert.That(await factory.WithDbAsync(db => db.DonationResponses.Where(r => r.BloodRequestId == id).ToListAsync()), Is.Empty);
+        Assert.That(await factory.WithDbAsync(db => db.BloodRequests.Where(r => r.BloodRequestId == id).Select(r => r.Status).SingleAsync()), Is.EqualTo(RequestStatus.Open));
     }
 
-    [Fact] // I5
+    [Test] // I5
     public async Task UnverifiedDonor_NeverAppearsInRequesterMatchList()
     {
         var owner = await factory.CreateUserAsync(BloodType.APositive);
@@ -84,11 +92,11 @@ public sealed class GatingHttpTests(DugtongWebFactory factory) : IClassFixture<D
 
         var html = await (await factory.LoginAsync(owner)).GetStringAsync($"/BloodRequest/Details/{id}");
 
-        Assert.Contains("Taguig", html);
-        Assert.DoesNotContain("Pasay", html);
+        Assert.That(html, Does.Contain("Taguig"));
+        Assert.That(html, Does.Not.Contain("Pasay"));
     }
 
-    [Fact] // I5, rule 1: a request from an unverified account is not offered to donors
+    [Test] // I5, rule 1: a request from an unverified account is not offered to donors
     public async Task RequestOfUnverifiedAccount_IsNotShownToDonors()
     {
         var pending = await factory.CreateUserAsync(BloodType.APositive, VerificationStatus.Pending);
@@ -97,10 +105,10 @@ public sealed class GatingHttpTests(DugtongWebFactory factory) : IClassFixture<D
 
         var html = await (await factory.LoginAsync(donor)).GetStringAsync("/Donor/Requests");
 
-        Assert.DoesNotContain("Unverified Requester Hospital", html);
+        Assert.That(html, Does.Not.Contain("Unverified Requester Hospital"));
     }
 
-    [Fact] // I13
+    [Test] // I13
     public async Task OwnRequest_CannotBeAccepted_AndIsNotInOwnDonorList()
     {
         var user = await factory.CreateUserAsync(BloodType.ONegative);
@@ -110,26 +118,26 @@ public sealed class GatingHttpTests(DugtongWebFactory factory) : IClassFixture<D
         var list = await client.GetStringAsync("/Donor/Requests");
         await DugtongWebFactory.PostAsync(client, $"/DonationResponse/Accept/{id}");
 
-        Assert.DoesNotContain("Own Request Hospital", list);
-        Assert.Empty(await factory.WithDbAsync(db => db.DonationResponses.Where(r => r.BloodRequestId == id).ToListAsync()));
+        Assert.That(list, Does.Not.Contain("Own Request Hospital"));
+        Assert.That(await factory.WithDbAsync(db => db.DonationResponses.Where(r => r.BloodRequestId == id).ToListAsync()), Is.Empty);
     }
 
-    [Fact] // I6 over HTTP: admin approval makes the user verified; before it, gated
+    [Test] // I6 over HTTP: admin approval makes the user verified; before it, gated
     public async Task AdminApproval_UnlocksGatedActions()
     {
         var user = await factory.CreateUserAsync(verification: VerificationStatus.Pending);
         var client = await factory.LoginAsync(user);
-        Assert.Equal("/Verification", (await client.GetAsync("/BloodRequest/Create")).Headers.Location!.OriginalString);
+        Assert.That((await client.GetAsync("/BloodRequest/Create")).Headers.Location!.OriginalString, Is.EqualTo("/Verification"));
 
         var verificationId = await factory.WithDbAsync(db => db.AccountVerifications.Where(v => v.UserId == user.Id).Select(v => v.AccountVerificationId).SingleAsync());
         var admin = await factory.LoginAsync(await factory.CreateUserAsync(admin: true, verification: null));
         var approve = await DugtongWebFactory.PostAsync(admin, $"/Admin/Verifications/{verificationId}/Approve", tokenPage: "/Admin");
 
-        Assert.Equal(HttpStatusCode.Redirect, approve.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/BloodRequest/Create")).StatusCode);
+        Assert.That(approve.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That((await client.GetAsync("/BloodRequest/Create")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
-    [Fact] // I27
+    [Test] // I27
     public async Task ModeSwitch_DoesNotChangeWhatTheServerAllows()
     {
         var verified = await factory.CreateUserAsync();
@@ -140,19 +148,19 @@ public sealed class GatingHttpTests(DugtongWebFactory factory) : IClassFixture<D
         // Verified: may create requests in either mode (and open the donor list in either mode).
         for (var i = 0; i < 2; i++)
         {
-            Assert.Equal(HttpStatusCode.OK, (await vClient.GetAsync("/BloodRequest/Create")).StatusCode);
-            Assert.Equal(HttpStatusCode.OK, (await vClient.GetAsync("/Donor/Requests")).StatusCode);
-            Assert.Equal(HttpStatusCode.Redirect, (await DugtongWebFactory.PostAsync(vClient, "/AccountMode/Switch")).StatusCode);
+            Assert.That((await vClient.GetAsync("/BloodRequest/Create")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((await vClient.GetAsync("/Donor/Requests")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That((await DugtongWebFactory.PostAsync(vClient, "/AccountMode/Switch")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         }
 
         // Unverified: gated in both modes.
         for (var i = 0; i < 2; i++)
         {
-            Assert.Equal("/Verification", (await uClient.GetAsync("/BloodRequest/Create")).Headers.Location!.OriginalString);
+            Assert.That((await uClient.GetAsync("/BloodRequest/Create")).Headers.Location!.OriginalString, Is.EqualTo("/Verification"));
             await DugtongWebFactory.PostAsync(uClient, "/AccountMode/Switch");
         }
 
         var modes = await factory.WithDbAsync(db => db.Users.Where(u => u.Id == verified.Id || u.Id == unverified.Id).Select(u => u.ActiveMode).ToListAsync());
-        Assert.All(modes, m => Assert.Equal(AccountMode.Donor, m)); // switched twice: back where they started
+        AssertEx.All(modes, m => Assert.That(m, Is.EqualTo(AccountMode.Donor))); // switched twice: back where they started
     }
 }

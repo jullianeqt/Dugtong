@@ -37,6 +37,35 @@ internal static class DemoBloodBankPins
         new("Valenzuela City Blood Bank and Volunteer Center", "Valenzuela", null, 14.69335m, 120.96891m),
     ];
 
+    // The original starter row the demo requests still use; it carries no address or hours.
+    private static readonly Pin StarterBloodCenter =
+        new("Philippine Blood Center", "Quezon City", "", "", 14.64730m, 121.04337m);
+
+    /// <summary>
+    /// Adds any of the named listings that are missing, so a fresh Development database can hold the demo
+    /// requests. The schema migration inserts no blood banks (production starts with an empty directory).
+    /// </summary>
+    public static async Task EnsureListingsAsync(ApplicationDbContext db, IEnumerable<string> names, DateTime utcNow)
+    {
+        var wanted = names.ToHashSet();
+        var existing = (await db.BloodBanks.Select(b => b.Name).ToListAsync()).ToHashSet();
+        foreach (var pin in Pins.Append(StarterBloodCenter).Where(p => wanted.Contains(p.Name) && !existing.Contains(p.Name)))
+        {
+            db.BloodBanks.Add(new BloodBank
+            {
+                Name = pin.Name,
+                City = pin.City,
+                AddressLine = pin.Address.Length > 0 ? pin.Address : null,
+                Hours = pin.Hours.Length > 0 ? pin.Hours : null,
+                Latitude = pin.Latitude,
+                Longitude = pin.Longitude,
+                CreatedAt = utcNow,
+                UpdatedAt = utcNow,
+            });
+        }
+        await db.SaveChangesAsync();
+    }
+
     public static async Task ReconcileAsync(ApplicationDbContext db)
     {
         var banks = await db.BloodBanks.ToListAsync();

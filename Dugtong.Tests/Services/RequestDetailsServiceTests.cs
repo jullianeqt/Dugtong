@@ -99,7 +99,7 @@ public sealed class RequestDetailsServiceTests : IDisposable
         return request;
     }
 
-    [Fact]
+    [Test]
     public async Task Owner_SeesRequestAndPrivacySafeDonorList()
     {
         var owner = AddUser();
@@ -115,37 +115,37 @@ public sealed class RequestDetailsServiceTests : IDisposable
 
         var vm = await _sut.GetDetailsAsync(owner.Id, false, request.BloodRequestId);
 
-        Assert.NotNull(vm);
-        Assert.True(vm.IsOwner);
-        Assert.Equal(1, vm.CompletedUnits);
-        Assert.Equal(3, vm.UnitsNeeded);
-        var donor = Assert.Single(vm.CompatibleDonors);
-        Assert.Equal("Paolo R.", donor.DonorDisplayName);
-        Assert.Equal(0, donor.DistanceKm % 0.5);
-        Assert.Null(donor.MyResponse);
+        Assert.That(vm, Is.Not.Null);
+        Assert.That(vm.IsOwner, Is.True);
+        Assert.That(vm.CompletedUnits, Is.EqualTo(1));
+        Assert.That(vm.UnitsNeeded, Is.EqualTo(3));
+        var donor = AssertEx.Single(vm.CompatibleDonors);
+        Assert.That(donor.DonorDisplayName, Is.EqualTo("Paolo R."));
+        Assert.That(donor.DistanceKm % 0.5, Is.EqualTo(0));
+        Assert.That(donor.MyResponse, Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task NonOwnerNonAdmin_WithIncompatibleBlood_GetsNothing()
     {
         var owner = AddUser();
         var (other, _) = AddDonor(BloodType.BPositive);
         var request = AddRequest(owner, BloodType.APositive);
 
-        Assert.Null(await _sut.GetDetailsAsync(other.Id, false, request.BloodRequestId));
+        Assert.That(await _sut.GetDetailsAsync(other.Id, false, request.BloodRequestId), Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task NonOwnerWithoutDonorProfile_GetsNothing()
     {
         var owner = AddUser();
         var stranger = AddUser("Stranger");
         var request = AddRequest(owner, BloodType.APositive);
 
-        Assert.Null(await _sut.GetDetailsAsync(stranger.Id, false, request.BloodRequestId));
+        Assert.That(await _sut.GetDetailsAsync(stranger.Id, false, request.BloodRequestId), Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task CompatibleDonor_SeesOwnMatchButNoDonorList()
     {
         var owner = AddUser();
@@ -155,15 +155,15 @@ public sealed class RequestDetailsServiceTests : IDisposable
 
         var vm = await _sut.GetDetailsAsync(donor.Id, false, request.BloodRequestId);
 
-        Assert.NotNull(vm);
-        Assert.False(vm.IsOwner);
-        Assert.Empty(vm.CompatibleDonors);
-        Assert.False(vm.CanSeeDonors);
-        Assert.NotNull(vm.MyMatch);
-        Assert.StartsWith("Your O− blood is compatible with this A+ request", vm.MyMatch!.Explanation);
+        Assert.That(vm, Is.Not.Null);
+        Assert.That(vm.IsOwner, Is.False);
+        Assert.That(vm.CompatibleDonors, Is.Empty);
+        Assert.That(vm.CanSeeDonors, Is.False);
+        Assert.That(vm.MyMatch, Is.Not.Null);
+        Assert.That(vm.MyMatch!.Explanation, Does.StartWith("Your O− blood is compatible with this A+ request"));
     }
 
-    [Fact]
+    [Test]
     public async Task AcceptedDonor_WhoWentUnavailable_StillSeesRequestAndCanCancel()
     {
         var owner = AddUser();
@@ -180,14 +180,14 @@ public sealed class RequestDetailsServiceTests : IDisposable
 
         var vm = await _sut.GetDetailsAsync(donor.Id, false, request.BloodRequestId);
 
-        Assert.NotNull(vm);
-        Assert.False(vm.CanSeeDonors);
-        Assert.Empty(vm.AcceptedDonors);
-        Assert.Equal(ResponseStatus.Accepted, vm.MyMatch!.MyResponse);
-        Assert.Equal(response.DonationResponseId, vm.MyMatch.MyResponseId);
+        Assert.That(vm, Is.Not.Null);
+        Assert.That(vm.CanSeeDonors, Is.False);
+        Assert.That(vm.AcceptedDonors, Is.Empty);
+        Assert.That(vm.MyMatch!.MyResponse, Is.EqualTo(ResponseStatus.Accepted));
+        Assert.That(vm.MyMatch.MyResponseId, Is.EqualTo(response.DonationResponseId));
     }
 
-    [Fact]
+    [Test]
     public async Task CompletedDonor_InCooldown_StillSeesRequest()
     {
         var owner = AddUser();
@@ -207,13 +207,12 @@ public sealed class RequestDetailsServiceTests : IDisposable
 
         var vm = await _sut.GetDetailsAsync(donor.Id, false, request.BloodRequestId);
 
-        Assert.NotNull(vm);
-        Assert.Equal(ResponseStatus.Completed, vm.MyMatch!.MyResponse);
+        Assert.That(vm, Is.Not.Null);
+        Assert.That(vm.MyMatch!.MyResponse, Is.EqualTo(ResponseStatus.Completed));
     }
 
-    [Theory]
-    [InlineData(ResponseStatus.Declined)]
-    [InlineData(ResponseStatus.Cancelled)]
+    [TestCase(ResponseStatus.Declined)]
+    [TestCase(ResponseStatus.Cancelled)]
     public async Task DonorWhoNoLongerMatches_WithoutActiveResponse_GetsNothing(ResponseStatus status)
     {
         var owner = AddUser();
@@ -227,21 +226,21 @@ public sealed class RequestDetailsServiceTests : IDisposable
         profile.IsAvailable = false;
         _db.SaveChanges();
 
-        Assert.Null(await _sut.GetDetailsAsync(donor.Id, false, request.BloodRequestId));
+        Assert.That(await _sut.GetDetailsAsync(donor.Id, false, request.BloodRequestId), Is.Null);
     }
 
-    [Fact]
+    [Test]
     public void CancelAction_IsNotGatedOnVerification()
     {
         var method = typeof(Dugtong.Controllers.DonationResponseController)
             .GetMethod(nameof(Dugtong.Controllers.DonationResponseController.Cancel))!;
-        var auth = Assert.Single(method.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), false)
+        var auth = AssertEx.Single(method.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), false)
             .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>());
-        Assert.Null(auth.Policy);
-        Assert.Equal(Dugtong.Constants.Roles.User, auth.Roles);
+        Assert.That(auth.Policy, Is.Null);
+        Assert.That(auth.Roles, Is.EqualTo(Dugtong.Constants.Roles.User));
     }
 
-    [Fact]
+    [Test]
     public async Task Admin_SeesDonorList()
     {
         var owner = AddUser();
@@ -251,19 +250,19 @@ public sealed class RequestDetailsServiceTests : IDisposable
 
         var vm = await _sut.GetDetailsAsync(admin.Id, true, request.BloodRequestId);
 
-        Assert.NotNull(vm);
-        Assert.True(vm.IsAdminViewer);
-        Assert.Single(vm.CompatibleDonors);
+        Assert.That(vm, Is.Not.Null);
+        Assert.That(vm.IsAdminViewer, Is.True);
+        Assert.That(vm.CompatibleDonors, Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task MissingRequest_ReturnsNull()
     {
         var owner = AddUser();
-        Assert.Null(await _sut.GetDetailsAsync(owner.Id, false, 9999));
+        Assert.That(await _sut.GetDetailsAsync(owner.Id, false, 9999), Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task PastDeadline_ShowsExpired_AndNoDonors()
     {
         var owner = AddUser();
@@ -272,28 +271,28 @@ public sealed class RequestDetailsServiceTests : IDisposable
 
         var vm = await _sut.GetDetailsAsync(owner.Id, false, request.BloodRequestId);
 
-        Assert.NotNull(vm);
-        Assert.Equal(RequestStatus.Expired, vm.Status);
-        Assert.Empty(vm.CompatibleDonors);
-        Assert.True(vm.CanFulfil);    // units may arrive after the deadline
-        Assert.False(vm.CanCancel);
+        Assert.That(vm, Is.Not.Null);
+        Assert.That(vm.Status, Is.EqualTo(RequestStatus.Expired));
+        Assert.That(vm.CompatibleDonors, Is.Empty);
+        Assert.That(vm.CanFulfil, Is.True);    // units may arrive after the deadline
+        Assert.That(vm.CanCancel, Is.False);
     }
 
-    [Fact]
+    [Test]
     public void DonorListViewModel_HasNoContactOrCoordinateMembers_ForDonorSide()
     {
         // The donor-side fields of MatchResultViewModel must stay free of contact info.
         var names = typeof(MatchResultViewModel).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p.Name.StartsWith("Donor")).Select(p => p.Name).ToList();
-        Assert.DoesNotContain(names, n => n.Contains("Phone") || n.Contains("Email") || n.Contains("Latitude") || n.Contains("Longitude"));
+        Assert.That(names.Any(n => n.Contains("Phone") || n.Contains("Email") || n.Contains("Latitude") || n.Contains("Longitude")), Is.False);
     }
 
-    [Fact]
+    [Test]
     public void DetailsAction_RequiresAuthorization()
     {
         var method = typeof(BloodRequestController).GetMethod(nameof(BloodRequestController.Details))!;
-        var attr = Assert.Single(method.GetCustomAttributes<AuthorizeAttribute>());
-        Assert.Contains(Roles.User, attr.Roles!);
+        var attr = AssertEx.Single(method.GetCustomAttributes<AuthorizeAttribute>());
+        Assert.That(attr.Roles!, Does.Contain(Roles.User));
     }
 
     private sealed class FakeDetails(RequestDetailsViewModel? vm) : IRequestDetailsService
@@ -301,7 +300,7 @@ public sealed class RequestDetailsServiceTests : IDisposable
         public Task<RequestDetailsViewModel?> GetDetailsAsync(string userId, bool isAdmin, int id) => Task.FromResult(vm);
     }
 
-    [Fact]
+    [Test]
     public async Task Controller_ReturnsNotFound_WhenServiceReturnsNull()
     {
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "u1"), new Claim(ClaimTypes.Role, Roles.User)], "test");
@@ -310,7 +309,7 @@ public sealed class RequestDetailsServiceTests : IDisposable
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) } }
         };
 
-        Assert.IsType<NotFoundResult>(await controller.Details(1));
+        Assert.That(await controller.Details(1), Is.TypeOf<NotFoundResult>());
     }
 
     private void AddResponse(DonorProfile p, BloodRequest r, ResponseStatus st) =>
@@ -319,9 +318,8 @@ public sealed class RequestDetailsServiceTests : IDisposable
             DonorProfileId = p.DonorProfileId, BloodRequestId = r.BloodRequestId, ResponseStatus = st, ResponseDate = Now,
         });
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task OwnerOrAdmin_GetsAcceptedAndCompletedDonorsOnly(bool asAdmin)
     {
         var owner = AddUser();
@@ -339,13 +337,13 @@ public sealed class RequestDetailsServiceTests : IDisposable
 
         var vm = await _sut.GetDetailsAsync(asAdmin ? admin.Id : owner.Id, asAdmin, request.BloodRequestId);
 
-        Assert.NotNull(vm);
-        Assert.Equal(["Ana Cruz", "Ben Cruz"], vm.AcceptedDonors.Select(d => d.FullName).Order().ToArray());
-        Assert.All(vm.AcceptedDonors, d => Assert.Equal("09170000000", d.PhoneNumber));
-        Assert.All(vm.AcceptedDonors, d => Assert.True(d.HasSharedLocation));
+        Assert.That(vm, Is.Not.Null);
+        Assert.That(vm.AcceptedDonors.Select(d => d.FullName).Order().ToArray(), Is.EqualTo(["Ana Cruz", "Ben Cruz"]));
+        AssertEx.All(vm.AcceptedDonors, d => Assert.That(d.PhoneNumber, Is.EqualTo("09170000000")));
+        AssertEx.All(vm.AcceptedDonors, d => Assert.That(d.HasSharedLocation, Is.True));
     }
 
-    [Fact]
+    [Test]
     public async Task DonorViewer_GetsNoAcceptedDonors()
     {
         var owner = AddUser();
@@ -358,7 +356,7 @@ public sealed class RequestDetailsServiceTests : IDisposable
 
         var vm = await _sut.GetDetailsAsync(viewer.Id, false, request.BloodRequestId);
 
-        Assert.NotNull(vm);
-        Assert.Empty(vm.AcceptedDonors);
+        Assert.That(vm, Is.Not.Null);
+        Assert.That(vm.AcceptedDonors, Is.Empty);
     }
 }

@@ -9,41 +9,41 @@ public sealed class CompatExplorerViewModelTests
 {
     private readonly BloodCompatibilityService _compat = new();
 
-    [Fact]
+    [Test]
     public void From_BuildsEveryTypeFromTheCompatibilityService()
     {
         var vm = CompatExplorerViewModel.From(_compat);
 
-        Assert.Equal(Enum.GetValues<BloodType>(), vm.Entries.Select(e => e.Type));
+        Assert.That(vm.Entries.Select(e => e.Type), Is.EqualTo(Enum.GetValues<BloodType>()));
         foreach (var e in vm.Entries)
         {
-            Assert.Equal(e.Type.GetDisplayName(), e.Label);
-            Assert.Equal(_compat.CanDonateTo(e.Type).Select(t => t.GetDisplayName()), e.GivesTo);
-            Assert.Equal(_compat.CanReceiveFrom(e.Type).Select(t => t.GetDisplayName()), e.ReceivesFrom);
+            Assert.That(e.Label, Is.EqualTo(e.Type.GetDisplayName()));
+            Assert.That(e.GivesTo, Is.EqualTo(_compat.CanDonateTo(e.Type).Select(t => t.GetDisplayName())));
+            Assert.That(e.ReceivesFrom, Is.EqualTo(_compat.CanReceiveFrom(e.Type).Select(t => t.GetDisplayName())));
         }
     }
 
-    [Fact]
+    [Test]
     public void From_DefaultsToAPositive_AndAcceptsAValidSelection()
     {
-        Assert.Equal(BloodType.APositive, CompatExplorerViewModel.From(_compat).Selected);
-        Assert.Equal(BloodType.APositive, CompatExplorerViewModel.From(_compat, (BloodType)99).Selected);
+        Assert.That(CompatExplorerViewModel.From(_compat).Selected, Is.EqualTo(BloodType.APositive));
+        Assert.That(CompatExplorerViewModel.From(_compat, (BloodType)99).Selected, Is.EqualTo(BloodType.APositive));
 
         var vm = CompatExplorerViewModel.From(_compat, BloodType.ONegative);
-        Assert.Equal(BloodType.ONegative, vm.Selected);
-        Assert.Equal(8, vm.SelectedEntry.GivesTo.Count);       // universal donor
-        Assert.Equal(["O−"], vm.SelectedEntry.ReceivesFrom);
+        Assert.That(vm.Selected, Is.EqualTo(BloodType.ONegative));
+        Assert.That(vm.SelectedEntry.GivesTo.Count, Is.EqualTo(8));       // universal donor
+        Assert.That(vm.SelectedEntry.ReceivesFrom, Is.EqualTo(["O−"]));
     }
 
-    [Fact]
+    [Test]
     public void ToJson_IsKeyedByEnumName_WithLabelsAndBothLists()
     {
         using var doc = JsonDocument.Parse(CompatExplorerViewModel.From(_compat).ToJson());
 
         var abPos = doc.RootElement.GetProperty("ABPositive");
-        Assert.Equal("AB+", abPos.GetProperty("label").GetString());
-        Assert.Equal(["AB+"], abPos.GetProperty("givesTo").EnumerateArray().Select(x => x.GetString()));
-        Assert.Equal(8, abPos.GetProperty("receivesFrom").GetArrayLength());   // universal recipient
-        Assert.Equal(8, doc.RootElement.EnumerateObject().Count());
+        Assert.That(abPos.GetProperty("label").GetString(), Is.EqualTo("AB+"));
+        Assert.That(abPos.GetProperty("givesTo").EnumerateArray().Select(x => x.GetString()), Is.EqualTo(["AB+"]));
+        Assert.That(abPos.GetProperty("receivesFrom").GetArrayLength(), Is.EqualTo(8));   // universal recipient
+        Assert.That(doc.RootElement.EnumerateObject().Count(), Is.EqualTo(8));
     }
 }

@@ -323,6 +323,11 @@ public static class SeedData
         }
 
         // Requests are seeded against the same admin-managed blood bank directory used by the request form.
+        await DemoBloodBankPins.EnsureListingsAsync(db,
+        [
+            "Philippine Red Cross Manila Chapter Building", "Philippine Blood Center", "Makati Medical Center",
+            "The Medical City", "St. Luke’s Medical Center Quezon City", "Philippine Blood Center (San Lazaro Compound)",
+        ], utcNow);
         var seedBanks = await db.BloodBanks.AsNoTracking().ToDictionaryAsync(b => b.Name);
         MetroManilaCity BankCity(BloodBank bank) => Enum.GetValues<MetroManilaCity>()
             .Single(city => city.GetDisplayName() == bank.City);

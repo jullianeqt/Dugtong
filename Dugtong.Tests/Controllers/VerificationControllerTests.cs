@@ -117,35 +117,34 @@ public sealed class VerificationControllerTests : IDisposable
 
     // ----- Index -----
 
-    [Fact]
+    [Test]
     public async Task Index_ShowsOwnLatest()
     {
         await RejectedAsync("u1");
 
-        var view = Assert.IsType<ViewResult>(await Build("u1", Roles.User).Index());
-        var vm = Assert.IsType<VerificationStatusViewModel>(view.Model);
-        Assert.Equal(VerificationStatus.Rejected, vm.Status);
-        Assert.Equal("Blurry", vm.Remarks);
+        var view = AssertEx.IsType<ViewResult>(await Build("u1", Roles.User).Index());
+        var vm = AssertEx.IsType<VerificationStatusViewModel>(view.Model);
+        Assert.That(vm.Status, Is.EqualTo(VerificationStatus.Rejected));
+        Assert.That(vm.Remarks, Is.EqualTo("Blurry"));
     }
 
     // ----- Resubmit -----
 
-    [Fact]
+    [Test]
     public async Task Resubmit_CreatesNewPendingWithTwoDocuments()
     {
         await RejectedAsync("u1");
 
         var result = await Build("u1", Roles.User).Resubmit(Model());
 
-        Assert.IsType<RedirectToActionResult>(result);
+        Assert.That(result, Is.TypeOf<RedirectToActionResult>());
         var latest = (await _service.GetLatestAsync("u1"))!;
-        Assert.Equal(VerificationStatus.Pending, latest.Status);
-        Assert.Equal(2, latest.Documents.Count);
+        Assert.That(latest.Status, Is.EqualTo(VerificationStatus.Pending));
+        Assert.That(latest.Documents.Count, Is.EqualTo(2));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task Resubmit_Unavailable_WhenPendingOrApproved(bool approve)
     {
         await _service.CreatePendingAsync("u1", BloodType.OPositive, Docs("a"));
@@ -154,14 +153,14 @@ public sealed class VerificationControllerTests : IDisposable
         var before = _db.AccountVerifications.Count();
 
         var sut = Build("u1", Roles.User);
-        Assert.IsType<RedirectToActionResult>(await sut.Resubmit());
-        Assert.IsType<RedirectToActionResult>(await sut.Resubmit(Model()));
+        Assert.That(await sut.Resubmit(), Is.TypeOf<RedirectToActionResult>());
+        Assert.That(await sut.Resubmit(Model()), Is.TypeOf<RedirectToActionResult>());
 
-        Assert.Equal(before, _db.AccountVerifications.Count());
-        Assert.Empty(_files.Saved);
+        Assert.That(_db.AccountVerifications.Count(), Is.EqualTo(before));
+        Assert.That(_files.Saved, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Resubmit_InvalidProofType_ReturnsViewAndSavesNothing()
     {
         await RejectedAsync("u1");
@@ -170,11 +169,11 @@ public sealed class VerificationControllerTests : IDisposable
 
         var result = await Build("u1", Roles.User).Resubmit(model);
 
-        Assert.IsType<ViewResult>(result);
-        Assert.Empty(_files.Saved);
+        Assert.That(result, Is.TypeOf<ViewResult>());
+        Assert.That(_files.Saved, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Resubmit_DeletesFiles_WhenDatabaseStepFails()
     {
         var sut = Build("u1", Roles.User);
@@ -186,9 +185,9 @@ public sealed class VerificationControllerTests : IDisposable
         };
         var result = await failing.Resubmit(Model());
 
-        Assert.IsType<ViewResult>(result);
-        Assert.Equal(_files.Saved.Order(), _files.Deleted.Order());
-        Assert.Equal(2, _files.Deleted.Count);
+        Assert.That(result, Is.TypeOf<ViewResult>());
+        Assert.That(_files.Deleted.Order(), Is.EqualTo(_files.Saved.Order()));
+        Assert.That(_files.Deleted.Count, Is.EqualTo(2));
     }
 
     private sealed class FailingSubmitService : IAccountVerificationService
@@ -210,7 +209,7 @@ public sealed class VerificationControllerTests : IDisposable
 
     // ----- Attach -----
 
-    [Fact]
+    [Test]
     public async Task Attach_AddsDocumentsToEmptyPending()
     {
         await _service.RequireReverificationAsync("u1", BloodType.BPositive);
@@ -218,21 +217,21 @@ public sealed class VerificationControllerTests : IDisposable
         var sut = Build("u1", Roles.User);
         var result = await sut.Attach(Model());
 
-        Assert.IsType<RedirectToActionResult>(result);
+        Assert.That(result, Is.TypeOf<RedirectToActionResult>());
         var latest = (await _service.GetLatestAsync("u1"))!;
-        Assert.Equal(2, latest.Documents.Count);
-        Assert.Equal(BloodType.BPositive, latest.DeclaredBloodType); // not taken from the form
+        Assert.That(latest.Documents.Count, Is.EqualTo(2));
+        Assert.That(latest.DeclaredBloodType, Is.EqualTo(BloodType.BPositive)); // not taken from the form
     }
 
-    [Fact]
+    [Test]
     public async Task Attach_Unavailable_WhenPendingHasDocuments()
     {
         await _service.CreatePendingAsync("u1", BloodType.OPositive, Docs("a"));
 
         var sut = Build("u1", Roles.User);
-        Assert.IsType<RedirectToActionResult>(await sut.Attach());
-        Assert.IsType<RedirectToActionResult>(await sut.Attach(Model()));
-        Assert.Empty(_files.Saved);
+        Assert.That(await sut.Attach(), Is.TypeOf<RedirectToActionResult>());
+        Assert.That(await sut.Attach(Model()), Is.TypeOf<RedirectToActionResult>());
+        Assert.That(_files.Saved, Is.Empty);
     }
 
     // ----- Document streaming (I25) -----
@@ -243,7 +242,7 @@ public sealed class VerificationControllerTests : IDisposable
         return (await _service.GetLatestAsync(userId))!.Documents.First().VerificationDocumentId;
     }
 
-    [Fact]
+    [Test]
     public async Task Document_Owner_StreamsInlineWithNoSniff()
     {
         var id = await DocIdAsync("u1");
@@ -251,50 +250,50 @@ public sealed class VerificationControllerTests : IDisposable
 
         var result = await sut.Document(id);
 
-        var file = Assert.IsType<FileStreamResult>(result);
-        Assert.Equal("application/pdf", file.ContentType);
-        Assert.Equal("nosniff", sut.Response.Headers["X-Content-Type-Options"].ToString());
-        Assert.Equal("inline", sut.Response.Headers.ContentDisposition.ToString());
+        var file = AssertEx.IsType<FileStreamResult>(result);
+        Assert.That(file.ContentType, Is.EqualTo("application/pdf"));
+        Assert.That(sut.Response.Headers["X-Content-Type-Options"].ToString(), Is.EqualTo("nosniff"));
+        Assert.That(sut.Response.Headers.ContentDisposition.ToString(), Is.EqualTo("inline"));
     }
 
-    [Fact]
+    [Test]
     public async Task Document_AnotherUser_GetsNotFound()
     {
         var id = await DocIdAsync("u1");
 
-        Assert.IsType<NotFoundResult>(await Build("u2", Roles.User).Document(id));
+        Assert.That(await Build("u2", Roles.User).Document(id), Is.TypeOf<NotFoundResult>());
     }
 
-    [Fact]
+    [Test]
     public async Task Document_Admin_CanOpen()
     {
         var id = await DocIdAsync("u1");
 
-        Assert.IsType<FileStreamResult>(await Build("admin", Roles.Admin).Document(id));
+        Assert.That(await Build("admin", Roles.Admin).Document(id), Is.TypeOf<FileStreamResult>());
     }
 
-    [Fact]
+    [Test]
     public async Task Document_UnknownIdOrMissingFile_GetsNotFound()
     {
         var id = await DocIdAsync("u1");
         var sut = Build("u1", Roles.User);
-        Assert.IsType<NotFoundResult>(await sut.Document(id + 999));
+        Assert.That(await sut.Document(id + 999), Is.TypeOf<NotFoundResult>());
 
         _files.Missing.Add((await _service.FindDocumentForViewerAsync(id, "u1", false))!.StoredFileName);
-        Assert.IsType<NotFoundResult>(await sut.Document(id));
+        Assert.That(await sut.Document(id), Is.TypeOf<NotFoundResult>());
     }
 
-    [Fact]
+    [Test]
     public void Authorization_Attributes()
     {
         var type = typeof(VerificationController);
-        Assert.NotNull(Attribute.GetCustomAttribute(type, typeof(AuthorizeAttribute)));
+        Assert.That(Attribute.GetCustomAttribute(type, typeof(AuthorizeAttribute)), Is.Not.Null);
 
         foreach (var name in new[] { "Index", "Resubmit", "Attach" })
             foreach (var m in type.GetMethods().Where(m => m.Name == name))
-                Assert.Equal(Roles.User, ((AuthorizeAttribute)Attribute.GetCustomAttribute(m, typeof(AuthorizeAttribute))!).Roles);
+                Assert.That(((AuthorizeAttribute)Attribute.GetCustomAttribute(m, typeof(AuthorizeAttribute))!).Roles, Is.EqualTo(Roles.User));
 
         foreach (var m in type.GetMethods().Where(m => m.Name is "Resubmit" or "Attach" && m.GetParameters().Length == 1))
-            Assert.NotNull(Attribute.GetCustomAttribute(m, typeof(ValidateAntiForgeryTokenAttribute)));
+            Assert.That(Attribute.GetCustomAttribute(m, typeof(ValidateAntiForgeryTokenAttribute)), Is.Not.Null);
     }
 }

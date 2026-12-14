@@ -96,24 +96,23 @@ public sealed class AlertServiceTests : IDisposable
         _db.SaveChanges();
     }
 
-    [Theory]
-    [InlineData(VerificationStatus.Pending, "under review", false)]
-    [InlineData(VerificationStatus.Approved, "is verified", false)]
-    [InlineData(VerificationStatus.Rejected, "needs changes", true)]
+    [TestCase(VerificationStatus.Pending, "under review", false)]
+    [TestCase(VerificationStatus.Approved, "is verified", false)]
+    [TestCase(VerificationStatus.Rejected, "needs changes", true)]
     public async Task Verification_ProducesAccountAlert(VerificationStatus status, string titlePart, bool attention)
     {
         var (u, _) = AddUser(status, remarks: status == VerificationStatus.Rejected ? "Blurry ID" : null);
 
         var vm = await _sut.GetAsync(u.Id, AlertCategory.Account);
 
-        var item = Assert.Single(vm.Items);
-        Assert.Contains(titlePart, item.Title);
-        Assert.Equal(attention, item.NeedsAttention);
-        Assert.Equal("Verification", item.LinkController);
-        if (status == VerificationStatus.Rejected) Assert.Contains("Blurry ID", item.Detail);
+        var item = AssertEx.Single(vm.Items);
+        Assert.That(item.Title, Does.Contain(titlePart));
+        Assert.That(item.NeedsAttention, Is.EqualTo(attention));
+        Assert.That(item.LinkController, Is.EqualTo("Verification"));
+        if (status == VerificationStatus.Rejected) Assert.That(item.Detail, Does.Contain("Blurry ID"));
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_SeesAcceptedDonor_AsNeedsAttention()
     {
         var (requester, _) = AddUser();
@@ -123,13 +122,13 @@ public sealed class AlertServiceTests : IDisposable
 
         var vm = await _sut.GetAsync(requester.Id, AlertCategory.Requester);
 
-        var item = Assert.Single(vm.Items, i => i.Title == "A donor accepted your request");
-        Assert.True(item.NeedsAttention);
-        Assert.Equal(request.BloodRequestId, item.LinkId);
-        Assert.Equal(1, await _sut.CountNeedsAttentionAsync(requester.Id));
+        var item = AssertEx.Single(vm.Items, i => i.Title == "A donor accepted your request");
+        Assert.That(item.NeedsAttention, Is.True);
+        Assert.That(item.LinkId, Is.EqualTo(request.BloodRequestId));
+        Assert.That(await _sut.CountNeedsAttentionAsync(requester.Id), Is.EqualTo(1));
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_SeesCompletedDonation_AndDonorSeesRecordedDonation()
     {
         var (requester, _) = AddUser();
@@ -141,14 +140,14 @@ public sealed class AlertServiceTests : IDisposable
         var req = await _sut.GetAsync(requester.Id, AlertCategory.Requester);
         var don = await _sut.GetAsync(donorUser.Id, AlertCategory.Donor);
 
-        Assert.Contains(req.Items, i => i.Title == "A donation was completed");
-        var progress = Assert.Single(req.Items, i => i.Title == "Donations in progress");
-        Assert.Contains("1 of 2 units completed", progress.Detail);
-        Assert.False(progress.NeedsAttention);
-        Assert.Contains(don.Items, i => i.Title == "Your donation was recorded");
+        Assert.That(req.Items.Any(i => i.Title == "A donation was completed"), Is.True);
+        var progress = AssertEx.Single(req.Items, i => i.Title == "Donations in progress");
+        Assert.That(progress.Detail, Does.Contain("1 of 2 units completed"));
+        Assert.That(progress.NeedsAttention, Is.False);
+        Assert.That(don.Items.Any(i => i.Title == "Your donation was recorded"), Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task AllUnitsDone_PromptsToMarkFulfilled()
     {
         var (requester, _) = AddUser();
@@ -158,14 +157,13 @@ public sealed class AlertServiceTests : IDisposable
 
         var vm = await _sut.GetAsync(requester.Id, AlertCategory.Requester);
 
-        var item = Assert.Single(vm.Items, i => i.Title == "Ready to mark fulfilled");
-        Assert.True(item.NeedsAttention);
+        var item = AssertEx.Single(vm.Items, i => i.Title == "Ready to mark fulfilled");
+        Assert.That(item.NeedsAttention, Is.True);
     }
 
-    [Theory]
-    [InlineData(RequestStatus.Expired)]
-    [InlineData(RequestStatus.Open)]     // deadline passed but status not yet updated (effective expiry)
-    [InlineData(RequestStatus.Matched)]
+    [TestCase(RequestStatus.Expired)]
+    [TestCase(RequestStatus.Open)]     // deadline passed but status not yet updated (effective expiry)
+    [TestCase(RequestStatus.Matched)]
     public async Task PastDeadlineRequest_ShowsExpired(RequestStatus stored)
     {
         var (requester, _) = AddUser();
@@ -173,10 +171,10 @@ public sealed class AlertServiceTests : IDisposable
 
         var vm = await _sut.GetAsync(requester.Id, AlertCategory.Requester);
 
-        Assert.Single(vm.Items, i => i.Title == "A request expired");
+        AssertEx.Single(vm.Items, i => i.Title == "A request expired");
     }
 
-    [Fact]
+    [Test]
     public async Task AdminRemoval_ShowsReason_ButNotAdminIdentity()
     {
         var (requester, _) = AddUser();
@@ -190,12 +188,12 @@ public sealed class AlertServiceTests : IDisposable
 
         var vm = await _sut.GetAsync(requester.Id, null);
 
-        var item = Assert.Single(vm.Items, i => i.Title.Contains("removed"));
-        Assert.Contains("Duplicate request", item.Detail);
-        Assert.DoesNotContain("Secret Admin Name", item.Detail + item.Title);
+        var item = AssertEx.Single(vm.Items, i => i.Title.Contains("removed"));
+        Assert.That(item.Detail, Does.Contain("Duplicate request"));
+        Assert.That(item.Detail + item.Title, Does.Not.Contain("Secret Admin Name"));
     }
 
-    [Fact]
+    [Test]
     public async Task RequesterCancelledRequest_ProducesNoAlert()
     {
         var (requester, _) = AddUser();
@@ -203,10 +201,10 @@ public sealed class AlertServiceTests : IDisposable
 
         var vm = await _sut.GetAsync(requester.Id, AlertCategory.Requester);
 
-        Assert.Empty(vm.Items);
+        Assert.That(vm.Items, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Donor_CooldownInProgress_ShowsNextEligibleDate()
     {
         var (u, donor) = AddUser();
@@ -214,11 +212,11 @@ public sealed class AlertServiceTests : IDisposable
 
         var vm = await _sut.GetAsync(u.Id, AlertCategory.Donor);
 
-        var item = Assert.Single(vm.Items, i => i.Title == "Resting after your donation");
-        Assert.Contains("February 20, 2027", item.Detail);
+        var item = AssertEx.Single(vm.Items, i => i.Title == "Resting after your donation");
+        Assert.That(item.Detail, Does.Contain("February 20, 2027"));
     }
 
-    [Fact]
+    [Test]
     public async Task Donor_CooldownEnded_ShowsCanDonateAgain()
     {
         var (u, donor) = AddUser();
@@ -226,10 +224,10 @@ public sealed class AlertServiceTests : IDisposable
 
         var vm = await _sut.GetAsync(u.Id, AlertCategory.Donor);
 
-        Assert.Single(vm.Items, i => i.Title == "You can donate again");
+        AssertEx.Single(vm.Items, i => i.Title == "You can donate again");
     }
 
-    [Fact]
+    [Test]
     public async Task Donor_SeesNewCompatibleRequests_ButNotOwnOrAlreadyRespondedOrIncompatible()
     {
         var (donorUser, donor) = AddUser();                                  // O-
@@ -242,13 +240,13 @@ public sealed class AlertServiceTests : IDisposable
 
         var vm = await _sut.GetAsync(donorUser.Id, AlertCategory.Donor);
 
-        var item = Assert.Single(vm.Items, i => i.Title.Contains("new request"));
-        Assert.StartsWith("1 new request", item.Title);
-        Assert.True(item.NeedsAttention);
-        Assert.Equal("Requests", item.LinkAction);
+        var item = AssertEx.Single(vm.Items, i => i.Title.Contains("new request"));
+        Assert.That(item.Title, Does.StartWith("1 new request"));
+        Assert.That(item.NeedsAttention, Is.True);
+        Assert.That(item.LinkAction, Is.EqualTo("Requests"));
     }
 
-    [Fact]
+    [Test]
     public async Task OwnRequest_NeverCountsAsNewRequestForItsOwner()
     {
         var (u, _) = AddUser();
@@ -256,10 +254,10 @@ public sealed class AlertServiceTests : IDisposable
 
         var vm = await _sut.GetAsync(u.Id, AlertCategory.Donor);
 
-        Assert.DoesNotContain(vm.Items, i => i.Title.Contains("new request"));
+        Assert.That(vm.Items.Any(i => i.Title.Contains("new request")), Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task UnavailableOrCooldownDonor_GetsNoNewRequestAlert()
     {
         var (requester, _) = AddUser();
@@ -270,11 +268,11 @@ public sealed class AlertServiceTests : IDisposable
         var (resting, donor) = AddUser();
         AddDonation(donor, null, new DateOnly(2026, 11, 1));
 
-        Assert.DoesNotContain((await _sut.GetAsync(unavailable.Id, null)).Items, i => i.Title.Contains("new request"));
-        Assert.DoesNotContain((await _sut.GetAsync(resting.Id, null)).Items, i => i.Title.Contains("new request"));
+        Assert.That((await _sut.GetAsync(unavailable.Id, null)).Items.Any(i => i.Title.Contains("new request")), Is.False);
+        Assert.That((await _sut.GetAsync(resting.Id, null)).Items.Any(i => i.Title.Contains("new request")), Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task UnverifiedDonor_GetsNoDonorItems_OnlyAccountAlert()
     {
         var (requester, _) = AddUser();
@@ -284,11 +282,11 @@ public sealed class AlertServiceTests : IDisposable
 
         var vm = await _sut.GetAsync(u.Id, null);
 
-        Assert.All(vm.Items, i => Assert.Equal(AlertCategory.Account, i.Category));
-        Assert.Equal(0, await _sut.CountNeedsAttentionAsync(u.Id));
+        AssertEx.All(vm.Items, i => Assert.That(i.Category, Is.EqualTo(AlertCategory.Account)));
+        Assert.That(await _sut.CountNeedsAttentionAsync(u.Id), Is.EqualTo(0));
     }
 
-    [Fact]
+    [Test]
     public async Task Alerts_NeverContainPhoneOrCoordinates()
     {
         var (requester, _) = AddUser();
@@ -301,19 +299,19 @@ public sealed class AlertServiceTests : IDisposable
         foreach (var id in new[] { requester.Id, donorUser.Id })
         {
             var vm = await _sut.GetAsync(id, null);
-            Assert.NotEmpty(vm.Items);
+            Assert.That(vm.Items, Is.Not.Empty);
             foreach (var i in vm.Items)
             {
                 var text = $"{i.Title} {i.Detail}";
-                Assert.DoesNotContain(FakePhone, text);
-                Assert.DoesNotContain("14.55", text);
-                Assert.DoesNotContain("121.02", text);
-                Assert.DoesNotContain("@gmail.com", text);
+                Assert.That(text, Does.Not.Contain(FakePhone));
+                Assert.That(text, Does.Not.Contain("14.55"));
+                Assert.That(text, Does.Not.Contain("121.02"));
+                Assert.That(text, Does.Not.Contain("@gmail.com"));
             }
         }
     }
 
-    [Fact]
+    [Test]
     public async Task Items_AreNewestFirst_AndFilterNarrows()
     {
         var (requester, _) = AddUser();
@@ -324,19 +322,19 @@ public sealed class AlertServiceTests : IDisposable
         var all = await _sut.GetAsync(requester.Id, null);
         var account = await _sut.GetAsync(requester.Id, AlertCategory.Account);
 
-        Assert.Equal(all.Items.OrderByDescending(i => i.OccurredAtUtc).Select(i => i.Title), all.Items.Select(i => i.Title));
-        Assert.All(account.Items, i => Assert.Equal(AlertCategory.Account, i.Category));
-        Assert.True(all.TotalCount > account.Items.Count);
+        Assert.That(all.Items.Select(i => i.Title), Is.EqualTo(all.Items.OrderByDescending(i => i.OccurredAtUtc).Select(i => i.Title)));
+        AssertEx.All(account.Items, i => Assert.That(i.Category, Is.EqualTo(AlertCategory.Account)));
+        Assert.That(all.TotalCount > account.Items.Count, Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task NothingToReport_ForUserWithoutVerificationRows()
     {
         var (u, _) = AddUser(status: null);
 
         var vm = await _sut.GetAsync(u.Id, null);
 
-        Assert.Empty(vm.Items);
-        Assert.Equal(0, await _sut.CountNeedsAttentionAsync(u.Id));
+        Assert.That(vm.Items, Is.Empty);
+        Assert.That(await _sut.CountNeedsAttentionAsync(u.Id), Is.EqualTo(0));
     }
 }

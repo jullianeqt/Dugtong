@@ -1,4 +1,4 @@
-# Builds the app and runs the xUnit suite on every pull request and push to main.
+# Builds the app and runs the NUnit suite on every pull request and push to main.
 # The tests use in-memory SQLite and a test web host, so no database or secrets are needed.
 name: CI
 

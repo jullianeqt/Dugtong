@@ -3,8 +3,8 @@ using System;
 using Dugtong.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -16,47 +16,47 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213035354_AddUserDeletedAt";
+    public override string LastMigrationId => "20261214175329_InitialSqlServer";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasAnnotation("ProductVersion", "11.0.1")
-            .HasAnnotation("Relational:MaxIdentifierLength", 63);
+            .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
-        NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+        SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
         modelBuilder.Entity("Dugtong.Models.AccountVerification", b =>
             {
                 var accountVerificationId = b.Property<int>("AccountVerificationId")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(accountVerificationId);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(accountVerificationId);
 
                 b.Property<string>("AdminId")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<DateTime?>("DateVerified")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("DeclaredBloodType")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<string>("Remarks")
                     .HasMaxLength(500)
-                    .HasColumnType("character varying(500)");
+                    .HasColumnType("nvarchar(500)");
 
                 b.Property<int>("Status")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<DateTime>("SubmittedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("UserId")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.HasKey("AccountVerificationId");
 
@@ -72,89 +72,89 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Dugtong.Models.ApplicationUser", b =>
             {
                 b.Property<string>("Id")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<int>("AccessFailedCount")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<int>("ActiveMode")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer")
+                    .HasColumnType("int")
                     .HasDefaultValue(0);
 
                 b.Property<string>("AddressLine")
                     .IsRequired()
                     .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
+                    .HasColumnType("nvarchar(200)");
 
                 b.Property<int>("City")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<DateTime?>("DeletedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
+                    .HasColumnType("nvarchar(256)");
 
                 b.Property<bool>("EmailConfirmed")
-                    .HasColumnType("boolean");
+                    .HasColumnType("bit");
 
                 b.Property<string>("FullName")
                     .IsRequired()
                     .HasMaxLength(100)
-                    .HasColumnType("character varying(100)");
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<decimal?>("Latitude")
                     .HasPrecision(8, 5)
-                    .HasColumnType("numeric(8,5)");
+                    .HasColumnType("decimal(8,5)");
 
                 b.Property<DateTime?>("LocationUpdatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<bool>("LockoutEnabled")
-                    .HasColumnType("boolean");
+                    .HasColumnType("bit");
 
                 b.Property<DateTimeOffset?>("LockoutEnd")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetimeoffset");
 
                 b.Property<decimal?>("Longitude")
                     .HasPrecision(8, 5)
-                    .HasColumnType("numeric(8,5)");
+                    .HasColumnType("decimal(8,5)");
 
                 b.Property<string>("NormalizedEmail")
                     .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
+                    .HasColumnType("nvarchar(256)");
 
                 b.Property<string>("NormalizedUserName")
                     .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
+                    .HasColumnType("nvarchar(256)");
 
                 b.Property<string>("PasswordHash")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("PhoneNumber")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<bool>("PhoneNumberConfirmed")
-                    .HasColumnType("boolean");
+                    .HasColumnType("bit");
 
                 b.Property<string>("SecurityStamp")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<bool>("TwoFactorEnabled")
-                    .HasColumnType("boolean");
+                    .HasColumnType("bit");
 
                 b.Property<string>("UserName")
                     .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
+                    .HasColumnType("nvarchar(256)");
 
                 b.HasKey("Id");
 
@@ -163,7 +163,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("NormalizedUserName")
                     .IsUnique()
-                    .HasDatabaseName("UserNameIndex");
+                    .HasDatabaseName("UserNameIndex")
+                    .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                 b.ToTable("AspNetUsers");
             });
@@ -172,45 +173,45 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 var bloodBankId = b.Property<int>("BloodBankId")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(bloodBankId);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(bloodBankId);
 
                 b.Property<string>("AddressLine")
                     .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
+                    .HasColumnType("nvarchar(200)");
 
                 b.Property<string>("City")
                     .IsRequired()
                     .HasMaxLength(80)
-                    .HasColumnType("character varying(80)");
+                    .HasColumnType("nvarchar(80)");
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("Hours")
                     .HasMaxLength(120)
-                    .HasColumnType("character varying(120)");
+                    .HasColumnType("nvarchar(120)");
 
                 b.Property<decimal?>("Latitude")
                     .HasPrecision(8, 5)
-                    .HasColumnType("numeric(8,5)");
+                    .HasColumnType("decimal(8,5)");
 
                 b.Property<decimal?>("Longitude")
                     .HasPrecision(8, 5)
-                    .HasColumnType("numeric(8,5)");
+                    .HasColumnType("decimal(8,5)");
 
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(150)
-                    .HasColumnType("character varying(150)");
+                    .HasColumnType("nvarchar(150)");
 
                 b.Property<string>("Phone")
                     .HasMaxLength(40)
-                    .HasColumnType("character varying(40)");
+                    .HasColumnType("nvarchar(40)");
 
                 b.Property<DateTime>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.HasKey("BloodBankId");
 
@@ -223,52 +224,52 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 var bloodDriveId = b.Property<int>("BloodDriveId")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(bloodDriveId);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(bloodDriveId);
 
                 b.Property<string>("City")
                     .IsRequired()
                     .HasMaxLength(80)
-                    .HasColumnType("character varying(80)");
+                    .HasColumnType("nvarchar(80)");
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("Details")
                     .HasMaxLength(1000)
-                    .HasColumnType("character varying(1000)");
+                    .HasColumnType("nvarchar(1000)");
 
                 b.Property<DateTime>("EndsAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<decimal>("Latitude")
                     .HasPrecision(8, 5)
-                    .HasColumnType("numeric(8,5)");
+                    .HasColumnType("decimal(8,5)");
 
                 b.Property<decimal>("Longitude")
                     .HasPrecision(8, 5)
-                    .HasColumnType("numeric(8,5)");
+                    .HasColumnType("decimal(8,5)");
 
                 b.Property<string>("Organizer")
                     .HasMaxLength(150)
-                    .HasColumnType("character varying(150)");
+                    .HasColumnType("nvarchar(150)");
 
                 b.Property<DateTime>("StartsAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("Title")
                     .IsRequired()
                     .HasMaxLength(150)
-                    .HasColumnType("character varying(150)");
+                    .HasColumnType("nvarchar(150)");
 
                 b.Property<DateTime>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("Venue")
                     .IsRequired()
                     .HasMaxLength(200)
-                    .HasColumnType("character varying(200)");
+                    .HasColumnType("nvarchar(200)");
 
                 b.HasKey("BloodDriveId");
 
@@ -281,68 +282,68 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 var bloodRequestId = b.Property<int>("BloodRequestId")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(bloodRequestId);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(bloodRequestId);
 
                 b.Property<int?>("BloodBankId")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<int>("BloodType")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<int>("City")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<DateTime>("Deadline")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("Hospital")
                     .IsRequired()
                     .HasMaxLength(150)
-                    .HasColumnType("character varying(150)");
+                    .HasColumnType("nvarchar(150)");
 
                 b.Property<bool>("IsLocationApproximate")
-                    .HasColumnType("boolean");
+                    .HasColumnType("bit");
 
                 b.Property<decimal>("Latitude")
                     .HasPrecision(8, 5)
-                    .HasColumnType("numeric(8,5)");
+                    .HasColumnType("decimal(8,5)");
 
                 b.Property<decimal>("Longitude")
                     .HasPrecision(8, 5)
-                    .HasColumnType("numeric(8,5)");
+                    .HasColumnType("decimal(8,5)");
 
                 b.Property<string>("PatientInitials")
                     .IsRequired()
                     .HasMaxLength(10)
-                    .HasColumnType("character varying(10)");
+                    .HasColumnType("nvarchar(10)");
 
                 b.Property<string>("RemovalReason")
                     .HasMaxLength(500)
-                    .HasColumnType("character varying(500)");
+                    .HasColumnType("nvarchar(500)");
 
                 b.Property<DateTime?>("RemovedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("RemovedById")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("RequesterId")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<int>("Status")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<int>("UnitsNeeded")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<int>("Urgency")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.HasKey("BloodRequestId");
 
@@ -356,7 +357,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("BloodRequests", t =>
                     {
-                        t.HasCheckConstraint("CK_BloodRequest_Units", "\"UnitsNeeded\" BETWEEN 1 AND 10");
+                        t.HasCheckConstraint("CK_BloodRequest_Units", "[UnitsNeeded] BETWEEN 1 AND 10");
                     });
             });
 
@@ -364,15 +365,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 var donationHistoryId = b.Property<int>("DonationHistoryId")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(donationHistoryId);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(donationHistoryId);
 
                 b.Property<int?>("BloodRequestId")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<DateOnly>("DonationDate")
                     .HasColumnType("date");
@@ -381,16 +382,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .ValueGeneratedOnAdd()
                     .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
+                    .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("Whole Blood");
 
                 b.Property<int>("DonorProfileId")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<string>("Hospital")
                     .IsRequired()
                     .HasMaxLength(150)
-                    .HasColumnType("character varying(150)");
+                    .HasColumnType("nvarchar(150)");
 
                 b.HasKey("DonationHistoryId");
 
@@ -405,21 +406,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 var donationResponseId = b.Property<int>("DonationResponseId")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(donationResponseId);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(donationResponseId);
 
                 b.Property<int>("BloodRequestId")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<int>("DonorProfileId")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<DateTime>("ResponseDate")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("ResponseStatus")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.HasKey("DonationResponseId");
 
@@ -435,25 +436,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 var donorProfileId = b.Property<int>("DonorProfileId")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(donorProfileId);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(donorProfileId);
 
                 b.Property<int>("BloodType")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<bool>("IsAvailable")
-                    .HasColumnType("boolean");
+                    .HasColumnType("bit");
 
                 b.Property<DateTime>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("UserId")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.HasKey("DonorProfileId");
 
@@ -469,35 +470,35 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 var storyId = b.Property<int>("StoryId")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(storyId);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(storyId);
 
                 b.Property<string>("Body")
                     .IsRequired()
                     .HasMaxLength(1500)
-                    .HasColumnType("character varying(1500)");
+                    .HasColumnType("nvarchar(1500)");
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<bool>("IsPublished")
-                    .HasColumnType("boolean");
+                    .HasColumnType("bit");
 
                 b.Property<string>("PhotoKey")
                     .HasMaxLength(40)
-                    .HasColumnType("character varying(40)");
+                    .HasColumnType("nvarchar(40)");
 
                 b.Property<DateTime?>("PublishedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("Title")
                     .IsRequired()
                     .HasMaxLength(150)
-                    .HasColumnType("character varying(150)");
+                    .HasColumnType("nvarchar(150)");
 
                 b.Property<DateTime>("UpdatedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.HasKey("StoryId");
 
@@ -510,25 +511,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 var verificationDocumentId = b.Property<int>("VerificationDocumentId")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(verificationDocumentId);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(verificationDocumentId);
 
                 b.Property<int>("AccountVerificationId")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<string>("ContentType")
                     .IsRequired()
                     .HasMaxLength(100)
-                    .HasColumnType("character varying(100)");
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<int>("DocumentType")
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
                 b.Property<string>("OriginalFileName")
                     .IsRequired()
                     .HasMaxLength(255)
-                    .HasColumnType("character varying(255)");
+                    .HasColumnType("nvarchar(255)");
 
                 b.Property<long>("SizeBytes")
                     .HasColumnType("bigint");
@@ -536,10 +537,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("StoredFileName")
                     .IsRequired()
                     .HasMaxLength(100)
-                    .HasColumnType("character varying(100)");
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<DateTime>("UploadedAt")
-                    .HasColumnType("timestamp with time zone");
+                    .HasColumnType("datetime2");
 
                 b.HasKey("VerificationDocumentId");
 
@@ -554,25 +555,26 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
             {
                 b.Property<string>("Id")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("Name")
                     .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
+                    .HasColumnType("nvarchar(256)");
 
                 b.Property<string>("NormalizedName")
                     .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
+                    .HasColumnType("nvarchar(256)");
 
                 b.HasKey("Id");
 
                 b.HasIndex("NormalizedName")
                     .IsUnique()
-                    .HasDatabaseName("RoleNameIndex");
+                    .HasDatabaseName("RoleNameIndex")
+                    .HasFilter("[NormalizedName] IS NOT NULL");
 
                 b.ToTable("AspNetRoles");
             });
@@ -581,19 +583,19 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                 b.Property<string>("ClaimType")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("ClaimValue")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("RoleId")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.HasKey("Id");
 
@@ -606,19 +608,19 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("int");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                 b.Property<string>("ClaimType")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("ClaimValue")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("UserId")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.HasKey("Id");
 
@@ -631,18 +633,18 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 b.Property<string>("LoginProvider")
                     .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
+                    .HasColumnType("nvarchar(128)");
 
                 b.Property<string>("ProviderKey")
                     .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
+                    .HasColumnType("nvarchar(128)");
 
                 b.Property<string>("ProviderDisplayName")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("UserId")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.HasKey("LoginProvider", "ProviderKey");
 
@@ -654,10 +656,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
             {
                 b.Property<string>("UserId")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("RoleId")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.HasKey("UserId", "RoleId");
 
@@ -669,18 +671,18 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
             {
                 b.Property<string>("UserId")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("LoginProvider")
                     .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
+                    .HasColumnType("nvarchar(128)");
 
                 b.Property<string>("Name")
                     .HasMaxLength(128)
-                    .HasColumnType("character varying(128)");
+                    .HasColumnType("nvarchar(128)");
 
                 b.Property<string>("Value")
-                    .HasColumnType("text");
+                    .HasColumnType("nvarchar(max)");
 
                 b.HasKey("UserId", "LoginProvider", "Name");
 

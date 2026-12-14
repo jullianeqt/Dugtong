@@ -5,8 +5,16 @@ using Microsoft.EntityFrameworkCore;
 namespace Dugtong.Tests.Integration;
 
 /// <summary>The verification status page shows a clear state for Pending, Approved and Rejected.</summary>
-public sealed class VerificationPagesHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class VerificationPagesHttpTests
 {
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
     private Task SetRemarksAsync(TestUser user, string remarks) =>
         factory.WithDbAsync(async db =>
         {
@@ -15,7 +23,7 @@ public sealed class VerificationPagesHttpTests(DugtongWebFactory factory) : ICla
             await db.SaveChangesAsync();
         });
 
-    [Fact]
+    [Test]
     public async Task Pending_ShowsTheTrackerAndDocuments()
     {
         var user = await factory.CreateUserAsync(verification: VerificationStatus.Pending);
@@ -24,27 +32,27 @@ public sealed class VerificationPagesHttpTests(DugtongWebFactory factory) : ICla
 
         var html = await client.GetStringAsync("/Verification");
 
-        Assert.Contains("id=\"verification-status\">Pending<", html);
-        Assert.Contains("We are checking your documents", html);
-        Assert.Contains("Verification progress", html);
-        Assert.Contains("id.png", html);
-        Assert.Contains("/Verification/Document/", html);
-        Assert.DoesNotContain("Resubmit documents", html);
+        Assert.That(html, Does.Contain("id=\"verification-status\">Pending<"));
+        Assert.That(html, Does.Contain("We are checking your documents"));
+        Assert.That(html, Does.Contain("Verification progress"));
+        Assert.That(html, Does.Contain("id.png"));
+        Assert.That(html, Does.Contain("/Verification/Document/"));
+        Assert.That(html, Does.Not.Contain("Resubmit documents"));
     }
 
-    [Fact]
+    [Test]
     public async Task Approved_LinksToTheDashboard()
     {
         var client = await factory.LoginAsync(await factory.CreateUserAsync());
 
         var html = await client.GetStringAsync("/Verification");
 
-        Assert.Contains("id=\"verification-status\">Approved<", html);
-        Assert.Contains("You are verified!", html);
-        Assert.Contains("Start using DUG+ONG", html);
+        Assert.That(html, Does.Contain("id=\"verification-status\">Approved<"));
+        Assert.That(html, Does.Contain("You are verified!"));
+        Assert.That(html, Does.Contain("Start using DUG+ONG"));
     }
 
-    [Fact]
+    [Test]
     public async Task Rejected_ShowsRemarksOnStatusAndResubmitPages()
     {
         var user = await factory.CreateUserAsync(verification: VerificationStatus.Rejected);
@@ -52,15 +60,15 @@ public sealed class VerificationPagesHttpTests(DugtongWebFactory factory) : ICla
         var client = await factory.LoginAsync(user);
 
         var status = await client.GetStringAsync("/Verification");
-        Assert.Contains("id=\"verification-status\">Rejected<", status);
-        Assert.Contains("id=\"verification-remarks\"", status);
-        Assert.Contains("The ID photo is too blurry to read.", status);
-        Assert.Contains("Resubmit documents", status);
+        Assert.That(status, Does.Contain("id=\"verification-status\">Rejected<"));
+        Assert.That(status, Does.Contain("id=\"verification-remarks\""));
+        Assert.That(status, Does.Contain("The ID photo is too blurry to read."));
+        Assert.That(status, Does.Contain("Resubmit documents"));
 
         var form = await client.GetStringAsync("/Verification/Resubmit");
-        Assert.Contains("The ID photo is too blurry to read.", form);
+        Assert.That(form, Does.Contain("The ID photo is too blurry to read."));
         foreach (var name in new[] { "DeclaredBloodType", "GovernmentId", "ProofType", "BloodTypeProof" })
-            Assert.Contains($"name=\"{name}\"", form);
-        Assert.Matches("value=\"OPositive\"[^>]*checked", form);   // pre-filled with the declared type
+            Assert.That(form, Does.Contain($"name=\"{name}\""));
+        Assert.That(form, Does.Match("value=\"OPositive\"[^>]*checked"));   // pre-filled with the declared type
     }
 }

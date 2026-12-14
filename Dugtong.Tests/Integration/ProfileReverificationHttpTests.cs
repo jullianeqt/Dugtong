@@ -6,8 +6,16 @@ using Microsoft.EntityFrameworkCore;
 namespace Dugtong.Tests.Integration;
 
 /// <summary>Edit-profile re-verification commits profile, Pending verification and documents together.</summary>
-public sealed class ProfileReverificationHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class ProfileReverificationHttpTests
 {
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
     private static readonly byte[] Pdf = [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A];
 
     private int UploadedFileCount() =>
@@ -37,28 +45,28 @@ public sealed class ProfileReverificationHttpTests(DugtongWebFactory factory) : 
         return await client.PostAsync("/Donor/Profile/Edit", form);
     }
 
-    [Fact]
+    [Test]
     public async Task BloodTypeChange_CreatesOnePendingVerificationWithTwoDocuments()
     {
         var user = await factory.CreateUserAsync(BloodType.OPositive);
 
         var response = await ChangeBloodTypeAsync(user);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         await factory.WithDbAsync(async db =>
         {
             var pending = await db.AccountVerifications.Include(v => v.Documents)
                 .Where(v => v.UserId == user.Id && v.Status == VerificationStatus.Pending).ToListAsync();
-            var one = Assert.Single(pending);
-            Assert.Equal(BloodType.ANegative, one.DeclaredBloodType);
-            Assert.Equal(2, one.Documents.Count);
+            var one = AssertEx.Single(pending);
+            Assert.That(one.DeclaredBloodType, Is.EqualTo(BloodType.ANegative));
+            Assert.That(one.Documents.Count, Is.EqualTo(2));
             var profile = await db.DonorProfiles.Include(p => p.User).SingleAsync(p => p.UserId == user.Id);
-            Assert.Equal(BloodType.OPositive, profile.BloodType); // waits for approval
-            Assert.Equal("2 Changed Street", profile.User.AddressLine);
+            Assert.That(profile.BloodType, Is.EqualTo(BloodType.OPositive)); // waits for approval
+            Assert.That(profile.User.AddressLine, Is.EqualTo("2 Changed Street"));
         });
     }
 
-    [Fact]
+    [Test]
     public async Task BloodTypeChange_SaveFailure_LeavesNothingBehind()
     {
         var user = await factory.CreateUserAsync(BloodType.OPositive);
@@ -68,18 +76,18 @@ public sealed class ProfileReverificationHttpTests(DugtongWebFactory factory) : 
         try
         {
             var response = await ChangeBloodTypeAsync(user);
-            Assert.NotEqual(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.That(response.StatusCode, Is.Not.EqualTo(HttpStatusCode.Redirect));
         }
         finally { factory.FailVerificationInserts = false; }
 
         await factory.WithDbAsync(async db =>
         {
-            Assert.Equal(1, await db.AccountVerifications.CountAsync(v => v.UserId == user.Id));
-            Assert.Equal(0, await db.AccountVerifications.CountAsync(v => v.UserId == user.Id && v.Status == VerificationStatus.Pending));
+            Assert.That(await db.AccountVerifications.CountAsync(v => v.UserId == user.Id), Is.EqualTo(1));
+            Assert.That(await db.AccountVerifications.CountAsync(v => v.UserId == user.Id && v.Status == VerificationStatus.Pending), Is.EqualTo(0));
             var profile = await db.DonorProfiles.Include(p => p.User).SingleAsync(p => p.UserId == user.Id);
-            Assert.Equal("Fake St", profile.User.AddressLine);
-            Assert.Equal(BloodType.OPositive, profile.BloodType);
+            Assert.That(profile.User.AddressLine, Is.EqualTo("Fake St"));
+            Assert.That(profile.BloodType, Is.EqualTo(BloodType.OPositive));
         });
-        Assert.Equal(before, UploadedFileCount());
+        Assert.That(UploadedFileCount(), Is.EqualTo(before));
     }
 }

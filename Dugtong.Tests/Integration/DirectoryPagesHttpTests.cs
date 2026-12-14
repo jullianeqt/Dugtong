@@ -12,8 +12,16 @@ namespace Dugtong.Tests.Integration;
 /// Public directory pages (blood banks, blood drives, stories) and the site chrome that links to them.
 /// The fixture clock is 2026-11-25 04:00 UTC (12:00 PM PH time).
 /// </summary>
-public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class DirectoryPagesHttpTests
 {
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
     private const string Disclaimer = "For coordination only. Always confirm with the hospital or blood bank.";
 
     private Task<int> AddBankAsync(string name, string city, string? phone = null, decimal lat = 14.55470m, decimal lng = 121.02440m) =>
@@ -61,7 +69,7 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
     private static string BankCard(string html, int id)
     {
         var start = html.IndexOf($"id=\"bank-{id}\"", StringComparison.Ordinal);
-        Assert.True(start >= 0, $"card bank-{id} not found");
+        Assert.That(start >= 0, Is.True, $"card bank-{id} not found");
         var next = html.IndexOf("id=\"bank-", start + 1, StringComparison.Ordinal);
         var end = next >= 0 ? next : html.IndexOf("</ol>", start, StringComparison.Ordinal);
         return html[start..end];
@@ -70,13 +78,13 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
     private static string Footer(string html)
     {
         var start = html.IndexOf("<footer class=\"site-footer\"", StringComparison.Ordinal);
-        Assert.True(start >= 0, "footer not found");
+        Assert.That(start >= 0, Is.True, "footer not found");
         return html[start..html.IndexOf("</footer>", start, StringComparison.Ordinal)];
     }
 
     // ----- blood banks -----
 
-    [Fact]
+    [Test]
     public async Task BloodBanks_IsAnonymous_AndListsTheBanks()
     {
         await AddBankAsync("Alpha Test Blood Center", "Makati");
@@ -84,13 +92,13 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
 
         var response = await factory.NewClient().GetAsync("/BloodBanks");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("Alpha Test Blood Center", html);
-        Assert.Contains("Beta Test Blood Center", html);
+        Assert.That(html, Does.Contain("Alpha Test Blood Center"));
+        Assert.That(html, Does.Contain("Beta Test Blood Center"));
     }
 
-    [Fact]
+    [Test]
     public async Task BloodBanks_CityFilter_NarrowsTheList_AndMarksTheActiveChip()
     {
         await AddBankAsync("Makati Filter Blood Bank", "Makati");
@@ -98,14 +106,14 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
 
         var html = await factory.NewClient().GetStringAsync("/BloodBanks?city=Makati");
 
-        Assert.Contains("Makati Filter Blood Bank", html);
-        Assert.DoesNotContain("Manila Filter Blood Bank", html);
-        Assert.Matches(new Regex("<a[^>]*aria-current=\"page\"[^>]*>Makati</a>"), html);
-        Assert.DoesNotMatch(new Regex("<a[^>]*aria-current=\"page\"[^>]*>All cities</a>"), html);
-        Assert.DoesNotMatch(new Regex("<a[^>]*aria-current=\"page\"[^>]*>Manila</a>"), html);
+        Assert.That(html, Does.Contain("Makati Filter Blood Bank"));
+        Assert.That(html, Does.Not.Contain("Manila Filter Blood Bank"));
+        Assert.That(html, Does.Match("<a[^>]*aria-current=\"page\"[^>]*>Makati</a>"));
+        Assert.That(html, Does.Not.Match("<a[^>]*aria-current=\"page\"[^>]*>All cities</a>"));
+        Assert.That(html, Does.Not.Match("<a[^>]*aria-current=\"page\"[^>]*>Manila</a>"));
     }
 
-    [Fact]
+    [Test]
     public async Task BloodBanks_CallLink_OnlyWithAPhone_AndDialsDigitsAndPlusOnly()
     {
         var withPhone = await AddBankAsync("Phone Test Blood Bank", "Makati", phone: "+63 (2) 8527-0861");
@@ -115,13 +123,13 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
 
         // Razor may encode "+" as &#x2B; inside attributes; decode to compare the dialled value.
         var phoned = WebUtility.HtmlDecode(BankCard(html, withPhone));
-        Assert.Contains("href=\"tel:+63285270861\"", phoned);
+        Assert.That(phoned, Does.Contain("href=\"tel:+63285270861\""));
         foreach (Match m in Regex.Matches(phoned, "href=\"tel:([^\"]*)\""))
-            Assert.Matches("^[0-9+]+$", m.Groups[1].Value);
-        Assert.DoesNotContain("tel:", WebUtility.HtmlDecode(BankCard(html, withoutPhone)));
+            Assert.That(m.Groups[1].Value, Does.Match("^[0-9+]+$"));
+        Assert.That(WebUtility.HtmlDecode(BankCard(html, withoutPhone)), Does.Not.Contain("tel:"));
     }
 
-    [Fact]
+    [Test]
     public async Task BloodBanks_DirectionsLink_UsesTheBankCoordinates_AndOpensSafely()
     {
         var id = await AddBankAsync("Directions Test Blood Bank", "Makati", lat: 14.55471m, lng: 121.02441m);
@@ -130,25 +138,24 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
 
         var card = BankCard(html, id);
         var link = Regex.Match(card, "<a[^>]*href=\"https://www\\.google\\.com/maps/dir/\\?api=1&(?:amp;)?destination=14\\.55471,121\\.02441\"[^>]*>");
-        Assert.True(link.Success, "directions link with the bank's coordinates not found");
-        Assert.Contains("rel=\"noopener\"", link.Value);
-        Assert.Contains("target=\"_blank\"", link.Value);
+        Assert.That(link.Success, Is.True, "directions link with the bank's coordinates not found");
+        Assert.That(link.Value, Does.Contain("rel=\"noopener\""));
+        Assert.That(link.Value, Does.Contain("target=\"_blank\""));
     }
 
-    [Fact]
+    [Test]
     public async Task BloodBanks_EncodesAdminEnteredText()
     {
         await AddBankAsync("<script>alert(1)</script> Test Bank", "Makati");
 
         var html = await factory.NewClient().GetStringAsync("/BloodBanks");
 
-        Assert.DoesNotContain("<script>alert(1)</script>", html);
-        Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt; Test Bank", html);
+        Assert.That(html, Does.Not.Contain("<script>alert(1)</script>"));
+        Assert.That(html, Does.Contain("&lt;script&gt;alert(1)&lt;/script&gt; Test Bank"));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task BloodBanks_AddressOnlyCards_HaveDirectionsWithoutInventedPins(bool includePinnedBank)
     {
         using var isolated = new DugtongWebFactory();
@@ -176,46 +183,46 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
         var rawHtml = await isolated.NewClient().GetStringAsync("/BloodBanks");
         var html = WebUtility.HtmlDecode(rawHtml);
         var card = BankCard(html, ids.AddressOnly);
-        Assert.Contains("12 A/B Street, Makati", card);
-        Assert.Contains("Open 24 hours", card);
-        Assert.Contains("href=\"https://www.google.com/maps/dir/?api=1&destination="
-            + Uri.EscapeDataString("Address & Care Blood Center, 12 A/B Street, Makati") + "\"", card);
-        Assert.Contains("target=\"_blank\"", card);
-        Assert.Contains("rel=\"noopener\"", card);
-        Assert.DoesNotContain("data-distance", card);
-        Assert.DoesNotContain("data-show-on-map", card);
-        Assert.Contains("Metro Manila", html);
+        Assert.That(card, Does.Contain("12 A/B Street, Makati"));
+        Assert.That(card, Does.Contain("Open 24 hours"));
+        Assert.That(card, Does.Contain("href=\"https://www.google.com/maps/dir/?api=1&destination="
+            + Uri.EscapeDataString("Address & Care Blood Center, 12 A/B Street, Makati") + "\""));
+        Assert.That(card, Does.Contain("target=\"_blank\""));
+        Assert.That(card, Does.Contain("rel=\"noopener\""));
+        Assert.That(card, Does.Not.Contain("data-distance"));
+        Assert.That(card, Does.Not.Contain("data-show-on-map"));
+        Assert.That(html, Does.Contain("Metro Manila"));
 
         if (includePinnedBank)
         {
             var pinnedCard = BankCard(html, ids.Pinned);
-            Assert.Contains($"data-show-on-map=\"{ids.Pinned}\"", pinnedCard);
-            Assert.Contains("destination=14.55471,121.02441", pinnedCard);
+            Assert.That(pinnedCard, Does.Contain($"data-show-on-map=\"{ids.Pinned}\""));
+            Assert.That(pinnedCard, Does.Contain("destination=14.55471,121.02441"));
             var markerAttribute = Regex.Match(rawHtml, "data-markers=\"([^\"]*)\"");
-            Assert.True(markerAttribute.Success);
+            Assert.That(markerAttribute.Success, Is.True);
             using var markers = System.Text.Json.JsonDocument.Parse(WebUtility.HtmlDecode(markerAttribute.Groups[1].Value));
-            var marker = Assert.Single(markers.RootElement.EnumerateArray());
-            Assert.Equal(ids.Pinned, marker.GetProperty("id").GetInt32());
-            Assert.Contains($"data-min-lat=\"{MetroManilaCities.MinLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"", html);
-            Assert.Contains($"data-max-lat=\"{MetroManilaCities.MaxLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"", html);
-            Assert.Contains($"data-min-lng=\"{MetroManilaCities.MinLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"", html);
-            Assert.Contains($"data-max-lng=\"{MetroManilaCities.MaxLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"", html);
-            Assert.Contains("data-default-zoom=\"11\"", html);
+            var marker = AssertEx.Single(markers.RootElement.EnumerateArray());
+            Assert.That(marker.GetProperty("id").GetInt32(), Is.EqualTo(ids.Pinned));
+            Assert.That(html, Does.Contain($"data-min-lat=\"{MetroManilaCities.MinLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\""));
+            Assert.That(html, Does.Contain($"data-max-lat=\"{MetroManilaCities.MaxLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\""));
+            Assert.That(html, Does.Contain($"data-min-lng=\"{MetroManilaCities.MinLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\""));
+            Assert.That(html, Does.Contain($"data-max-lng=\"{MetroManilaCities.MaxLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}\""));
+            Assert.That(html, Does.Contain("data-default-zoom=\"11\""));
         }
         else
         {
-            Assert.Contains("Map pins are not available", html);
-            Assert.DoesNotContain("data-directory-map", html);
-            Assert.DoesNotContain("data-locate", html);
-            Assert.DoesNotContain("/js/directory-map.js", html);
-            Assert.DoesNotContain("/js/map.js", html);
-            Assert.DoesNotContain("leaflet.js", html);
+            Assert.That(html, Does.Contain("Map pins are not available"));
+            Assert.That(html, Does.Not.Contain("data-directory-map"));
+            Assert.That(html, Does.Not.Contain("data-locate"));
+            Assert.That(html, Does.Not.Contain("/js/directory-map.js"));
+            Assert.That(html, Does.Not.Contain("/js/map.js"));
+            Assert.That(html, Does.Not.Contain("leaflet.js"));
         }
     }
 
     // ----- blood drives -----
 
-    [Fact]
+    [Test]
     public async Task BloodDrives_ListsUpcomingDrivesInPhTime_AndHidesEndedOnes()
     {
         var now = factory.LocalNow;
@@ -224,14 +231,14 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
 
         var response = await factory.NewClient().GetAsync("/BloodDrives");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
-        Assert.Contains("Upcoming Test Drive", html);
-        Assert.Contains("Fri, Nov 27 · 12:00 PM – 6:00 PM", html);   // 04:00–10:00 UTC
-        Assert.DoesNotContain("Ended Test Drive", html);
+        Assert.That(html, Does.Contain("Upcoming Test Drive"));
+        Assert.That(html, Does.Contain("Fri, Nov 27 · 12:00 PM – 6:00 PM"));   // 04:00–10:00 UTC
+        Assert.That(html, Does.Not.Contain("Ended Test Drive"));
     }
 
-    [Fact]
+    [Test]
     public async Task BloodDriveDetails_Renders_AndShowsTheEndedNoticeOnlyOnceEnded()
     {
         var now = factory.LocalNow;
@@ -240,29 +247,28 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
         var client = factory.NewClient();
 
         var upcomingResponse = await client.GetAsync($"/BloodDrives/{upcoming}");
-        Assert.Equal(HttpStatusCode.OK, upcomingResponse.StatusCode);
+        Assert.That(upcomingResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var upcomingHtml = await upcomingResponse.Content.ReadAsStringAsync();
-        Assert.Contains("Details Upcoming Drive", upcomingHtml);
-        Assert.Contains("Sample Covered Court", upcomingHtml);
-        Assert.Contains($"href=\"/BloodDrives/{upcoming}/calendar.ics\"", upcomingHtml);
-        Assert.DoesNotContain("This blood drive has ended.", upcomingHtml);
+        Assert.That(upcomingHtml, Does.Contain("Details Upcoming Drive"));
+        Assert.That(upcomingHtml, Does.Contain("Sample Covered Court"));
+        Assert.That(upcomingHtml, Does.Contain($"href=\"/BloodDrives/{upcoming}/calendar.ics\""));
+        Assert.That(upcomingHtml, Does.Not.Contain("This blood drive has ended."));
 
         var endedHtml = await client.GetStringAsync($"/BloodDrives/{ended}");
-        Assert.Contains("Details Ended Drive", endedHtml);
-        Assert.Contains("This blood drive has ended.", endedHtml);
+        Assert.That(endedHtml, Does.Contain("Details Ended Drive"));
+        Assert.That(endedHtml, Does.Contain("This blood drive has ended."));
     }
 
-    [Theory]
-    [InlineData("/BloodDrives/999999")]
-    [InlineData("/BloodDrives/999999/calendar.ics")]
+    [TestCase("/BloodDrives/999999")]
+    [TestCase("/BloodDrives/999999/calendar.ics")]
     public async Task BloodDrive_MissingId_Returns404(string url)
     {
         var response = await factory.NewClient().GetAsync(url);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
-    [Fact]
+    [Test]
     public async Task BloodDriveCalendar_DownloadsAnIcsFile()
     {
         var now = factory.LocalNow;
@@ -270,20 +276,20 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
 
         var response = await factory.NewClient().GetAsync($"/BloodDrives/{id}/calendar.ics");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("text/calendar", response.Content.Headers.ContentType?.MediaType);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/calendar"));
         var disposition = response.Content.Headers.ContentDisposition;
-        Assert.NotNull(disposition);
-        Assert.Equal("attachment", disposition.DispositionType);
-        Assert.Equal($"blood-drive-{id}.ics", disposition.FileName?.Trim('"'));
+        Assert.That(disposition, Is.Not.Null);
+        Assert.That(disposition.DispositionType, Is.EqualTo("attachment"));
+        Assert.That(disposition.FileName?.Trim('"'), Is.EqualTo($"blood-drive-{id}.ics"));
         var body = await response.Content.ReadAsStringAsync();
-        Assert.StartsWith("BEGIN:VCALENDAR", body);
-        Assert.Contains("Calendar Test Drive", body);
+        Assert.That(body, Does.StartWith("BEGIN:VCALENDAR"));
+        Assert.That(body, Does.Contain("Calendar Test Drive"));
     }
 
     // ----- stories -----
 
-    [Fact]
+    [Test]
     public async Task Stories_ShowsPublishedStoriesOnly()
     {
         await AddStoryAsync("Published Test Story", published: true);
@@ -291,41 +297,40 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
 
         var response = await factory.NewClient().GetAsync("/Stories");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("Published Test Story", html);
-        Assert.DoesNotContain("Draft Test Story", html);
+        Assert.That(html, Does.Contain("Published Test Story"));
+        Assert.That(html, Does.Not.Contain("Draft Test Story"));
     }
 
     // ----- chrome -----
 
-    [Fact]
+    [Test]
     public async Task AnonymousNav_LinksToBloodBanksAndBloodDrives()
     {
         var html = await factory.NewClient().GetStringAsync("/");
         // The footer links to both pages too, so look inside the main nav only.
         var nav = Regex.Match(html, "<nav[^>]*aria-label=\"Main\"[^>]*>[\\s\\S]*?</nav>");
-        Assert.True(nav.Success, "main nav not found");
+        Assert.That(nav.Success, Is.True, "main nav not found");
 
-        Assert.Contains("href=\"/BloodBanks\"", nav.Value);
-        Assert.Contains("href=\"/BloodDrives\"", nav.Value);
+        Assert.That(nav.Value, Does.Contain("href=\"/BloodBanks\""));
+        Assert.That(nav.Value, Does.Contain("href=\"/BloodDrives\""));
     }
 
-    [Theory]
-    [InlineData("/")]
-    [InlineData("/Home/Help")]
-    [InlineData("/Home/Eligibility")]
-    [InlineData("/BloodBanks")]
-    [InlineData("/BloodDrives")]
-    [InlineData("/Stories")]
+    [TestCase("/")]
+    [TestCase("/Home/Help")]
+    [TestCase("/Home/Eligibility")]
+    [TestCase("/BloodBanks")]
+    [TestCase("/BloodDrives")]
+    [TestCase("/Stories")]
     public async Task NoPage_LinksToTheRemovedHospitalFinder(string url)
     {
         var html = await factory.NewClient().GetStringAsync(url);
 
-        Assert.DoesNotContain("href=\"/Hospitals", html);
+        Assert.That(html, Does.Not.Contain("href=\"/Hospitals"));
     }
 
-    [Fact]
+    [Test]
     public async Task HospitalFinder_IsGone()
     {
         // Signed in, so the fallback authorization policy can't turn the missing page into a login redirect.
@@ -333,26 +338,26 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
 
         var response = await client.GetAsync("/Hospitals");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
-    [Fact]
+    [Test]
     public async Task Footer_LinksToTheDirectories_HelpAndDisclaimer_WithoutMailtoWhenNoSupportEmail()
     {
         var html = await factory.NewClient().GetStringAsync("/Home/Privacy");
         var footer = Footer(html);
 
-        Assert.Contains("href=\"/BloodDrives\"", footer);
-        Assert.Contains("href=\"/BloodBanks\"", footer);
-        Assert.Contains("href=\"/Stories\"", footer);
-        Assert.Contains("href=\"/Home/Help#contact\"", footer);
-        Assert.Contains("#myths\"", footer);
-        Assert.Contains(Disclaimer, footer);
-        Assert.Matches(new Regex("class=\"footer-icon-link\"[^>]*href=\"/Home/Help#contact\""), footer);
-        Assert.DoesNotContain("mailto:", html);
+        Assert.That(footer, Does.Contain("href=\"/BloodDrives\""));
+        Assert.That(footer, Does.Contain("href=\"/BloodBanks\""));
+        Assert.That(footer, Does.Contain("href=\"/Stories\""));
+        Assert.That(footer, Does.Contain("href=\"/Home/Help#contact\""));
+        Assert.That(footer, Does.Contain("#myths\""));
+        Assert.That(footer, Does.Contain(Disclaimer));
+        Assert.That(footer, Does.Match("class=\"footer-icon-link\"[^>]*href=\"/Home/Help#contact\""));
+        Assert.That(html, Does.Not.Contain("mailto:"));
     }
 
-    [Fact]
+    [Test]
     public async Task Footer_WithSupportEmail_HasAMailtoLink()
     {
         using var configured = factory.WithWebHostBuilder(b => b.UseSetting("Support:Email", "help-desk@example.test"));
@@ -360,19 +365,18 @@ public sealed class DirectoryPagesHttpTests(DugtongWebFactory factory) : IClassF
 
         var html = await client.GetStringAsync("/Home/Privacy");
 
-        Assert.Contains("href=\"mailto:help-desk@example.test\"", Footer(html));
+        Assert.That(Footer(html), Does.Contain("href=\"mailto:help-desk@example.test\""));
     }
 
     // ----- static assets -----
 
-    [Theory]
-    [InlineData("/js/directory-map.js", "text/javascript")]
-    [InlineData("/css/directory.css", "text/css")]
+    [TestCase("/js/directory-map.js", "text/javascript")]
+    [TestCase("/css/directory.css", "text/css")]
     public async Task DirectoryAssets_AreServed(string url, string mediaType)
     {
         using var response = await factory.NewClient().GetAsync(url);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(mediaType, response.Content.Headers.ContentType?.MediaType);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo(mediaType));
     }
 }

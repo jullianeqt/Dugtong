@@ -4,8 +4,8 @@
 
 | Level | Tool | Scope |
 |---|---|---|
-| **Unit** | xUnit | Compatibility, cooldown, distance/bounds, file validation, status transitions |
-| **Integration** | xUnit + EF Core on in-memory SQLite, plus an ASP.NET Core test host (`WebApplicationFactory`) for HTTP-level authorization, gating and disclosure tests | Matching, verification gating, ownership/disclosure queries, registration transaction |
+| **Unit** | NUnit | Compatibility, cooldown, distance/bounds, file validation, status transitions |
+| **Integration** | NUnit + EF Core on in-memory SQLite, plus an ASP.NET Core test host (`WebApplicationFactory`) for HTTP-level authorization, gating and disclosure tests | Matching, verification gating, ownership/disclosure queries, registration transaction |
 | **Manual / UAT** | Browser + seeded data | Acceptance script in [`prd.md` §7](prd.md#7-acceptance-criteria-mvp-demo-script) |
 | **Responsive** | Dev tools | 375 / 768 / 1280 px |
 
@@ -22,7 +22,7 @@ The project is `Dugtong.Tests/` (already in `Dugtong.slnx`). Layout:
 | `ViewModels/` | Registration validation, verification status view model |
 | `Infrastructure/` | `TestDbFactory`, `DugtongWebFactory` (SQLite in memory) |
 
-> SQLite translates some date arithmetic differently from PostgreSQL. Before each demo, also run the manual checklist (§4) against a local PostgreSQL database with the demo seed data.
+> SQLite translates some date arithmetic differently from SQL Server. Before each demo, also run the manual checklist (§4) against a SQL Server LocalDB database with the demo seed data.
 
 ## 2. Unit tests
 

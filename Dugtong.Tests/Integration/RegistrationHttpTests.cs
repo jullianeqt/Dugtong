@@ -9,8 +9,16 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Dugtong.Tests.Integration;
 
 /// <summary>Registration through the real Identity page (I1, I2, I8, I9).</summary>
-public sealed class RegistrationHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class RegistrationHttpTests
 {
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
     private static readonly byte[] Pdf = [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A];
     private int _n;
 
@@ -53,38 +61,38 @@ public sealed class RegistrationHttpTests(DugtongWebFactory factory) : IClassFix
     private int UploadedFileCount() =>
         Directory.Exists(factory.UploadRoot) ? Directory.GetFiles(factory.UploadRoot, "*", SearchOption.AllDirectories).Length : 0;
 
-    [Fact] // I1
+    [Test] // I1
     public async Task Registration_CreatesUserProfilePendingVerificationAndTwoDocuments()
     {
         var response = await RegisterAsync();
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("/Dashboard", response.Headers.Location!.OriginalString);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.Headers.Location!.OriginalString, Does.Contain("/Dashboard"));
 
         await factory.WithDbAsync(async db =>
         {
             var user = await db.Users.SingleAsync(u => u.Email == LastEmail);
-            Assert.Equal(AccountMode.Donor, user.ActiveMode);
-            Assert.Equal(MetroManilaCity.Makati, user.City);
+            Assert.That(user.ActiveMode, Is.EqualTo(AccountMode.Donor));
+            Assert.That(user.City, Is.EqualTo(MetroManilaCity.Makati));
 
             var profile = await db.DonorProfiles.SingleAsync(p => p.UserId == user.Id);
-            Assert.Equal(BloodType.OPositive, profile.BloodType);
+            Assert.That(profile.BloodType, Is.EqualTo(BloodType.OPositive));
 
             var verification = await db.AccountVerifications.Include(v => v.Documents).SingleAsync(v => v.UserId == user.Id);
-            Assert.Equal(VerificationStatus.Pending, verification.Status);
-            Assert.Equal(2, verification.Documents.Count);
-            Assert.Contains(verification.Documents, d => d.DocumentType == DocumentType.GovernmentId);
-            Assert.Contains(verification.Documents, d => d.DocumentType == DocumentType.BloodDonorCard);
-            Assert.All(verification.Documents, d => Assert.DoesNotContain("id.png", d.StoredFileName)); // original name is never the path
+            Assert.That(verification.Status, Is.EqualTo(VerificationStatus.Pending));
+            Assert.That(verification.Documents.Count, Is.EqualTo(2));
+            Assert.That(verification.Documents.Any(d => d.DocumentType == DocumentType.GovernmentId), Is.True);
+            Assert.That(verification.Documents.Any(d => d.DocumentType == DocumentType.BloodDonorCard), Is.True);
+            AssertEx.All(verification.Documents, d => Assert.That(d.StoredFileName, Does.Not.Contain("id.png"))); // original name is never the path
 
             using var scope = factory.Services.CreateScope();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<Dugtong.Models.ApplicationUser>>();
-            Assert.Equal([Roles.User], await users.GetRolesAsync(user));
+            Assert.That(await users.GetRolesAsync(user), Is.EqualTo([Roles.User]));
         });
-        Assert.True(UploadedFileCount() >= 2);
+        Assert.That(UploadedFileCount() >= 2, Is.True);
     }
 
-    [Fact] // I2
+    [Test] // I2
     public async Task Registration_DatabaseFailure_LeavesNoUserAndDeletesUploads()
     {
         var before = UploadedFileCount();
@@ -98,76 +106,76 @@ public sealed class RegistrationHttpTests(DugtongWebFactory factory) : IClassFix
         }
         finally { factory.FailVerificationInserts = false; }
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode); // the form is shown again
-        Assert.Contains("could not create your account", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
-        Assert.False(await factory.WithDbAsync(db => db.Users.AnyAsync(u => u.Email == email)));
-        Assert.Equal(before, UploadedFileCount());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK)); // the form is shown again
+        Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("could not create your account").IgnoreCase);
+        Assert.That(await factory.WithDbAsync(db => db.Users.AnyAsync(u => u.Email == email)), Is.False);
+        Assert.That(UploadedFileCount(), Is.EqualTo(before));
     }
 
-    [Fact] // I8
+    [Test] // I8
     public async Task NonGmailAddress_IsRejected()
     {
         var response = await RegisterAsync("someone@yahoo.com");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Gmail address", await response.Content.ReadAsStringAsync());
-        Assert.False(await factory.WithDbAsync(db => db.Users.AnyAsync(u => u.Email == "someone@yahoo.com")));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("Gmail address"));
+        Assert.That(await factory.WithDbAsync(db => db.Users.AnyAsync(u => u.Email == "someone@yahoo.com")), Is.False);
     }
 
-    [Theory] // I9
-    [InlineData("99")]
-    [InlineData("-1")]
-    [InlineData("Cebu")]
+    // I9
+    [TestCase("99")]
+    [TestCase("-1")]
+    [TestCase("Cebu")]
     public async Task CityOutsideTheMetroManilaList_IsRejected(string city)
     {
         var before = UploadedFileCount();
 
         var response = await RegisterAsync(city: city);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.False(await factory.WithDbAsync(db => db.Users.AnyAsync(u => u.Email == LastEmail)));
-        Assert.Equal(before, UploadedFileCount());
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await factory.WithDbAsync(db => db.Users.AnyAsync(u => u.Email == LastEmail)), Is.False);
+        Assert.That(UploadedFileCount(), Is.EqualTo(before));
     }
 
-    [Fact]
+    [Test]
     public async Task DuplicateEmail_IsRejected()
     {
         var first = await RegisterAsync();
-        Assert.Equal(HttpStatusCode.Redirect, first.StatusCode);
+        Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
         var email = LastEmail;
 
         var second = await RegisterAsync(email);
 
-        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
-        Assert.Equal(1, await factory.WithDbAsync(db => db.Users.CountAsync(u => u.Email == email)));
+        Assert.That(second.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await factory.WithDbAsync(db => db.Users.CountAsync(u => u.Email == email)), Is.EqualTo(1));
     }
 
-    [Fact]
+    [Test]
     public async Task SameGmailInboxWithDots_IsRejected()
     {
         var local = $"dotted{Guid.NewGuid():N}";
-        Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync($"{local}@gmail.com")).StatusCode);
+        Assert.That((await RegisterAsync($"{local}@gmail.com")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
 
         var second = await RegisterAsync($"{local[..3]}.{local[3..]}@gmail.com");
 
-        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
-        Assert.Contains("An account with this email already exists.", await second.Content.ReadAsStringAsync());
+        Assert.That(second.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await second.Content.ReadAsStringAsync(), Does.Contain("An account with this email already exists."));
     }
 
-    [Fact]
+    [Test]
     public async Task UppercaseGmailDomain_IsAccepted_AndStoredLowercase()
     {
         var local = $"upper{Guid.NewGuid():N}";
 
-        Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync($"{local}@Gmail.COM")).StatusCode);
-        Assert.Equal(1, await factory.WithDbAsync(db => db.Users.CountAsync(u => u.Email == $"{local}@gmail.com")));
+        Assert.That((await RegisterAsync($"{local}@Gmail.COM")).StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(await factory.WithDbAsync(db => db.Users.CountAsync(u => u.Email == $"{local}@gmail.com")), Is.EqualTo(1));
     }
 
-    [Fact]
+    [Test]
     public async Task PlusAlias_IsRejected()
     {
         var response = await RegisterAsync($"alias{Guid.NewGuid():N}+x@gmail.com");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 }

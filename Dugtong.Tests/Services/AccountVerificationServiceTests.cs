@@ -49,24 +49,24 @@ public sealed class AccountVerificationServiceTests : IDisposable
         return (await _sut.GetLatestAsync(userId))!.AccountVerificationId;
     }
 
-    [Fact]
+    [Test]
     public async Task NoVerification_IsNotVerified()
     {
-        Assert.False(await _sut.IsVerifiedAsync("u1"));
-        Assert.Null(await _sut.GetLatestAsync("u1"));
+        Assert.That(await _sut.IsVerifiedAsync("u1"), Is.False);
+        Assert.That(await _sut.GetLatestAsync("u1"), Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task CreatePending_StoresDocumentsAndIsNotVerified()
     {
         await SubmitAsync("u1", BloodType.OPositive, "a");
         var latest = await _sut.GetLatestAsync("u1");
-        Assert.Equal(VerificationStatus.Pending, latest!.Status);
-        Assert.Equal(2, latest.Documents.Count);
-        Assert.False(await _sut.IsVerifiedAsync("u1"));
+        Assert.That(latest!.Status, Is.EqualTo(VerificationStatus.Pending));
+        Assert.That(latest.Documents.Count, Is.EqualTo(2));
+        Assert.That(await _sut.IsVerifiedAsync("u1"), Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task Approve_VerifiesAndCopiesBloodTypeToDonorProfile()
     {
         _db.DonorProfiles.Add(new DonorProfile { UserId = "u1", BloodType = BloodType.APositive });
@@ -75,41 +75,41 @@ public sealed class AccountVerificationServiceTests : IDisposable
 
         await _sut.ApproveAsync(id, "admin");
 
-        Assert.True(await _sut.IsVerifiedAsync("u1"));
+        Assert.That(await _sut.IsVerifiedAsync("u1"), Is.True);
         var v = await _sut.GetLatestAsync("u1");
-        Assert.Equal("admin", v!.AdminId);
-        Assert.NotNull(v.DateVerified);
-        Assert.Equal(BloodType.ONegative, (await _db.DonorProfiles.SingleAsync(p => p.UserId == "u1")).BloodType);
+        Assert.That(v!.AdminId, Is.EqualTo("admin"));
+        Assert.That(v.DateVerified, Is.Not.Null);
+        Assert.That((await _db.DonorProfiles.SingleAsync(p => p.UserId == "u1")).BloodType, Is.EqualTo(BloodType.ONegative));
     }
 
-    [Fact]
+    [Test]
     public async Task Reject_RequiresRemarks()
     {
         var id = await SubmitAsync("u1", BloodType.OPositive, "a");
         await Assert.ThrowsAsync<ArgumentException>(() => _sut.RejectAsync(id, "admin", "  "));
-        Assert.Equal(VerificationStatus.Pending, (await _sut.GetLatestAsync("u1"))!.Status);
+        Assert.That((await _sut.GetLatestAsync("u1"))!.Status, Is.EqualTo(VerificationStatus.Pending));
     }
 
-    [Fact]
+    [Test]
     public async Task Reject_NotVerifiedAndStoresRemarks()
     {
         var id = await SubmitAsync("u1", BloodType.OPositive, "a");
         await _sut.RejectAsync(id, "admin", "Name does not match ID");
-        Assert.False(await _sut.IsVerifiedAsync("u1"));
-        Assert.Equal("Name does not match ID", (await _sut.GetLatestAsync("u1"))!.Remarks);
+        Assert.That(await _sut.IsVerifiedAsync("u1"), Is.False);
+        Assert.That((await _sut.GetLatestAsync("u1"))!.Remarks, Is.EqualTo("Name does not match ID"));
     }
 
-    [Fact]
+    [Test]
     public async Task DecidedVerification_CannotBeDecidedAgain()
     {
         var id = await SubmitAsync("u1", BloodType.OPositive, "a");
         await _sut.ApproveAsync(id, "admin");
         await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.ApproveAsync(id, "admin"));
         await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.RejectAsync(id, "admin", "x"));
-        Assert.True(await _sut.IsVerifiedAsync("u1"));
+        Assert.That(await _sut.IsVerifiedAsync("u1"), Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task Resubmit_AfterReject_CreatesPending()
     {
         var id = await SubmitAsync("u1", BloodType.OPositive, "a");
@@ -119,12 +119,12 @@ public sealed class AccountVerificationServiceTests : IDisposable
         await _sut.ResubmitAsync("u1", BloodType.OPositive, Docs("b"));
 
         var latest = await _sut.GetLatestAsync("u1");
-        Assert.Equal(VerificationStatus.Pending, latest!.Status);
-        Assert.NotEqual(id, latest.AccountVerificationId);
-        Assert.Equal(2, await _db.AccountVerifications.CountAsync(v => v.UserId == "u1"));
+        Assert.That(latest!.Status, Is.EqualTo(VerificationStatus.Pending));
+        Assert.That(latest.AccountVerificationId, Is.Not.EqualTo(id));
+        Assert.That(await _db.AccountVerifications.CountAsync(v => v.UserId == "u1"), Is.EqualTo(2));
     }
 
-    [Fact]
+    [Test]
     public async Task Resubmit_WhenNotRejected_Throws()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.ResubmitAsync("u1", BloodType.OPositive, Docs("a")));
@@ -132,22 +132,22 @@ public sealed class AccountVerificationServiceTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.ResubmitAsync("u1", BloodType.OPositive, Docs("c")));
     }
 
-    [Fact]
+    [Test]
     public async Task Reverification_AfterApproval_MakesUserUnverified()
     {
         var id = await SubmitAsync("u1", BloodType.OPositive, "a");
         await _sut.ApproveAsync(id, "admin");
-        Assert.True(await _sut.IsVerifiedAsync("u1"));
+        Assert.That(await _sut.IsVerifiedAsync("u1"), Is.True);
 
         await _sut.RequireReverificationAsync("u1", BloodType.BPositive);
 
-        Assert.False(await _sut.IsVerifiedAsync("u1"));
+        Assert.That(await _sut.IsVerifiedAsync("u1"), Is.False);
         var latest = await _sut.GetLatestAsync("u1");
-        Assert.Equal(VerificationStatus.Pending, latest!.Status);
-        Assert.Equal(BloodType.BPositive, latest.DeclaredBloodType);
+        Assert.That(latest!.Status, Is.EqualTo(VerificationStatus.Pending));
+        Assert.That(latest.DeclaredBloodType, Is.EqualTo(BloodType.BPositive));
     }
 
-    [Fact]
+    [Test]
     public async Task IsVerified_UsesOnlyLatest_AndOtherUsersAreIndependent()
     {
         var first = await SubmitAsync("u1", BloodType.OPositive, "a");
@@ -158,11 +158,11 @@ public sealed class AccountVerificationServiceTests : IDisposable
         var other = await SubmitAsync("u2", BloodType.APositive, "z");
         await _sut.ApproveAsync(other, "admin");
 
-        Assert.False(await _sut.IsVerifiedAsync("u1"));
-        Assert.True(await _sut.IsVerifiedAsync("u2"));
+        Assert.That(await _sut.IsVerifiedAsync("u1"), Is.False);
+        Assert.That(await _sut.IsVerifiedAsync("u2"), Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task WhereVerified_ReturnsOnlyUsersWhoseLatestIsApproved()
     {
         var a = await SubmitAsync("u1", BloodType.OPositive, "a");
@@ -175,10 +175,10 @@ public sealed class AccountVerificationServiceTests : IDisposable
 
         var ids = await _sut.WhereVerified(_db.Users).Select(u => u.Id).ToListAsync();
 
-        Assert.Equal(["u1"], ids);
+        Assert.That(ids, Is.EqualTo(["u1"]));
     }
 
-    [Fact]
+    [Test]
     public async Task AttachDocuments_AddsToEmptyPending()
     {
         await _sut.RequireReverificationAsync("u1", BloodType.APositive);
@@ -186,11 +186,11 @@ public sealed class AccountVerificationServiceTests : IDisposable
         await _sut.AttachDocumentsAsync("u1", Docs("a"));
 
         var latest = (await _sut.GetLatestAsync("u1"))!;
-        Assert.Equal(VerificationStatus.Pending, latest.Status);
-        Assert.Equal(2, latest.Documents.Count);
+        Assert.That(latest.Status, Is.EqualTo(VerificationStatus.Pending));
+        Assert.That(latest.Documents.Count, Is.EqualTo(2));
     }
 
-    [Fact]
+    [Test]
     public async Task AttachDocuments_Throws_WhenPendingAlreadyHasDocuments()
     {
         await SubmitAsync("u1", BloodType.APositive, "a");
@@ -198,7 +198,7 @@ public sealed class AccountVerificationServiceTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.AttachDocumentsAsync("u1", Docs("b")));
     }
 
-    [Fact]
+    [Test]
     public async Task AttachDocuments_Throws_WhenNotPending()
     {
         var id = await SubmitAsync("u1", BloodType.APositive, "a");
@@ -207,16 +207,16 @@ public sealed class AccountVerificationServiceTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.AttachDocumentsAsync("u1", Docs("b")));
     }
 
-    [Fact]
+    [Test]
     public async Task FindDocumentForViewer_OnlyOwnerOrAdmin()
     {
         await SubmitAsync("u1", BloodType.APositive, "a");
         var docId = (await _sut.GetLatestAsync("u1"))!.Documents.First().VerificationDocumentId;
 
-        Assert.NotNull(await _sut.FindDocumentForViewerAsync(docId, "u1", isAdmin: false));
-        Assert.Null(await _sut.FindDocumentForViewerAsync(docId, "u2", isAdmin: false));
-        Assert.NotNull(await _sut.FindDocumentForViewerAsync(docId, "admin", isAdmin: true));
-        Assert.Null(await _sut.FindDocumentForViewerAsync(docId + 999, "u1", isAdmin: false));
+        Assert.That(await _sut.FindDocumentForViewerAsync(docId, "u1", isAdmin: false), Is.Not.Null);
+        Assert.That(await _sut.FindDocumentForViewerAsync(docId, "u2", isAdmin: false), Is.Null);
+        Assert.That(await _sut.FindDocumentForViewerAsync(docId, "admin", isAdmin: true), Is.Not.Null);
+        Assert.That(await _sut.FindDocumentForViewerAsync(docId + 999, "u1", isAdmin: false), Is.Null);
     }
 
     private sealed class TestTime : TimeProvider

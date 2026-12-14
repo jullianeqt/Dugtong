@@ -73,9 +73,8 @@ public sealed class AdminModerationTests : IDisposable
         return d.DonationResponseId;
     }
 
-    [Theory]
-    [InlineData(RequestStatus.Open)]
-    [InlineData(RequestStatus.Matched)]
+    [TestCase(RequestStatus.Open)]
+    [TestCase(RequestStatus.Matched)]
     public async Task Remove_AdminRemovesOpenOrMatched_AndCancelsLiveResponses(RequestStatus status)
     {
         var id = AddRequest(status);
@@ -83,32 +82,31 @@ public sealed class AdminModerationTests : IDisposable
 
         var result = await _sut.RemoveAsync("admin", id, "Spam");
 
-        Assert.Equal(RequestOutcome.Success, result.Outcome);
+        Assert.That(result.Outcome, Is.EqualTo(RequestOutcome.Success));
         _db.ChangeTracker.Clear();
-        Assert.Equal(RequestStatus.Removed, (await _db.BloodRequests.FindAsync(id))!.Status);
-        Assert.Equal(ResponseStatus.Cancelled, (await _db.DonationResponses.FindAsync(responseId))!.ResponseStatus);
-        Assert.Empty(_sut.WhereOpen(_db.BloodRequests));
+        Assert.That((await _db.BloodRequests.FindAsync(id))!.Status, Is.EqualTo(RequestStatus.Removed));
+        Assert.That((await _db.DonationResponses.FindAsync(responseId))!.ResponseStatus, Is.EqualTo(ResponseStatus.Cancelled));
+        Assert.That(_sut.WhereOpen(_db.BloodRequests), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Remove_StoresTrimmedReason_Remover_AndUtcTime()
     {
         var id = AddRequest(RequestStatus.Open);
 
-        Assert.Equal(RequestOutcome.Success, (await _sut.RemoveAsync("admin", id, "  Fake request  ")).Outcome);
+        Assert.That((await _sut.RemoveAsync("admin", id, "  Fake request  ")).Outcome, Is.EqualTo(RequestOutcome.Success));
 
         _db.ChangeTracker.Clear();
         var r = await _db.BloodRequests.FindAsync(id);
-        Assert.Equal("Fake request", r!.RemovalReason);
-        Assert.Equal("admin", r.RemovedById);
-        Assert.Equal(Now, r.RemovedAt);
+        Assert.That(r!.RemovalReason, Is.EqualTo("Fake request"));
+        Assert.That(r.RemovedById, Is.EqualTo("admin"));
+        Assert.That(r.RemovedAt, Is.EqualTo(Now));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("TOOLONG")]
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("   ")]
+    [TestCase("TOOLONG")]
     public async Task Remove_WithoutValidReason_IsInvalidAndChangesNothing(string? reason)
     {
         if (reason == "TOOLONG") reason = new string('x', 501);
@@ -117,30 +115,30 @@ public sealed class AdminModerationTests : IDisposable
 
         var result = await _sut.RemoveAsync("admin", id, reason);
 
-        Assert.Equal(RequestOutcome.Invalid, result.Outcome);
-        Assert.Contains(result.ErrorList, e => e.Field == "Reason");
+        Assert.That(result.Outcome, Is.EqualTo(RequestOutcome.Invalid));
+        Assert.That(result.ErrorList.Any(e => e.Field == "Reason"), Is.True);
         _db.ChangeTracker.Clear();
         var r = await _db.BloodRequests.FindAsync(id);
-        Assert.Equal(RequestStatus.Open, r!.Status);
-        Assert.Null(r.RemovalReason);
-        Assert.Null(r.RemovedById);
-        Assert.Null(r.RemovedAt);
-        Assert.Equal(ResponseStatus.Accepted, (await _db.DonationResponses.FindAsync(responseId))!.ResponseStatus);
+        Assert.That(r!.Status, Is.EqualTo(RequestStatus.Open));
+        Assert.That(r.RemovalReason, Is.Null);
+        Assert.That(r.RemovedById, Is.Null);
+        Assert.That(r.RemovedAt, Is.Null);
+        Assert.That((await _db.DonationResponses.FindAsync(responseId))!.ResponseStatus, Is.EqualTo(ResponseStatus.Accepted));
     }
 
-    [Fact]
+    [Test]
     public async Task ListForModeration_ShowsReasonAndRemover()
     {
         var id = AddRequest(RequestStatus.Open);
         await _sut.RemoveAsync("admin", id, "Duplicate");
 
-        var row = Assert.Single(await _sut.ListForModerationAsync(RequestStatus.Removed));
-        Assert.Equal("Duplicate", row.RemovalReason);
-        Assert.Equal("Test admin", row.RemovedByName);
-        Assert.Equal(Now, row.RemovedAt);
+        var row = AssertEx.Single(await _sut.ListForModerationAsync(RequestStatus.Removed));
+        Assert.That(row.RemovalReason, Is.EqualTo("Duplicate"));
+        Assert.That(row.RemovedByName, Is.EqualTo("Test admin"));
+        Assert.That(row.RemovedAt, Is.EqualTo(Now));
     }
 
-    [Fact]
+    [Test]
     public async Task Remove_KeepsCompletedResponsesAndHistory()
     {
         var id = AddRequest(RequestStatus.Matched);
@@ -152,51 +150,49 @@ public sealed class AdminModerationTests : IDisposable
         });
         _db.SaveChanges();
 
-        Assert.Equal(RequestOutcome.Success, (await _sut.RemoveAsync("admin", id, "Spam")).Outcome);
+        Assert.That((await _sut.RemoveAsync("admin", id, "Spam")).Outcome, Is.EqualTo(RequestOutcome.Success));
 
         _db.ChangeTracker.Clear();
-        Assert.Equal(ResponseStatus.Completed, (await _db.DonationResponses.FindAsync(completed))!.ResponseStatus);
-        Assert.Equal(1, await _db.DonationHistories.CountAsync(h => h.BloodRequestId == id));
+        Assert.That((await _db.DonationResponses.FindAsync(completed))!.ResponseStatus, Is.EqualTo(ResponseStatus.Completed));
+        Assert.That(await _db.DonationHistories.CountAsync(h => h.BloodRequestId == id), Is.EqualTo(1));
     }
 
-    [Theory]
-    [InlineData("owner")]
-    [InlineData("donor")]
-    [InlineData("nobody")]
+    [TestCase("owner")]
+    [TestCase("donor")]
+    [TestCase("nobody")]
     public async Task Remove_NonAdmin_IsNotFoundAndChangesNothing(string callerId)
     {
         var id = AddRequest(RequestStatus.Open);
         var responseId = AddResponse(id, ResponseStatus.Accepted);
 
-        Assert.Equal(RequestOutcome.NotFound, (await _sut.RemoveAsync(callerId, id, "Spam")).Outcome);
+        Assert.That((await _sut.RemoveAsync(callerId, id, "Spam")).Outcome, Is.EqualTo(RequestOutcome.NotFound));
 
         _db.ChangeTracker.Clear();
-        Assert.Equal(RequestStatus.Open, (await _db.BloodRequests.FindAsync(id))!.Status);
-        Assert.Equal(ResponseStatus.Accepted, (await _db.DonationResponses.FindAsync(responseId))!.ResponseStatus);
+        Assert.That((await _db.BloodRequests.FindAsync(id))!.Status, Is.EqualTo(RequestStatus.Open));
+        Assert.That((await _db.DonationResponses.FindAsync(responseId))!.ResponseStatus, Is.EqualTo(ResponseStatus.Accepted));
     }
 
-    [Fact]
+    [Test]
     public async Task Remove_MissingRequest_IsNotFound() =>
-        Assert.Equal(RequestOutcome.NotFound, (await _sut.RemoveAsync("admin", 9999, "Spam")).Outcome);
+        Assert.That((await _sut.RemoveAsync("admin", 9999, "Spam")).Outcome, Is.EqualTo(RequestOutcome.NotFound));
 
-    [Theory]
-    [InlineData(RequestStatus.Fulfilled)]
-    [InlineData(RequestStatus.Removed)]
-    [InlineData(RequestStatus.Expired)]
+    [TestCase(RequestStatus.Fulfilled)]
+    [TestCase(RequestStatus.Removed)]
+    [TestCase(RequestStatus.Expired)]
     public async Task Remove_ClosedRequest_IsInvalidState(RequestStatus status)
     {
         var id = AddRequest(status);
-        Assert.Equal(RequestOutcome.InvalidState, (await _sut.RemoveAsync("admin", id, "Spam")).Outcome);
+        Assert.That((await _sut.RemoveAsync("admin", id, "Spam")).Outcome, Is.EqualTo(RequestOutcome.InvalidState));
     }
 
-    [Fact]
+    [Test]
     public async Task Remove_PastDeadlineOpen_IsInvalidStateBecauseItExpired()
     {
         var id = AddRequest(RequestStatus.Open, Now.AddHours(-1));
-        Assert.Equal(RequestOutcome.InvalidState, (await _sut.RemoveAsync("admin", id, "Spam")).Outcome);
+        Assert.That((await _sut.RemoveAsync("admin", id, "Spam")).Outcome, Is.EqualTo(RequestOutcome.InvalidState));
     }
 
-    [Fact]
+    [Test]
     public async Task ListForModeration_FiltersByEffectiveStatus_AndShowsUnitProgress()
     {
         var open = AddRequest(RequestStatus.Open);
@@ -205,33 +201,33 @@ public sealed class AdminModerationTests : IDisposable
         AddResponse(open, ResponseStatus.Completed);
 
         var all = await _sut.ListForModerationAsync(null);
-        Assert.Equal(3, all.Count);
-        Assert.Equal(RequestStatus.Expired, all.Single(r => r.BloodRequestId == stale).Status);
-        Assert.False(all.Single(r => r.BloodRequestId == stale).CanRemove);
-        Assert.Equal(1, all.Single(r => r.BloodRequestId == open).CompletedUnits);
-        Assert.Equal("Test owner", all.First().RequesterName);
+        Assert.That(all.Count, Is.EqualTo(3));
+        Assert.That(all.Single(r => r.BloodRequestId == stale).Status, Is.EqualTo(RequestStatus.Expired));
+        Assert.That(all.Single(r => r.BloodRequestId == stale).CanRemove, Is.False);
+        Assert.That(all.Single(r => r.BloodRequestId == open).CompletedUnits, Is.EqualTo(1));
+        Assert.That(all.First().RequesterName, Is.EqualTo("Test owner"));
 
-        Assert.Equal([open], (await _sut.ListForModerationAsync(RequestStatus.Open)).Select(r => r.BloodRequestId));
-        Assert.Equal([stale], (await _sut.ListForModerationAsync(RequestStatus.Expired)).Select(r => r.BloodRequestId));
-        Assert.Single(await _sut.ListForModerationAsync(RequestStatus.Removed));
+        Assert.That((await _sut.ListForModerationAsync(RequestStatus.Open)).Select(r => r.BloodRequestId), Is.EqualTo([open]));
+        Assert.That((await _sut.ListForModerationAsync(RequestStatus.Expired)).Select(r => r.BloodRequestId), Is.EqualTo([stale]));
+        Assert.That(await _sut.ListForModerationAsync(RequestStatus.Removed), Has.Exactly(1).Items);
 
         // read-only: the stale request is not saved as Expired by listing
         _db.ChangeTracker.Clear();
-        Assert.Equal(RequestStatus.Open, (await _db.BloodRequests.FindAsync(stale))!.Status);
+        Assert.That((await _db.BloodRequests.FindAsync(stale))!.Status, Is.EqualTo(RequestStatus.Open));
     }
 
-    [Fact]
+    [Test]
     public void AdminController_RequiresAdminRole_AndPostActionsRequireAntiForgery()
     {
         var auth = typeof(AdminController).GetCustomAttribute<AuthorizeAttribute>();
-        Assert.Equal(Roles.Admin, auth?.Roles);
+        Assert.That(auth?.Roles, Is.EqualTo(Roles.Admin));
 
         foreach (var name in new[] { nameof(AdminController.Remove), nameof(AdminController.Lock), nameof(AdminController.Unlock) })
         {
             var method = typeof(AdminController).GetMethod(name)!;
-            Assert.NotNull(method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
-            Assert.NotNull(method.GetCustomAttribute<HttpPostAttribute>());
-            Assert.Null(method.GetCustomAttribute<AllowAnonymousAttribute>());
+            Assert.That(method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>(), Is.Not.Null);
+            Assert.That(method.GetCustomAttribute<HttpPostAttribute>(), Is.Not.Null);
+            Assert.That(method.GetCustomAttribute<AllowAnonymousAttribute>(), Is.Null);
         }
     }
 }

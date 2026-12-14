@@ -14,26 +14,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-if (builder.Configuration["DATABASE_URL"] is { Length: > 0 } databaseUrl)
-{
-    var databaseUri = new Uri(databaseUrl);
-    var credentials = databaseUri.UserInfo.Split(':', 2);
-    connectionString = new Npgsql.NpgsqlConnectionStringBuilder
-    {
-        Host = databaseUri.Host,
-        Port = databaseUri.Port > 0 ? databaseUri.Port : 5432,
-        Database = Uri.UnescapeDataString(databaseUri.AbsolutePath.TrimStart('/')),
-        Username = Uri.UnescapeDataString(credentials[0]),
-        Password = credentials.Length > 1 ? Uri.UnescapeDataString(credentials[1]) : string.Empty,
-        SslMode = Npgsql.SslMode.Require
-    }.ConnectionString;
-}
 if (string.IsNullOrWhiteSpace(connectionString))
 {
-    throw new InvalidOperationException("Set ConnectionStrings:DefaultConnection or DATABASE_URL.");
+    throw new InvalidOperationException("Set ConnectionStrings:DefaultConnection (or the ConnectionStrings__DefaultConnection environment variable).");
 }
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(connectionString));
+    options.UseSqlServer(connectionString));
 if (builder.Configuration["DataProtection:KeyPath"] is { Length: > 0 } keyPath)
 {
     builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyPath));
@@ -88,7 +74,7 @@ builder.Services.AddScoped<IStoryService, StoryService>();
 var app = builder.Build();
 
 // Apply migrations on real deployments only. Development uses `dotnet ef database update`, and the
-// "Testing" environment builds its SQLite schema with EnsureCreated (the migrations are PostgreSQL-only).
+// "Testing" environment builds its SQLite schema with EnsureCreated (the migrations are SQL Server-only).
 if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
 {
     await using var migrationScope = app.Services.CreateAsyncScope();

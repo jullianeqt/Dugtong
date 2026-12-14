@@ -9,7 +9,7 @@ Fresh-clone steps, verified against the code on `integration/wave-3`. All comman
 | Windows 10/11 | — |
 | Visual Studio 2026 (or latest) | Workload: **ASP.NET and web development** |
 | .NET SDK | **11.0** (the project targets `net11.0`) |
-| PostgreSQL | Local PostgreSQL 17 or later |
+| SQL Server | SQL Server LocalDB (ships with Visual Studio), or SQL Server Express/Developer |
 | `dotnet-ef` CLI | `dotnet tool install --global dotnet-ef` (once) |
 | Git | Latest |
 
@@ -17,7 +17,7 @@ Check from a terminal:
 
 ```powershell
 dotnet --version          # 11.x
-psql --version        # PostgreSQL client
+sqllocaldb info       # should list MSSQLLocalDB
 git --version
 dotnet ef --version
 ```
@@ -35,13 +35,13 @@ start Dugtong.slnx        # opens in Visual Studio (optional)
 The connection string is `ConnectionStrings:DefaultConnection` in `appsettings.json`:
 
 ```
-Host=localhost;Port=5432;Database=dugtong;Username=postgres;Password=postgres
+Server=(localdb)\MSSQLLocalDB;Database=DugtongDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True
 ```
 
-That is the template's default database name. To use a different name (for example `DugOngDB`), override it without editing the file:
+To point at a different server or database name, override it without editing the file:
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=dugtong;Username=postgres;Password=postgres"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRESS;Database=DugtongDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
 ```
 
 On a fresh clone, restore packages first (otherwise `dotnet ef` fails with NETSDK1004, "assets file not found"):
@@ -50,7 +50,7 @@ On a fresh clone, restore packages first (otherwise `dotnet ef` fails with NETSD
 dotnet restore
 ```
 
-Create or update the database. The PostgreSQL migration creates an empty blood bank directory; sign in as the admin and add listings at `/Admin/BloodBanks` before posting requests:
+Create or update the database. The migration (`InitialSqlServer`) creates an empty blood bank directory; in Development the seed adds the few listings its demo requests use. Add more at `/Admin/BloodBanks`:
 
 ```powershell
 dotnet ef database update
@@ -58,7 +58,7 @@ dotnet ef database update
 
 Visual Studio alternative (**Tools → NuGet Package Manager → Package Manager Console**): `Update-Database`.
 
-To inspect the DB, connect to `localhost:5432/dugtong` in pgAdmin or use `psql`.
+To inspect the DB, open SQL Server Management Studio (or Visual Studio's SQL Server Object Explorer), connect to `(localdb)\MSSQLLocalDB` with Windows Authentication and expand `DugtongDb`.
 
 ### Resetting the local DB (dev only)
 ```powershell
@@ -143,16 +143,15 @@ Emails only. The password is whatever you set in User Secrets (§4).
 dotnet test
 ```
 
-The suite (796 tests, xUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQLite database and a test web host, so it needs neither PostgreSQL nor secrets. See [testing-plan.md](testing-plan.md).
+The suite (796 tests, NUnit) lives in `Dugtong.Tests/`. It uses an in-memory SQLite database and a test web host, so it needs neither SQL Server nor secrets. See [testing-plan.md](testing-plan.md).
 
 ## 9. Common problems
 
 | Problem | Fix |
 |---|---|
 | `Cannot open database ...` | Run `dotnet ef database update` |
-| `A network-related or instance-specific error` | `Start-Service postgresql-x64-17` |
+| `A network-related or instance-specific error` | Run `sqllocaldb start MSSQLLocalDB` (or start your SQL Server service) |
 | `NETSDK1004: Assets file ... not found` when running `dotnet ef` | Run `dotnet restore` (or build once) first |
-| PostgreSQL service is stopped | Start the local PostgreSQL service from Windows Services |
 | Demo or admin users do not exist | You are not in Development, or a seed password is missing. Check the startup log for "Skipping ... seed" and set the User Secrets in §4 |
 | Cannot log in as a seeded user | Use the password you set in User Secrets. The seed does not change the password of an account that already exists, so drop the DB if you changed it afterwards |
 | Upload fails with 400 / "request body too large" | The form limit is 11 MB total (`FormOptions.MultipartBodyLengthLimit`); each file is limited to `Storage:MaxFileBytes`. The form needs `enctype="multipart/form-data"` |

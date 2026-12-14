@@ -21,30 +21,29 @@ public class VerificationStatusViewModelTests
         return v;
     }
 
-    [Fact]
+    [Test]
     public void Rejected_ShowsRemarksAndAllowsResubmit()
     {
         var vm = VerificationStatusViewModel.From(Make(VerificationStatus.Rejected, "Blurry ID"));
-        Assert.Equal("Blurry ID", vm.Remarks);
-        Assert.True(vm.CanResubmit);
-        Assert.False(vm.NeedsDocuments);
-        Assert.Equal(2, vm.Documents.Count);
+        Assert.That(vm.Remarks, Is.EqualTo("Blurry ID"));
+        Assert.That(vm.CanResubmit, Is.True);
+        Assert.That(vm.NeedsDocuments, Is.False);
+        Assert.That(vm.Documents.Count, Is.EqualTo(2));
     }
 
-    [Theory]
-    [InlineData(VerificationStatus.Pending)]
-    [InlineData(VerificationStatus.Approved)]
+    [TestCase(VerificationStatus.Pending)]
+    [TestCase(VerificationStatus.Approved)]
     public void NotRejected_HidesRemarksAndResubmit(VerificationStatus status)
     {
         var vm = VerificationStatusViewModel.From(Make(status, "stale remarks"));
-        Assert.Null(vm.Remarks);
-        Assert.False(vm.CanResubmit);
+        Assert.That(vm.Remarks, Is.Null);
+        Assert.That(vm.CanResubmit, Is.False);
     }
 
-    [Fact]
+    [Test]
     public void PendingWithoutDocuments_NeedsDocuments()
     {
         var vm = VerificationStatusViewModel.From(Make(VerificationStatus.Pending, null, docs: 0));
-        Assert.True(vm.NeedsDocuments);
+        Assert.That(vm.NeedsDocuments, Is.True);
     }
 }

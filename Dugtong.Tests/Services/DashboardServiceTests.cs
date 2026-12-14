@@ -93,13 +93,13 @@ public sealed class DashboardServiceTests : IDisposable
 
     // ---------- Donor ----------
 
-    [Fact]
+    [Test]
     public async Task Donor_NoProfile_ReturnsNull()
     {
-        Assert.Null(await _sut.BuildDonorAsync("nobody"));
+        Assert.That(await _sut.BuildDonorAsync("nobody"), Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task Donor_Verified_ShowsNearestRequests_CappedAtFive()
     {
         var (requester, _) = AddUser(type: BloodType.APositive);
@@ -108,13 +108,13 @@ public sealed class DashboardServiceTests : IDisposable
 
         var vm = (await _sut.BuildDonorAsync(donor.Id))!;
 
-        Assert.True(vm.IsVerified);
-        Assert.Equal(5, vm.NearestRequests.Count);
-        Assert.Equal(DonorRequestsEmptyReason.None, vm.NearestRequestsEmptyReason);
-        Assert.True(vm.HasSharedLocation);
+        Assert.That(vm.IsVerified, Is.True);
+        Assert.That(vm.NearestRequests.Count, Is.EqualTo(5));
+        Assert.That(vm.NearestRequestsEmptyReason, Is.EqualTo(DonorRequestsEmptyReason.None));
+        Assert.That(vm.HasSharedLocation, Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task Donor_Unverified_SeesStatusAndNoRequests()
     {
         var (requester, _) = AddUser(type: BloodType.APositive);
@@ -123,14 +123,14 @@ public sealed class DashboardServiceTests : IDisposable
 
         var vm = (await _sut.BuildDonorAsync(donor.Id))!;
 
-        Assert.False(vm.IsVerified);
-        Assert.Equal(VerificationStatus.Rejected, vm.VerificationStatus);
-        Assert.Equal("ID unreadable", vm.VerificationRemarks);
-        Assert.Empty(vm.NearestRequests);
-        Assert.Equal(DonorRequestsEmptyReason.Unverified, vm.NearestRequestsEmptyReason);
+        Assert.That(vm.IsVerified, Is.False);
+        Assert.That(vm.VerificationStatus, Is.EqualTo(VerificationStatus.Rejected));
+        Assert.That(vm.VerificationRemarks, Is.EqualTo("ID unreadable"));
+        Assert.That(vm.NearestRequests, Is.Empty);
+        Assert.That(vm.NearestRequestsEmptyReason, Is.EqualTo(DonorRequestsEmptyReason.Unverified));
     }
 
-    [Fact]
+    [Test]
     public async Task Donor_Cooldown_ShowsNextEligibleDateAndHidesRequests()
     {
         var (requester, _) = AddUser(type: BloodType.APositive);
@@ -145,15 +145,15 @@ public sealed class DashboardServiceTests : IDisposable
 
         var vm = (await _sut.BuildDonorAsync(donor.Id))!;
 
-        Assert.True(vm.InCooldown);
-        Assert.Equal(new DateOnly(2026, 10, 20), vm.LastDonationDate);
-        Assert.Equal(new DateOnly(2027, 1, 20), vm.NextEligibleDate);
-        Assert.Empty(vm.NearestRequests);
-        Assert.Equal(DonorRequestsEmptyReason.InCooldown, vm.NearestRequestsEmptyReason);
-        Assert.Single(vm.History);
+        Assert.That(vm.InCooldown, Is.True);
+        Assert.That(vm.LastDonationDate, Is.EqualTo(new DateOnly(2026, 10, 20)));
+        Assert.That(vm.NextEligibleDate, Is.EqualTo(new DateOnly(2027, 1, 20)));
+        Assert.That(vm.NearestRequests, Is.Empty);
+        Assert.That(vm.NearestRequestsEmptyReason, Is.EqualTo(DonorRequestsEmptyReason.InCooldown));
+        Assert.That(vm.History, Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task Donor_ActiveResponses_OnlyPendingOrAcceptedOnOpenRequests()
     {
         var (requester, _) = AddUser(type: BloodType.APositive);
@@ -168,12 +168,12 @@ public sealed class DashboardServiceTests : IDisposable
 
         var vm = (await _sut.BuildDonorAsync(donor.Id))!;
 
-        Assert.Equal(["Accepted H", "Pending H"], vm.ActiveResponses.Select(r => r.Hospital).Order());
+        Assert.That(vm.ActiveResponses.Select(r => r.Hospital).Order(), Is.EqualTo(["Accepted H", "Pending H"]));
     }
 
     // ---------- Requester ----------
 
-    [Fact]
+    [Test]
     public async Task Requester_SplitsActiveAndClosed_AndExpiresOnRead()
     {
         var (requester, _) = AddUser();
@@ -183,13 +183,13 @@ public sealed class DashboardServiceTests : IDisposable
 
         var vm = await _sut.BuildRequesterAsync(requester.Id);
 
-        Assert.True(vm.IsVerified);
-        Assert.Equal(["Live"], vm.Active.Select(r => r.Hospital));
-        Assert.Equal(["Done", "Late"], vm.Closed.Select(r => r.Hospital).Order());
-        Assert.Equal(RequestStatus.Expired, vm.Closed.Single(r => r.Hospital == "Late").Status);
+        Assert.That(vm.IsVerified, Is.True);
+        Assert.That(vm.Active.Select(r => r.Hospital), Is.EqualTo(["Live"]));
+        Assert.That(vm.Closed.Select(r => r.Hospital).Order(), Is.EqualTo(["Done", "Late"]));
+        Assert.That(vm.Closed.Single(r => r.Hospital == "Late").Status, Is.EqualTo(RequestStatus.Expired));
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_ShowsAcceptedCount_UnitsAndNearestDonor_WithoutContact()
     {
         var (requester, _) = AddUser();
@@ -204,18 +204,17 @@ public sealed class DashboardServiceTests : IDisposable
 
         var vm = await _sut.BuildRequesterAsync(requester.Id);
 
-        var item = Assert.Single(vm.Active);
-        Assert.Equal(1, item.AcceptedCount);
-        Assert.Equal(1, item.CompletedUnits);
-        Assert.Equal(3, item.UnitsNeeded);
-        Assert.NotNull(item.NearestDonorKm);
-        Assert.Equal(0, item.NearestDonorKm!.Value * 2 % 1); // rounded to 0.5 km
+        var item = AssertEx.Single(vm.Active);
+        Assert.That(item.AcceptedCount, Is.EqualTo(1));
+        Assert.That(item.CompletedUnits, Is.EqualTo(1));
+        Assert.That(item.UnitsNeeded, Is.EqualTo(3));
+        Assert.That(item.NearestDonorKm, Is.Not.Null);
+        Assert.That(item.NearestDonorKm!.Value * 2 % 1, Is.EqualTo(0)); // rounded to 0.5 km
         // The row type has no phone, e-mail or coordinate members.
-        Assert.DoesNotContain(typeof(RequesterRequestItem).GetProperties(),
-            p => p.Name.Contains("Phone") || p.Name.Contains("Email") || p.Name.Contains("Latitude"));
+        Assert.That(typeof(RequesterRequestItem).GetProperties().Any(p => p.Name.Contains("Phone") || p.Name.Contains("Email") || p.Name.Contains("Latitude")), Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_Unverified_IsFlagged_AndOtherUsersRequestsAreNotShown()
     {
         var (verified, _) = AddUser();
@@ -224,13 +223,13 @@ public sealed class DashboardServiceTests : IDisposable
 
         var vm = await _sut.BuildRequesterAsync(me.Id);
 
-        Assert.False(vm.IsVerified);
-        Assert.Equal(VerificationStatus.Pending, vm.VerificationStatus);
-        Assert.Empty(vm.Active);
-        Assert.Empty(vm.Closed);
+        Assert.That(vm.IsVerified, Is.False);
+        Assert.That(vm.VerificationStatus, Is.EqualTo(VerificationStatus.Pending));
+        Assert.That(vm.Active, Is.Empty);
+        Assert.That(vm.Closed, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_ReceivedDonations_ListsCompletedForOwnRequests()
     {
         var (requester, _) = AddUser();
@@ -245,6 +244,6 @@ public sealed class DashboardServiceTests : IDisposable
 
         var vm = await _sut.BuildRequesterAsync(requester.Id);
 
-        Assert.Single(vm.ReceivedDonations);
+        Assert.That(vm.ReceivedDonations, Has.Exactly(1).Items);
     }
 }
