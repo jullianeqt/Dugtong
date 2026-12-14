@@ -83,54 +83,69 @@ public class RegisterModel : PageModel
             stored.Add(await _files.SaveAsync(Input.GovernmentId!));
             stored.Add(await _files.SaveAsync(Input.BloodTypeProof!));
 
-            await using var tx = await _db.Database.BeginTransactionAsync();
-
-            var user = new ApplicationUser
+            // Azure SQL (serverless) can drop the first connection after an idle pause, so the SQL Server
+            // provider retries transient failures. A retrying strategy needs the whole transaction inside
+            // ExecuteAsync; each attempt starts from a clean change tracker.
+            var strategy = _db.Database.CreateExecutionStrategy();
+            var (user, errors) = await strategy.ExecuteAsync(async () =>
             {
-                FullName = Input.FullName.Trim(),
-                Email = Input.Email,
-                UserName = Input.Email,
-                PhoneNumber = Input.PhoneNumber,
-                AddressLine = Input.AddressLine.Trim(),
-                City = Input.City!.Value,
-                ActiveMode = AccountMode.Donor,
-                CreatedAt = DateTime.UtcNow,
-            };
+                _db.ChangeTracker.Clear();
+                await using var tx = await _db.Database.BeginTransactionAsync();
 
-            var create = await _userManager.CreateAsync(user, Input.Password);
-            if (!create.Succeeded)
+                var newUser = new ApplicationUser
+                {
+                    FullName = Input.FullName.Trim(),
+                    Email = Input.Email,
+                    UserName = Input.Email,
+                    PhoneNumber = Input.PhoneNumber,
+                    AddressLine = Input.AddressLine.Trim(),
+                    City = Input.City!.Value,
+                    ActiveMode = AccountMode.Donor,
+                    CreatedAt = DateTime.UtcNow,
+                };
+
+                var create = await _userManager.CreateAsync(newUser, Input.Password);
+                if (!create.Succeeded)
+                {
+                    await tx.RollbackAsync();
+                    return ((ApplicationUser?)null, create.Errors);
+                }
+
+                var role = await _userManager.AddToRoleAsync(newUser, Roles.User);
+                if (!role.Succeeded)
+                    throw new InvalidOperationException("Could not assign the User role.");
+
+                var now = DateTime.UtcNow;
+                _db.DonorProfiles.Add(new DonorProfile
+                {
+                    UserId = newUser.Id,
+                    BloodType = Input.BloodType!.Value,
+                    IsAvailable = true,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                });
+                await _db.SaveChangesAsync();
+
+                await _verifications.CreatePendingAsync(
+                    newUser.Id,
+                    Input.BloodType!.Value,
+                    [
+                        new StoredDocument(DocumentType.GovernmentId, stored[0]),
+                        new StoredDocument(Input.ProofType!.Value, stored[1]),
+                    ]);
+
+                await tx.CommitAsync();
+                return ((ApplicationUser?)newUser, Enumerable.Empty<IdentityError>());
+            });
+
+            if (user is null)
             {
-                await tx.RollbackAsync();
                 CleanUp(stored);
-                foreach (var error in create.Errors)
+                foreach (var error in errors)
                     ModelState.AddModelError(string.Empty, error.Description);
                 return Page();
             }
 
-            var role = await _userManager.AddToRoleAsync(user, Roles.User);
-            if (!role.Succeeded)
-                throw new InvalidOperationException("Could not assign the User role.");
-
-            var now = DateTime.UtcNow;
-            _db.DonorProfiles.Add(new DonorProfile
-            {
-                UserId = user.Id,
-                BloodType = Input.BloodType!.Value,
-                IsAvailable = true,
-                CreatedAt = now,
-                UpdatedAt = now,
-            });
-            await _db.SaveChangesAsync();
-
-            await _verifications.CreatePendingAsync(
-                user.Id,
-                Input.BloodType!.Value,
-                [
-                    new StoredDocument(DocumentType.GovernmentId, stored[0]),
-                    new StoredDocument(Input.ProofType!.Value, stored[1]),
-                ]);
-
-            await tx.CommitAsync();
             _logger.LogInformation("New account registered and queued for verification.");
 
             await _signInManager.SignInAsync(user, isPersistent: false);

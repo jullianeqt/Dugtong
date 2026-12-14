@@ -1,5 +1,5 @@
-# Render has no managed SQL Server. This Blueprint creates only the web service; point it at an
-# existing SQL Server / Azure SQL database by setting ConnectionStrings__DefaultConnection in the dashboard.
+# Render has no managed SQL Server. This Blueprint creates only the web service; the database is an
+# Azure SQL Database (free offer). Set ConnectionStrings__DefaultConnection in the dashboard; see docs/deployment.md.
 services:
   - type: web
     name: dugtong
@@ -12,8 +12,8 @@ services:
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      # SQL Server connection string, e.g.
-      # Server=tcp:<server>.database.windows.net,1433;Database=DugtongDb;User ID=<user>;Password=<password>;Encrypt=True;
+      # Azure SQL connection string, e.g.
+      # Server=tcp:<server>.database.windows.net,1433;Initial Catalog=DugtongDb;User ID=<user>;Password=<password>;Encrypt=True;Connection Timeout=60;
       # sync: false = Render asks for the value in the dashboard; it is never stored in Git.
       - key: ConnectionStrings__DefaultConnection
         sync: false
