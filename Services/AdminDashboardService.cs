@@ -194,7 +194,7 @@ public class AdminDashboardService(
 
         // Files go last, once the database no longer points at them.
         foreach (var name in storedFiles)
-            files.Delete(name);
+            await files.DeleteAsync(name);
         return LockOutcome.Success;
     }
 

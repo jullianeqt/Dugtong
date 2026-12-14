@@ -60,12 +60,16 @@ public sealed class VerificationControllerTests : IDisposable
             return Task.FromResult(new StoredFile(name, file.FileName, "application/pdf", file.Length));
         }
 
-        public Stream OpenRead(string storedFileName) =>
+        public Task<Stream> OpenReadAsync(string storedFileName, CancellationToken ct = default) =>
             Missing.Contains(storedFileName)
                 ? throw new FileNotFoundException()
-                : new MemoryStream(Encoding.ASCII.GetBytes("%PDF-fake"));
+                : Task.FromResult<Stream>(new MemoryStream(Encoding.ASCII.GetBytes("%PDF-fake")));
 
-        public void Delete(string storedFileName) => Deleted.Add(storedFileName);
+        public Task DeleteAsync(string storedFileName, CancellationToken ct = default)
+        {
+            Deleted.Add(storedFileName);
+            return Task.CompletedTask;
+        }
     }
 
     private VerificationController Build(string userId, params string[] roles)

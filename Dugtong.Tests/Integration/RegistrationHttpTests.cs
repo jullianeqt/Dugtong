@@ -58,8 +58,8 @@ public sealed class RegistrationHttpTests
         return c;
     }
 
-    private int UploadedFileCount() =>
-        Directory.Exists(factory.UploadRoot) ? Directory.GetFiles(factory.UploadRoot, "*", SearchOption.AllDirectories).Length : 0;
+    // Uploads are stored in the UploadedFiles table (D-43), not on disk.
+    private Task<int> UploadedFileCount() => factory.WithDbAsync(db => db.UploadedFiles.CountAsync());
 
     [Test] // I1
     public async Task Registration_CreatesUserProfilePendingVerificationAndTwoDocuments()
@@ -89,13 +89,13 @@ public sealed class RegistrationHttpTests
             var users = scope.ServiceProvider.GetRequiredService<UserManager<Dugtong.Models.ApplicationUser>>();
             Assert.That(await users.GetRolesAsync(user), Is.EqualTo([Roles.User]));
         });
-        Assert.That(UploadedFileCount() >= 2, Is.True);
+        Assert.That(await UploadedFileCount(), Is.GreaterThanOrEqualTo(2));
     }
 
     [Test] // I2
     public async Task Registration_DatabaseFailure_LeavesNoUserAndDeletesUploads()
     {
-        var before = UploadedFileCount();
+        var before = await UploadedFileCount();
         factory.FailVerificationInserts = true;
         string email;
         HttpResponseMessage response;
@@ -109,7 +109,7 @@ public sealed class RegistrationHttpTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK)); // the form is shown again
         Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("could not create your account").IgnoreCase);
         Assert.That(await factory.WithDbAsync(db => db.Users.AnyAsync(u => u.Email == email)), Is.False);
-        Assert.That(UploadedFileCount(), Is.EqualTo(before));
+        Assert.That(await UploadedFileCount(), Is.EqualTo(before));
     }
 
     [Test] // I8
@@ -128,13 +128,13 @@ public sealed class RegistrationHttpTests
     [TestCase("Cebu")]
     public async Task CityOutsideTheMetroManilaList_IsRejected(string city)
     {
-        var before = UploadedFileCount();
+        var before = await UploadedFileCount();
 
         var response = await RegisterAsync(city: city);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(await factory.WithDbAsync(db => db.Users.AnyAsync(u => u.Email == LastEmail)), Is.False);
-        Assert.That(UploadedFileCount(), Is.EqualTo(before));
+        Assert.That(await UploadedFileCount(), Is.EqualTo(before));
     }
 
     [Test]

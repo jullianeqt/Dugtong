@@ -114,11 +114,11 @@ public class VerificationController(
         Stream stream;
         try
         {
-            stream = files.OpenRead(doc.StoredFileName);
+            stream = await files.OpenReadAsync(doc.StoredFileName);
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
-            logger.LogWarning("A verification document file is missing on disk (document {DocumentId}).", documentId);
+            logger.LogWarning("A verification document file is missing (document {DocumentId}).", documentId);
             return NotFound();
         }
 
@@ -172,7 +172,7 @@ public class VerificationController(
             logger.LogError(ex, "Document submission failed; cleaning up uploaded files.");
             foreach (var f in stored)
             {
-                try { files.Delete(f.StoredFileName); }
+                try { await files.DeleteAsync(f.StoredFileName); }
                 catch (Exception delete) { logger.LogWarning(delete, "Could not delete an orphaned upload."); }
             }
             ModelState.AddModelError(string.Empty, "We could not submit your documents. Please try again.");

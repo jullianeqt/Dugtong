@@ -199,8 +199,9 @@ public sealed class AdminVerificationTests : IDisposable
     {
         public FileValidationResult Validate(IFormFile file) => FileValidationResult.Ok();
         public Task<StoredFile> SaveAsync(IFormFile file, CancellationToken ct = default) => throw new NotSupportedException();
-        public Stream OpenRead(string storedFileName) => new MemoryStream([1, 2, 3]);
-        public void Delete(string storedFileName) { }
+        public Task<Stream> OpenReadAsync(string storedFileName, CancellationToken ct = default) =>
+            Task.FromResult<Stream>(new MemoryStream([1, 2, 3]));
+        public Task DeleteAsync(string storedFileName, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     private sealed class FakeTempDataProvider : ITempDataProvider

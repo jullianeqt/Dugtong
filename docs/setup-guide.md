@@ -89,7 +89,7 @@ Environment variables work too (`Seed__AdminPassword`, `Seed__DemoPassword`), wh
 
 | Key | Default (`appsettings.json`) | Purpose |
 |---|---|---|
-| `Storage:UploadRoot` | `App_Data/uploads` | Where verification files are saved (outside `wwwroot`, git-ignored) |
+| `Storage:UploadRoot` | `App_Data/uploads` | Where older files and the seed samples are read from. New uploads are saved in the database (D-43) |
 | `Storage:MaxFileBytes` | `5242880` | Max size per uploaded file (5 MB) |
 | `Maps:TileUrl` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Leaflet tile layer (used when there is no Google key) |
 | `Maps:GoogleApiKey` | empty | Google Maps browser key. **Set it with User Secrets** (`dotnet user-secrets set "Maps:GoogleApiKey" "..."`) or the `Maps__GoogleApiKey` environment variable, never in `appsettings.json`. Empty = Leaflet maps and no hospital search box on the request form |
@@ -97,7 +97,7 @@ Environment variables work too (`Seed__AdminPassword`, `Seed__DemoPassword`), wh
 
 The hospital search box on the request form **only works with a Google key**. See [google-maps-setup.md](google-maps-setup.md) for the APIs to enable and how to restrict the key. The blood bank and blood drive maps need no key: they always use Leaflet (D-30).
 
-Uploads are saved as `{yyyy}/{MM}/{guid}.{ext}` under the upload root. Seed documents are written to `App_Data/uploads/seed/` as "SAMPLE ID — NOT REAL" images. Make sure `.gitignore` contains `App_Data/uploads/`. Never commit real IDs.
+Uploads are saved in the `UploadedFiles` table under the name `{yyyy}/{MM}/{guid}.{ext}`. Seed documents are written to `App_Data/uploads/seed/` as "SAMPLE ID — NOT REAL" images. Make sure `.gitignore` contains `App_Data/uploads/`. Never commit real IDs.
 
 ## 6. Location in development
 

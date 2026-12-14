@@ -47,7 +47,7 @@ See **[docs/screenshots/README.md](docs/screenshots/README.md)** for the complet
 | Maps & Location | Leaflet.js + OpenStreetMap tiles (optional Google Maps + Places hospital search via `Maps:GoogleApiKey`), Browser Geolocation API |
 | Database & ORM | Microsoft SQL Server (SQL Server LocalDB for development), Entity Framework Core (Code-First with Migrations, `Microsoft.EntityFrameworkCore.SqlServer`) |
 | Authentication | ASP.NET Core Identity (`User` and `Admin` roles) |
-| File Storage | Local disk outside `wwwroot` (`App_Data/uploads/`, git-ignored, admin/owner-only access) |
+| File Storage | SQL Server `UploadedFiles` table (admin/owner-only access, D-43) |
 | Testing | NUnit (`Dugtong.Tests/`, in-memory SQLite + test web host) |
 
 ---
@@ -122,7 +122,7 @@ See [docs/setup-guide.md](docs/setup-guide.md) for the full demo account list, c
 
 **2nd Year BSCS · Application Development · Polytechnic University of the Philippines – Manila**
 
-Verification uploads are stored in `App_Data/uploads/`, which is git-ignored and accessible only to Admins and the document owner. All demo accounts, requests, and sample IDs are fictional; public blood-bank entries are facility listings and should be confirmed by phone.
+Verification uploads are stored in the database (`UploadedFiles` table) and are accessible only to Admins and the document owner. All demo accounts, requests, and sample IDs are fictional; public blood-bank entries are facility listings and should be confirmed by phone.
 
 ## License
 

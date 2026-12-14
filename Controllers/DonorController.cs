@@ -95,7 +95,7 @@ public class DonorController(
             }
             catch
             {
-                foreach (var f in stored) files.Delete(f.StoredFileName);
+                foreach (var f in stored) await files.DeleteAsync(f.StoredFileName);
                 throw;
             }
         }
@@ -107,7 +107,7 @@ public class DonorController(
         }
         catch
         {
-            foreach (var f in stored) files.Delete(f.StoredFileName);
+            foreach (var f in stored) await files.DeleteAsync(f.StoredFileName);
             throw;
         }
 
@@ -120,7 +120,7 @@ public class DonorController(
                 TempData["Success"] = "Profile updated. Your account is awaiting re-verification by an admin.";
                 break;
             default:
-                foreach (var f in stored) files.Delete(f.StoredFileName);
+                foreach (var f in stored) await files.DeleteAsync(f.StoredFileName);
                 return NotFound();
         }
         return RedirectToAction(nameof(Dashboard));

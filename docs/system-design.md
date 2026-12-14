@@ -5,7 +5,7 @@
 | **Architecture** | Layered monolith, ASP.NET Core MVC, server-side rendering |
 | **Runtime** | .NET 11 (`net11.0`) |
 | **Database** | Microsoft SQL Server (database name comes from `ConnectionStrings:DefaultConnection`) |
-| **File storage** | Local disk: `App_Data/uploads/` (outside `wwwroot`, git-ignored) |
+| **File storage** | SQL Server `UploadedFiles` table (D-43); legacy files and dev seed samples are read from `App_Data/uploads/` |
 | **ORM** | EF Core 11, Code-First with Migrations |
 | **Auth** | ASP.NET Core Identity (Razor Pages under `Areas/Identity`), roles `User` + `Admin` |
 | **UI** | Razor Views, Bootstrap 5, vanilla JS (Geolocation API), Leaflet + OpenStreetMap (P1) |
@@ -22,7 +22,7 @@ flowchart LR
     U([User<br/>Donor ⇄ Requester mode]) -->|browser| APP
     A([Admin]) -->|browser| APP
     APP[DUG+ONG<br/>ASP.NET Core MVC] --> DB[(SQL Server)]
-    APP --> FS[[App_Data/uploads<br/>ID + blood type proof]]
+    APP --> FS[[UploadedFiles table<br/>ID + blood type proof]]
     U -. Geolocation API .-> BR{{Browser}}
     BR -. map tiles .-> OSM[(OpenStreetMap tiles)]
     U -. real donation happens at .-> H[[Hospital / Blood Bank]]
@@ -50,7 +50,7 @@ flowchart TB
         SEED[SeedData]
     end
     DB[(SQL Server)]
-    FS[[App_Data/uploads]]
+    FS[[UploadedFiles table]]
 
     V --> C
     IDUI --> S
@@ -349,7 +349,7 @@ Same as Revision 1: owner/Admin check, `Accepted → Completed`, and an `INSERT 
 | Concern | Approach |
 |---|---|
 | **Authorization** | `[Authorize]` everywhere except Home. `VerifiedAccount` policy for writes. Ownership in service queries. `NotFound()` for others' resources. |
-| **File uploads** | `FileStorageService` checks extension (`.jpg .jpeg .png .pdf`), **magic bytes**, and size ≤ 5 MB. Saves as `{Guid}.{ext}` under `App_Data/uploads/yyyy/MM/`. Files are streamed with `PhysicalFile` from an authorized action, with `Content-Disposition: inline` and `X-Content-Type-Options: nosniff`. Never served as static files. |
+| **File uploads** | `FileStorageService` checks extension (`.jpg .jpeg .png .pdf`), **magic bytes**, and size ≤ 5 MB. Saves the bytes in the `UploadedFiles` table under the name `yyyy/MM/{Guid}.{ext}` (D-43). Files are streamed with `PhysicalFile` from an authorized action, with `Content-Disposition: inline` and `X-Content-Type-Options: nosniff`. Never served as static files. |
 | **Location** | Captured only on button click. Server checks Metro Manila bounds. Stored to 5 decimals. Pre-accept lists never include coordinates. |
 | **Validation** | DataAnnotations on ViewModels + service checks. Client-side validation via `_ValidationScriptsPartial`. |
 | **CSRF** | Global `AutoValidateAntiforgeryTokenAttribute`. JS location posts submit a form with the token. |
@@ -371,7 +371,7 @@ Same as Revision 1: owner/Admin check, `Accepted → Completed`, and an `INSERT 
 
 ## 9. Deployment
 
-Development runs on **Visual Studio + SQL Server LocalDB**. A deployment (Milestone 11) needs a reachable SQL Server and **persistent disk** for `App_Data/uploads` (or a move to Blob Storage, which would be a later decision).
+Development runs on **Visual Studio + SQL Server LocalDB**. A deployment (Milestone 11) needs a reachable SQL Server. Uploads are in the database (D-43), so no persistent disk is needed for them (data-protection keys still are, or a move to Blob Storage, which would be a later decision).
 
 ## 10. Design decisions
 
@@ -386,7 +386,7 @@ Development runs on **Visual Studio + SQL Server LocalDB**. A deployment (Milest
 | D7 | Admin verification of every account at registration | Q2 |
 | D8 | Browser Geolocation + Leaflet/OSM, Haversine in C# | Free, no server-side external APIs |
 | D9 | Distance-first sort with city-centroid fallback | Q6 |
-| D10 | Files on local disk outside `wwwroot` | Simple, private, fits local SQL Server development |
+| D10 | Files in the database (`UploadedFiles`, D-43; was local disk) | Private, survives restarts on hosts with a temporary disk, backed up with the data |
 | D11 | Soft `Removed` status | Keeps history and FK integrity |
 
 

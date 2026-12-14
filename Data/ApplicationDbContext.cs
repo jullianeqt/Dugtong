@@ -10,6 +10,7 @@ namespace Dugtong.Data
         public DbSet<DonorProfile> DonorProfiles => Set<DonorProfile>();
         public DbSet<AccountVerification> AccountVerifications => Set<AccountVerification>();
         public DbSet<VerificationDocument> VerificationDocuments => Set<VerificationDocument>();
+        public DbSet<UploadedFile> UploadedFiles => Set<UploadedFile>();
         public DbSet<BloodRequest> BloodRequests => Set<BloodRequest>();
         public DbSet<DonationResponse> DonationResponses => Set<DonationResponse>();
         public DbSet<DonationHistory> DonationHistories => Set<DonationHistory>();
@@ -57,6 +58,16 @@ namespace Dugtong.Data
                 e.Property(x => x.ContentType).HasMaxLength(100);
                 e.HasOne(x => x.AccountVerification).WithMany(v => v.Documents)
                  .HasForeignKey(x => x.AccountVerificationId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // File bytes live in their own table so loading documents never drags the blobs along (D-43).
+            // No FK to VerificationDocuments: the file is written before the document row that names it.
+            b.Entity<UploadedFile>(e =>
+            {
+                e.HasKey(x => x.StoredFileName);
+                e.Property(x => x.StoredFileName).HasMaxLength(100);
+                e.Property(x => x.Content).IsRequired();
+                e.Property(x => x.ContentType).HasMaxLength(100).IsRequired();
             });
 
             b.Entity<BloodRequest>(e =>

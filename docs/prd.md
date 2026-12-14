@@ -83,7 +83,7 @@ Priority: **P0** = must have for MVP · **P1** = should have · **P2** = nice to
 |---|---|---|
 | VER-1 | Uploads: JPG, PNG, or PDF, **≤ 5 MB** each, checked by extension **and** file signature. | P0 |
 | VER-2 | Blood type proof type is one of: Blood donor card, Medical certificate, Blood type certification. | P0 |
-| VER-3 | Files are stored in `App_Data/uploads` (outside `wwwroot`) with random names and served only through an authorized action (owner or Admin). | P0 |
+| VER-3 | Files are stored in the database (`UploadedFiles`, never in `wwwroot`) with random names and served only through an authorized action (owner or Admin). | P0 |
 | VER-4 | Admin sees a queue of Pending accounts with name, email, mobile, city, declared blood type, and an inline **document viewer**. | P0 |
 | VER-5 | Admin **approves** or **rejects** (remarks required on reject). Saves reviewer and date. | P0 |
 | VER-6 | Unverified users see a status banner. They can't request, accept, or appear in matches. | P0 |
@@ -170,7 +170,7 @@ See AGENTS.md §10. Summary: verified accounts only · documents reviewed by an 
 | **Usability** | Mode switch is 1 click. Post request ≤ 1 page. Accept ≤ 2 clicks. |
 | **Maintainability** | Services for logic, thin controllers, ViewModels, SOLID. |
 | **Testability** | Unit tests for compatibility, cooldown, distance. Integration tests for matching and authorization. |
-| **Storage** | Uploads ≤ 5 MB. `App_Data/uploads` is git-ignored. |
+| **Storage** | Uploads ≤ 5 MB, stored in the database. `App_Data/uploads` (legacy files, dev seed samples) is git-ignored. |
 
 ## 7. Acceptance criteria (MVP demo script)
 

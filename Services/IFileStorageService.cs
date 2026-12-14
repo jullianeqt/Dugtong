@@ -7,17 +7,23 @@ public interface IFileStorageService
     /// <summary>Checks extension, magic bytes and size.</summary>
     FileValidationResult Validate(IFormFile file);
 
-    /// <summary>Validates and saves the file as yyyy/MM/{guid}.{ext}. Throws <see cref="InvalidOperationException"/> if invalid.</summary>
+    /// <summary>
+    /// Validates and saves the file under a new name, yyyy/MM/{guid}.{ext}, in the database.
+    /// Throws <see cref="InvalidOperationException"/> if invalid.
+    /// </summary>
     Task<StoredFile> SaveAsync(IFormFile file, CancellationToken ct = default);
 
-    /// <summary>Opens a stored file for reading. Throws if the name escapes the upload root.</summary>
-    Stream OpenRead(string storedFileName);
+    /// <summary>
+    /// Opens a stored file for reading. Throws <see cref="ArgumentException"/> for an unsafe name and
+    /// <see cref="FileNotFoundException"/> when no such file exists.
+    /// </summary>
+    Task<Stream> OpenReadAsync(string storedFileName, CancellationToken ct = default);
 
     /// <summary>Deletes a stored file. A missing file is a no-op.</summary>
-    void Delete(string storedFileName);
+    Task DeleteAsync(string storedFileName, CancellationToken ct = default);
 }
 
-/// <param name="StoredFileName">Relative path under the upload root, using forward slashes.</param>
+/// <param name="StoredFileName">Server-generated name, yyyy/MM/{guid}.{ext}, using forward slashes.</param>
 /// <param name="OriginalFileName">Display-only name supplied by the client.</param>
 /// <param name="ContentType">Derived from the validated file type, not the client header.</param>
 public sealed record StoredFile(string StoredFileName, string OriginalFileName, string ContentType, long SizeBytes);

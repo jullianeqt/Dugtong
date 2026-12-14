@@ -79,7 +79,7 @@ var accepted = await _db.DonationResponses
 | Malicious file types | Allow-list `.jpg .jpeg .png .pdf`, **and** check magic bytes (`FF D8 FF`, `89 50 4E 47`, `25 50 44 46`). Reject everything else. |
 | Huge uploads | 5 MB per file (`MaxFileBytes`), plus the request body limit in `FormOptions` |
 | Path traversal | Never use the uploaded file name in a path. Save as `{Guid}.{ext}`. Keep `OriginalFileName` for display only. |
-| Direct access | Stored in `App_Data/uploads` (**not** `wwwroot`). Served only by `/Verification/Document/{id}` (owner) and `/Admin/Document/{id}` (admin), with `PhysicalFile` and `X-Content-Type-Options: nosniff`. |
+| Direct access | Stored in the database (`UploadedFiles`, D-43), **not** `wwwroot`. Served only by `/Verification/Document/{id}` (owner) and `/Admin/Document/{id}` (admin), as a stream with `X-Content-Type-Options: nosniff`. |
 | Script in PDFs/images | Display inline in an `<iframe sandbox>` / `<img>`. Never with `Html.Raw`. |
 | Leaking into Git | Add `App_Data/uploads/` to `.gitignore`. Seeds generate "SAMPLE — NOT REAL" images at runtime. |
 | Orphan files | Registration saves files first, then the DB in a transaction. If the DB step fails, delete the files. |

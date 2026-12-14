@@ -207,6 +207,17 @@ On **approve**, the service copies `DeclaredBloodType` → `DonorProfile.BloodTy
 | `SizeBytes` | `bigint` | ≤ 5,242,880 |
 | `UploadedAt` | `datetime2` | |
 
+### 3.4a `UploadedFiles` (D-43)
+| Column | Type | Rules |
+|---|---|---|
+| `StoredFileName` | `nvarchar(100)` | **PK**. The same value as `VerificationDocuments.StoredFileName`. No FK: the file is saved before the document row that names it |
+| `Content` | `varbinary(max)` | Required. The file bytes (≤ 5 MB) |
+| `ContentType` | `nvarchar(100)` | Required. From the validated file type |
+| `SizeBytes` | `bigint` | |
+| `CreatedAt` | `datetime2` | **UTC** |
+
+Kept apart from `VerificationDocuments` so loading documents never loads the file bytes.
+
 ### 3.5 `BloodRequests`
 | Column | Type | Rules |
 |---|---|---|
@@ -428,9 +439,7 @@ dotnet ef migrations add <Name>                # when the model changes (Add-Mig
 dotnet ef database drop --force                # dev only: start over
 ```
 
-The only migration is `InitialSqlServer` (in `Data/Migrations/`). It creates the Identity tables, the `ApplicationUser` columns on `AspNetUsers`, the domain tables, indexes, the `CK_BloodRequest_Units` check, `Restrict` FKs, the request removal columns, the `BloodRequests.BloodBankId` link and the `BloodBanks`, `BloodDrives` and `Stories` tables. Outside Development the app applies pending migrations on startup.
-
-The SQL Server history (`CreateIdentitySchema`, `InitialBloodDonationSchema`, `AddRequestRemovalAudit`, `AddDirectories`, `ScopeBloodBanksToMetroManila`, `LinkBloodBanksToRequests`) is archived in `Data/Migrations.SqlServer/` and excluded from the build (`<Compile Remove>` in `Dugtong.csproj`).
+Migrations live in `Data/Migrations/`. `InitialSqlServer` creates the Identity tables, the `ApplicationUser` columns on `AspNetUsers`, the domain tables, indexes, the `CK_BloodRequest_Units` check, `Restrict` FKs, the request removal columns, the `BloodRequests.BloodBankId` link and the `BloodBanks`, `BloodDrives` and `Stories` tables. `AddUploadedFiles` adds the `UploadedFiles` table (D-43). Outside Development the app applies pending migrations on startup.
 
 Rules: never edit pushed migrations, commit the migration and snapshot together, and use PascalCase names.
 
@@ -442,7 +451,7 @@ Rules: never edit pushed migrations, commit the migration and snapshot together,
    - Names like `Demo Donor OPos`, emails like `donor.opos@dugtong.test`, mobiles `0900 000 00xx`
    - Seed data uses the reserved **`.test`** domain, **not** `@gmail.com`, because a made-up Gmail address could belong to a real person. Seeding goes through `UserManager` directly, so the Gmail-only rule (which lives in the Register ViewModel) doesn't block it.
    - One **Pending** user and one **Rejected** user (for the admin queue)
-4. Placeholder documents: generate a simple PNG saying **"SAMPLE ID — NOT REAL"** at seed time into `App_Data/uploads/seed/`. Never commit real ID images.
+4. Placeholder documents: generate a simple PNG saying **"SAMPLE ID — NOT REAL"** at seed time into `App_Data/uploads/seed/` (read through the storage service's disk fallback, D-43). Never commit real ID images.
 5. Demo requests: mixed urgency, cities, and deadlines, including one expired and one with an approximate location
 6. One user (`donor.apos@dugtong.test`) with a completed donation 1 month ago (cooldown demo) who also owns an open request (both modes demo)
 7. Responses: one Accepted (on a Matched request, so the owner sees contact + map), one Declined, two Completed with history rows. Everything is looked up by a natural key first, so restarting never duplicates data.
