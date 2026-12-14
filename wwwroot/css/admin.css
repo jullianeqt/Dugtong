@@ -52,6 +52,7 @@ img.doc-viewer { height: auto; max-height: 40rem; object-fit: contain; }
   .table-cards tr { padding: .75rem .9rem; border-bottom: 1.5px solid var(--ink-20); }
   .table-cards tr:last-child { border-bottom: 0; }
   .table-cards > :not(caption) > * > * { padding: .25rem 0; border: 0; }
+  .table-cards td.cell-date { white-space: normal; }
   .table-cards td[data-label]::before {
     content: attr(data-label);
     display: inline-block;
@@ -62,6 +63,54 @@ img.doc-viewer { height: auto; max-height: 40rem; object-fit: contain; }
     letter-spacing: .05em;
     color: var(--ink-70);
   }
+}
+
+/* Tablets, portrait and landscape: each row becomes a card with its fields in a grid (label above
+   value) and the actions along the bottom, so nothing hides behind a sideways scroll. Desktop
+   (1200px and up) keeps the full table. */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .table-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table-cards, .table-cards tbody { display: block; width: 100%; }
+  .table-cards tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: .85rem 1.25rem;
+    align-items: start;
+    padding: 1.1rem 1.25rem;
+    border-bottom: 1.5px solid var(--ink-20);
+  }
+  .table-cards tr:last-child { border-bottom: 0; }
+  .table-cards > :not(caption) > * > * { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .table-cards td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: .2rem;
+    font-size: .72rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--ink-70);
+  }
+  .table-cards td.cell-date { white-space: normal; }
+  /* The unlabeled cell holds the row's buttons: give it the full width under a dashed rule. */
+  .table-cards td:not([data-label]) { grid-column: 1 / -1; padding-top: .85rem; border-top: 1.5px dashed var(--ink-20); overflow-wrap: normal; }
+  .table-cards td:not([data-label]) .btn { white-space: nowrap; }
+  .table-cards td:not([data-label]) > a:not(.btn) { display: inline-flex; align-items: center; min-height: 2.5rem; font-weight: 800; }
+  .table-cards td:not([data-label]) > .d-flex,
+  .table-cards td:not([data-label]) > .table-actions { justify-content: flex-start !important; }
+  .table-cards .table-actions form { flex: 1 1 18rem; }
+  .table-cards .table-actions .reason-input { flex: 1 1 auto; }
+  .table-cards.table-hover > tbody > tr:hover > * { --bs-table-bg-state: transparent; }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .table-cards tr { grid-template-columns: repeat(auto-fill, minmax(9.75rem, 1fr)); }
+}
+
+/* 12.9" iPad Pro landscape (1366px) shows the full tables: let dates wrap and the removal reason
+   shrink a little so the actions column stays inside the card. */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .table-cards .cell-date { white-space: normal; min-width: 7.5rem; }
+  .table-actions .reason-input { min-width: 8.5rem; }
 }
 
 /* Content forms (blood banks, drives, stories) */
