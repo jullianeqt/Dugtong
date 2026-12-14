@@ -1,0 +1,42 @@
+# Builds the app and runs the xUnit suite on every pull request and push to main.
+# The tests use in-memory SQLite and a test web host, so no database or secrets are needed.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Restore
+        run: dotnet restore Dugtong.Tests/Dugtong.Tests.csproj
+
+      - name: Build
+        run: dotnet build Dugtong.Tests/Dugtong.Tests.csproj --no-restore -c Release
+
+      - name: Test
+        run: dotnet test Dugtong.Tests/Dugtong.Tests.csproj --no-build -c Release --logger "trx;LogFileName=results.trx"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: Dugtong.Tests/TestResults/*.trx

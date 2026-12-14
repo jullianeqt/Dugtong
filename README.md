@@ -124,4 +124,8 @@ See [docs/setup-guide.md](docs/setup-guide.md) for the full demo account list, c
 
 Verification uploads are stored in `App_Data/uploads/`, which is git-ignored and accessible only to Admins and the document owner. All demo accounts, requests, and sample IDs are fictional; public blood-bank entries are facility listings and should be confirmed by phone.
 
+## License
+
+Released under the [MIT License](LICENSE). Third-party libraries in `wwwroot/lib/` keep their own licenses.
+
 **For coordination only. Always confirm with the hospital or blood bank.**

@@ -331,7 +331,11 @@ Dugtong/
 │   ├── AdminContentController.cs    (admin: blood banks, drives, stories)
 │   ├── BloodBanksController.cs      (public)
 │   ├── BloodDrivesController.cs     (public, .ics export)
-│   └── StoriesController.cs         (public)
+│   ├── StoriesController.cs         (public)
+│   └── AlertsController.cs          (in-app alerts page)
+├── Authorization/             (verified-account requirement + handlers)
+├── Constants/                 (Roles, Policies)
+├── Helpers/                   (DisplayFormat, IconHelper, ManilaTime, Photos)
 ├── Models/
 │   ├── ApplicationUser.cs
 │   ├── DonorProfile.cs
@@ -349,21 +353,34 @@ Dugtong/
 │   ├── ApplicationDbContext.cs
 │   ├── MetroManilaCities.cs   (city centroids + bounds)
 │   ├── PhilippinesBounds.cs   (directory coordinate bounds)
-│   └── SeedData.cs
-├── Services/
+│   ├── SeedData.cs, SeedSampleDocument.cs, DemoBloodBankPins.cs  (fake demo data)
+│   ├── Migrations/            (active PostgreSQL migrations)
+│   └── Migrations.SqlServer/  (archived, excluded from the build)
+├── Services/                  (each service has a matching I<Name>Service interface)
 │   ├── BloodCompatibilityService.cs
 │   ├── DonorMatchingService.cs
 │   ├── DonationCooldownService.cs
 │   ├── DistanceService.cs
 │   ├── AccountVerificationService.cs
+│   ├── AccountModeService.cs
+│   ├── DonorProfileService.cs
+│   ├── DonorRequestsService.cs
+│   ├── BloodRequestService.cs
+│   ├── RequestDetailsService.cs
+│   ├── DonationResponseService.cs
+│   ├── DonationHistoryService.cs
+│   ├── DashboardService.cs
+│   ├── AdminDashboardService.cs, AdminDonationsService.cs, AdminVerificationQueryService.cs
+│   ├── AlertService.cs
+│   ├── PublicStatsService.cs
 │   ├── FileStorageService.cs
 │   ├── BloodBankService.cs
 │   ├── BloodDriveService.cs
 │   └── StoryService.cs
 ├── ViewModels/
-├── Views/                     (incl. BloodBanks/, BloodDrives/, Stories/, AdminContent/)
-├── wwwroot/  (css/site.css design system, css/directory.css, js/location.js, js/map.js, js/directory-map.js)
-├── Migrations/
+├── Views/                     (incl. BloodBanks/, BloodDrives/, Stories/, AdminContent/, Alerts/)
+├── wwwroot/  (css/site.css design system + per-area sheets, js/location.js, js/map.js, js/directory-map.js, lib/)
+├── Dugtong.Tests/             (xUnit: Services/, Controllers/, Integration/, ViewModels/, Helpers/)
 ├── Program.cs
 └── appsettings.json
 ```
