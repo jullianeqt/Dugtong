@@ -12,15 +12,15 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Dugtong.Data.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261125042251_AddRequestRemovalAudit")]
-partial class AddRequestRemovalAudit
+[Migration("20261214175329_InitialSqlServer")]
+partial class _20261214175329_InitialSqlServer
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -95,6 +95,9 @@ partial class AddRequestRemovalAudit
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
 
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime2");
+
                 b.Property<string>("Email")
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
@@ -164,6 +167,115 @@ partial class AddRequestRemovalAudit
                 b.ToTable("AspNetUsers");
             });
 
+        modelBuilder.Entity("Dugtong.Models.BloodBank", b =>
+            {
+                var bloodBankId = b.Property<int>("BloodBankId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(bloodBankId);
+
+                b.Property<string>("AddressLine")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("City")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Hours")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<decimal?>("Latitude")
+                    .HasPrecision(8, 5)
+                    .HasColumnType("decimal(8,5)");
+
+                b.Property<decimal?>("Longitude")
+                    .HasPrecision(8, 5)
+                    .HasColumnType("decimal(8,5)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("BloodBankId");
+
+                b.HasIndex("City");
+
+                b.ToTable("BloodBanks");
+            });
+
+        modelBuilder.Entity("Dugtong.Models.BloodDrive", b =>
+            {
+                var bloodDriveId = b.Property<int>("BloodDriveId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(bloodDriveId);
+
+                b.Property<string>("City")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Details")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<DateTime>("EndsAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<decimal>("Latitude")
+                    .HasPrecision(8, 5)
+                    .HasColumnType("decimal(8,5)");
+
+                b.Property<decimal>("Longitude")
+                    .HasPrecision(8, 5)
+                    .HasColumnType("decimal(8,5)");
+
+                b.Property<string>("Organizer")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<DateTime>("StartsAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Venue")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.HasKey("BloodDriveId");
+
+                b.HasIndex("EndsAt");
+
+                b.ToTable("BloodDrives");
+            });
+
         modelBuilder.Entity("Dugtong.Models.BloodRequest", b =>
             {
                 var bloodRequestId = b.Property<int>("BloodRequestId")
@@ -171,6 +283,9 @@ partial class AddRequestRemovalAudit
                     .HasColumnType("int");
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(bloodRequestId);
+
+                b.Property<int?>("BloodBankId")
+                    .HasColumnType("int");
 
                 b.Property<int>("BloodType")
                     .HasColumnType("int");
@@ -229,6 +344,8 @@ partial class AddRequestRemovalAudit
                     .HasColumnType("int");
 
                 b.HasKey("BloodRequestId");
+
+                b.HasIndex("BloodBankId");
 
                 b.HasIndex("RemovedById");
 
@@ -345,6 +462,47 @@ partial class AddRequestRemovalAudit
                 b.HasIndex("IsAvailable", "BloodType");
 
                 b.ToTable("DonorProfiles");
+            });
+
+        modelBuilder.Entity("Dugtong.Models.Story", b =>
+            {
+                var storyId = b.Property<int>("StoryId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(storyId);
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasMaxLength(1500)
+                    .HasColumnType("nvarchar(1500)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<bool>("IsPublished")
+                    .HasColumnType("bit");
+
+                b.Property<string>("PhotoKey")
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<DateTime?>("PublishedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("StoryId");
+
+                b.HasIndex("IsPublished", "PublishedAt");
+
+                b.ToTable("Stories");
             });
 
         modelBuilder.Entity("Dugtong.Models.VerificationDocument", b =>
@@ -549,6 +707,11 @@ partial class AddRequestRemovalAudit
 
         modelBuilder.Entity("Dugtong.Models.BloodRequest", b =>
             {
+                b.HasOne("Dugtong.Models.BloodBank", "BloodBank")
+                    .WithMany("BloodRequests")
+                    .HasForeignKey("BloodBankId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("Dugtong.Models.ApplicationUser", "RemovedBy")
                     .WithMany()
                     .HasForeignKey("RemovedById")
@@ -559,6 +722,8 @@ partial class AddRequestRemovalAudit
                     .HasForeignKey("RequesterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.Navigation("BloodBank");
 
                 b.Navigation("RemovedBy");
 
@@ -689,6 +854,11 @@ partial class AddRequestRemovalAudit
                 b.Navigation("VerificationsReviewed");
 
                 b.Navigation("VerificationsSubmitted");
+            });
+
+        modelBuilder.Entity("Dugtong.Models.BloodBank", b =>
+            {
+                b.Navigation("BloodRequests");
             });
 
         modelBuilder.Entity("Dugtong.Models.BloodRequest", b =>

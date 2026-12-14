@@ -5,6 +5,8 @@
 > **Revision 2 (2026-11-24):** single account with a Donor/Requester mode switch; every account is verified by an admin using uploaded documents; Metro Manila only; location sharing and distance-based sorting. See [`docs/decisions.md`](docs/decisions.md).
 >
 > **Revision 4 (2026-12-12):** the public Blood bank finder is Metro Manila only. Blood drive events stay nationwide; Stories are unchanged. See D-32 in [`docs/decisions.md`](docs/decisions.md).
+>
+> **Revision 5 (2026-12-15):** the database is Microsoft SQL Server again (SQL Server LocalDB for development), replacing PostgreSQL. See D-41 in [`docs/decisions.md`](docs/decisions.md).
 
 ---
 
@@ -36,7 +38,7 @@ Footer disclaimer, shown on all relevant pages:
 | Maps (P1) | **Google Maps JavaScript API + Places API (New)** when `Maps:GoogleApiKey` is configured; Leaflet.js + OpenStreetMap tiles as the no-key fallback (see D-25). The blood bank and blood drive pages always use Leaflet (D-30) |
 | UI design | "Bayanihan" design system ported from the Figma Make prototype, with palette A (**Clinical Trust**) active and light/dark mode, see [`docs/ui-style-guide.md`](docs/ui-style-guide.md) |
 | Location | Browser Geolocation API (with user consent) |
-| Database | PostgreSQL (Render managed PostgreSQL in production; local PostgreSQL for development) |
+| Database | Microsoft SQL Server (SQL Server LocalDB for development; SQL Server / Azure SQL in production) |
 | ORM | Entity Framework Core |
 | DB approach | Code-First with Migrations |
 | Auth | ASP.NET Core Identity (already set up — preserve it) |
@@ -69,7 +71,7 @@ Application   → Controllers · Services · ViewModels · Identity
         │
 Data Access   → EF Core · ApplicationDbContext · Migrations
         │
-PostgreSQL   +   App_Data/uploads (verification files)
+SQL Server   +   App_Data/uploads (verification files)
 ```
 
 ---
@@ -354,8 +356,7 @@ Dugtong/
 │   ├── MetroManilaCities.cs   (city centroids + bounds)
 │   ├── PhilippinesBounds.cs   (directory coordinate bounds)
 │   ├── SeedData.cs, SeedSampleDocument.cs, DemoBloodBankPins.cs  (fake demo data)
-│   ├── Migrations/            (active PostgreSQL migrations)
-│   └── Migrations.SqlServer/  (archived, excluded from the build)
+│   └── Migrations/            (SQL Server migrations)
 ├── Services/                  (each service has a matching I<Name>Service interface)
 │   ├── BloodCompatibilityService.cs
 │   ├── DonorMatchingService.cs

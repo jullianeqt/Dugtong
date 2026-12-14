@@ -5,7 +5,7 @@
 | **Product** | DUG+ONG (Dugtong): Blood Donation Coordination Web Application |
 | **Coverage** | Metro Manila only |
 | **Type** | Web application (responsive, no mobile app) |
-| **Stack** | ASP.NET Core MVC · Razor · Bootstrap · EF Core · PostgreSQL · ASP.NET Core Identity · Leaflet/OSM (maps) |
+| **Stack** | ASP.NET Core MVC · Razor · Bootstrap · EF Core · SQL Server · ASP.NET Core Identity · Leaflet/OSM (maps) |
 | **Revision** | 2 (2026-11-24): see [`decisions.md`](decisions.md) |
 | **Source of truth** | [`/AGENTS.md`](../AGENTS.md). If this document conflicts with it, AGENTS.md wins. |
 

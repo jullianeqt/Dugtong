@@ -22,7 +22,7 @@ The project is `Dugtong.Tests/` (already in `Dugtong.slnx`). Layout:
 | `ViewModels/` | Registration validation, verification status view model |
 | `Infrastructure/` | `TestDbFactory`, `DugtongWebFactory` (SQLite in memory) |
 
-> SQLite translates some date arithmetic differently from PostgreSQL. Before each demo, also run the manual checklist (§4) against a local PostgreSQL database with the demo seed data.
+> SQLite translates some date arithmetic differently from SQL Server. Before each demo, also run the manual checklist (§4) against a SQL Server LocalDB database with the demo seed data.
 
 ## 2. Unit tests
 

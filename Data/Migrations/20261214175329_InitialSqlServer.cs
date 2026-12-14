@@ -1,13 +1,12 @@
 using System;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
 namespace Dugtong.Data.Migrations;
 
 /// <inheritdoc />
-public partial class _20261212135933_InitialPostgreSql : Migration
+public partial class _20261214175329_InitialSqlServer : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -16,10 +15,10 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "AspNetRoles",
             columns: table => new
             {
-                Id = table.Column<string>(type: "text", nullable: false),
-                Name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                NormalizedName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                ConcurrencyStamp = table.Column<string>(type: "text", nullable: true)
+                Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                Name = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                NormalizedName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                ConcurrencyStamp = table.Column<string>(type: "nvarchar(max)", nullable: true)
             },
             constraints: table =>
             {
@@ -30,29 +29,30 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "AspNetUsers",
             columns: table => new
             {
-                Id = table.Column<string>(type: "text", nullable: false),
-                FullName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                AddressLine = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                City = table.Column<int>(type: "integer", nullable: false),
-                ActiveMode = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
-                Latitude = table.Column<decimal>(type: "numeric(8,5)", precision: 8, scale: 5, nullable: true),
-                Longitude = table.Column<decimal>(type: "numeric(8,5)", precision: 8, scale: 5, nullable: true),
-                LocationUpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                UserName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                NormalizedUserName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                Email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                NormalizedEmail = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                EmailConfirmed = table.Column<bool>(type: "boolean", nullable: false),
-                PasswordHash = table.Column<string>(type: "text", nullable: true),
-                SecurityStamp = table.Column<string>(type: "text", nullable: true),
-                ConcurrencyStamp = table.Column<string>(type: "text", nullable: true),
-                PhoneNumber = table.Column<string>(type: "text", nullable: true),
-                PhoneNumberConfirmed = table.Column<bool>(type: "boolean", nullable: false),
-                TwoFactorEnabled = table.Column<bool>(type: "boolean", nullable: false),
-                LockoutEnd = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
-                LockoutEnabled = table.Column<bool>(type: "boolean", nullable: false),
-                AccessFailedCount = table.Column<int>(type: "integer", nullable: false)
+                Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                FullName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                AddressLine = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                City = table.Column<int>(type: "int", nullable: false),
+                ActiveMode = table.Column<int>(type: "int", nullable: false, defaultValue: 0),
+                Latitude = table.Column<decimal>(type: "decimal(8,5)", precision: 8, scale: 5, nullable: true),
+                Longitude = table.Column<decimal>(type: "decimal(8,5)", precision: 8, scale: 5, nullable: true),
+                LocationUpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                DeletedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                UserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                NormalizedUserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                Email = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                NormalizedEmail = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
+                EmailConfirmed = table.Column<bool>(type: "bit", nullable: false),
+                PasswordHash = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                SecurityStamp = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                ConcurrencyStamp = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                PhoneNumber = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                PhoneNumberConfirmed = table.Column<bool>(type: "bit", nullable: false),
+                TwoFactorEnabled = table.Column<bool>(type: "bit", nullable: false),
+                LockoutEnd = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
+                LockoutEnabled = table.Column<bool>(type: "bit", nullable: false),
+                AccessFailedCount = table.Column<int>(type: "int", nullable: false)
             },
             constraints: table =>
             {
@@ -63,17 +63,17 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "BloodBanks",
             columns: table => new
             {
-                BloodBankId = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                Name = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
-                AddressLine = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
-                City = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
-                Latitude = table.Column<decimal>(type: "numeric(8,5)", precision: 8, scale: 5, nullable: true),
-                Longitude = table.Column<decimal>(type: "numeric(8,5)", precision: 8, scale: 5, nullable: true),
-                Phone = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: true),
-                Hours = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: true),
-                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                BloodBankId = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                Name = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
+                AddressLine = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                City = table.Column<string>(type: "nvarchar(80)", maxLength: 80, nullable: false),
+                Latitude = table.Column<decimal>(type: "decimal(8,5)", precision: 8, scale: 5, nullable: true),
+                Longitude = table.Column<decimal>(type: "decimal(8,5)", precision: 8, scale: 5, nullable: true),
+                Phone = table.Column<string>(type: "nvarchar(40)", maxLength: 40, nullable: true),
+                Hours = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: true),
+                CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
             },
             constraints: table =>
             {
@@ -84,19 +84,19 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "BloodDrives",
             columns: table => new
             {
-                BloodDriveId = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                Title = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
-                Organizer = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true),
-                Venue = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                City = table.Column<string>(type: "character varying(80)", maxLength: 80, nullable: false),
-                Latitude = table.Column<decimal>(type: "numeric(8,5)", precision: 8, scale: 5, nullable: false),
-                Longitude = table.Column<decimal>(type: "numeric(8,5)", precision: 8, scale: 5, nullable: false),
-                StartsAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                EndsAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                Details = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
-                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                BloodDriveId = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                Title = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
+                Organizer = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: true),
+                Venue = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                City = table.Column<string>(type: "nvarchar(80)", maxLength: 80, nullable: false),
+                Latitude = table.Column<decimal>(type: "decimal(8,5)", precision: 8, scale: 5, nullable: false),
+                Longitude = table.Column<decimal>(type: "decimal(8,5)", precision: 8, scale: 5, nullable: false),
+                StartsAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                EndsAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                Details = table.Column<string>(type: "nvarchar(1000)", maxLength: 1000, nullable: true),
+                CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
             },
             constraints: table =>
             {
@@ -107,15 +107,15 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "Stories",
             columns: table => new
             {
-                StoryId = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                Title = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
-                Body = table.Column<string>(type: "character varying(1500)", maxLength: 1500, nullable: false),
-                PhotoKey = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: true),
-                IsPublished = table.Column<bool>(type: "boolean", nullable: false),
-                PublishedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                StoryId = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                Title = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
+                Body = table.Column<string>(type: "nvarchar(1500)", maxLength: 1500, nullable: false),
+                PhotoKey = table.Column<string>(type: "nvarchar(40)", maxLength: 40, nullable: true),
+                IsPublished = table.Column<bool>(type: "bit", nullable: false),
+                PublishedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
             },
             constraints: table =>
             {
@@ -126,11 +126,11 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "AspNetRoleClaims",
             columns: table => new
             {
-                Id = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                RoleId = table.Column<string>(type: "text", nullable: false),
-                ClaimType = table.Column<string>(type: "text", nullable: true),
-                ClaimValue = table.Column<string>(type: "text", nullable: true)
+                Id = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                RoleId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                ClaimType = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                ClaimValue = table.Column<string>(type: "nvarchar(max)", nullable: true)
             },
             constraints: table =>
             {
@@ -147,15 +147,15 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "AccountVerifications",
             columns: table => new
             {
-                AccountVerificationId = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                UserId = table.Column<string>(type: "text", nullable: false),
-                AdminId = table.Column<string>(type: "text", nullable: true),
-                Status = table.Column<int>(type: "integer", nullable: false),
-                DeclaredBloodType = table.Column<int>(type: "integer", nullable: false),
-                SubmittedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                DateVerified = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                Remarks = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
+                AccountVerificationId = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                AdminId = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                Status = table.Column<int>(type: "int", nullable: false),
+                DeclaredBloodType = table.Column<int>(type: "int", nullable: false),
+                SubmittedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                DateVerified = table.Column<DateTime>(type: "datetime2", nullable: true),
+                Remarks = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
             },
             constraints: table =>
             {
@@ -178,11 +178,11 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "AspNetUserClaims",
             columns: table => new
             {
-                Id = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                UserId = table.Column<string>(type: "text", nullable: false),
-                ClaimType = table.Column<string>(type: "text", nullable: true),
-                ClaimValue = table.Column<string>(type: "text", nullable: true)
+                Id = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                ClaimType = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                ClaimValue = table.Column<string>(type: "nvarchar(max)", nullable: true)
             },
             constraints: table =>
             {
@@ -199,10 +199,10 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "AspNetUserLogins",
             columns: table => new
             {
-                LoginProvider = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                ProviderKey = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                ProviderDisplayName = table.Column<string>(type: "text", nullable: true),
-                UserId = table.Column<string>(type: "text", nullable: false)
+                LoginProvider = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                ProviderKey = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                ProviderDisplayName = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                UserId = table.Column<string>(type: "nvarchar(450)", nullable: false)
             },
             constraints: table =>
             {
@@ -219,8 +219,8 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "AspNetUserRoles",
             columns: table => new
             {
-                UserId = table.Column<string>(type: "text", nullable: false),
-                RoleId = table.Column<string>(type: "text", nullable: false)
+                UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                RoleId = table.Column<string>(type: "nvarchar(450)", nullable: false)
             },
             constraints: table =>
             {
@@ -243,10 +243,10 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "AspNetUserTokens",
             columns: table => new
             {
-                UserId = table.Column<string>(type: "text", nullable: false),
-                LoginProvider = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                Name = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
-                Value = table.Column<string>(type: "text", nullable: true)
+                UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                LoginProvider = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                Name = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
+                Value = table.Column<string>(type: "nvarchar(max)", nullable: true)
             },
             constraints: table =>
             {
@@ -263,13 +263,13 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "DonorProfiles",
             columns: table => new
             {
-                DonorProfileId = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                UserId = table.Column<string>(type: "text", nullable: false),
-                BloodType = table.Column<int>(type: "integer", nullable: false),
-                IsAvailable = table.Column<bool>(type: "boolean", nullable: false),
-                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                DonorProfileId = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                BloodType = table.Column<int>(type: "int", nullable: false),
+                IsAvailable = table.Column<bool>(type: "bit", nullable: false),
+                CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
             },
             constraints: table =>
             {
@@ -286,30 +286,30 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "BloodRequests",
             columns: table => new
             {
-                BloodRequestId = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                RequesterId = table.Column<string>(type: "text", nullable: false),
-                PatientInitials = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
-                BloodType = table.Column<int>(type: "integer", nullable: false),
-                Hospital = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
-                BloodBankId = table.Column<int>(type: "integer", nullable: true),
-                City = table.Column<int>(type: "integer", nullable: false),
-                Latitude = table.Column<decimal>(type: "numeric(8,5)", precision: 8, scale: 5, nullable: false),
-                Longitude = table.Column<decimal>(type: "numeric(8,5)", precision: 8, scale: 5, nullable: false),
-                IsLocationApproximate = table.Column<bool>(type: "boolean", nullable: false),
-                UnitsNeeded = table.Column<int>(type: "integer", nullable: false),
-                Urgency = table.Column<int>(type: "integer", nullable: false),
-                Deadline = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                Status = table.Column<int>(type: "integer", nullable: false),
-                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                RemovalReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                RemovedById = table.Column<string>(type: "text", nullable: true),
-                RemovedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                BloodRequestId = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                RequesterId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                PatientInitials = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                BloodType = table.Column<int>(type: "int", nullable: false),
+                Hospital = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
+                BloodBankId = table.Column<int>(type: "int", nullable: true),
+                City = table.Column<int>(type: "int", nullable: false),
+                Latitude = table.Column<decimal>(type: "decimal(8,5)", precision: 8, scale: 5, nullable: false),
+                Longitude = table.Column<decimal>(type: "decimal(8,5)", precision: 8, scale: 5, nullable: false),
+                IsLocationApproximate = table.Column<bool>(type: "bit", nullable: false),
+                UnitsNeeded = table.Column<int>(type: "int", nullable: false),
+                Urgency = table.Column<int>(type: "int", nullable: false),
+                Deadline = table.Column<DateTime>(type: "datetime2", nullable: false),
+                Status = table.Column<int>(type: "int", nullable: false),
+                CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                RemovalReason = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
+                RemovedById = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                RemovedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
             },
             constraints: table =>
             {
                 table.PrimaryKey("PK_BloodRequests", x => x.BloodRequestId);
-                table.CheckConstraint("CK_BloodRequest_Units", "\"UnitsNeeded\" BETWEEN 1 AND 10");
+                table.CheckConstraint("CK_BloodRequest_Units", "[UnitsNeeded] BETWEEN 1 AND 10");
                 table.ForeignKey(
                     name: "FK_BloodRequests_AspNetUsers_RemovedById",
                     column: x => x.RemovedById,
@@ -334,21 +334,21 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "VerificationDocuments",
             columns: table => new
             {
-                VerificationDocumentId = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                AccountVerificationId = table.Column<int>(type: "integer", nullable: false),
-                DocumentType = table.Column<int>(type: "integer", nullable: false),
-                StoredFileName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                OriginalFileName = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
-                ContentType = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                VerificationDocumentId = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                AccountVerificationId = table.Column<int>(type: "int", nullable: false),
+                DocumentType = table.Column<int>(type: "int", nullable: false),
+                StoredFileName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                OriginalFileName = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
+                ContentType = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                 SizeBytes = table.Column<long>(type: "bigint", nullable: false),
-                UploadedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                UploadedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
             },
             constraints: table =>
             {
                 table.PrimaryKey("PK_VerificationDocuments", x => x.VerificationDocumentId);
                 table.ForeignKey(
-                    name: "FK_VerificationDocuments_AccountVerifications_AccountVerificat~",
+                    name: "FK_VerificationDocuments_AccountVerifications_AccountVerificationId",
                     column: x => x.AccountVerificationId,
                     principalTable: "AccountVerifications",
                     principalColumn: "AccountVerificationId",
@@ -359,14 +359,14 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "DonationHistories",
             columns: table => new
             {
-                DonationHistoryId = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                DonorProfileId = table.Column<int>(type: "integer", nullable: false),
-                BloodRequestId = table.Column<int>(type: "integer", nullable: true),
+                DonationHistoryId = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                DonorProfileId = table.Column<int>(type: "int", nullable: false),
+                BloodRequestId = table.Column<int>(type: "int", nullable: true),
                 DonationDate = table.Column<DateOnly>(type: "date", nullable: false),
-                DonationType = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, defaultValue: "Whole Blood"),
-                Hospital = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
-                CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                DonationType = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false, defaultValue: "Whole Blood"),
+                Hospital = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
+                CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
             },
             constraints: table =>
             {
@@ -389,12 +389,12 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "DonationResponses",
             columns: table => new
             {
-                DonationResponseId = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                DonorProfileId = table.Column<int>(type: "integer", nullable: false),
-                BloodRequestId = table.Column<int>(type: "integer", nullable: false),
-                ResponseStatus = table.Column<int>(type: "integer", nullable: false),
-                ResponseDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                DonationResponseId = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                DonorProfileId = table.Column<int>(type: "int", nullable: false),
+                BloodRequestId = table.Column<int>(type: "int", nullable: false),
+                ResponseStatus = table.Column<int>(type: "int", nullable: false),
+                ResponseDate = table.Column<DateTime>(type: "datetime2", nullable: false)
             },
             constraints: table =>
             {
@@ -437,7 +437,8 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "RoleNameIndex",
             table: "AspNetRoles",
             column: "NormalizedName",
-            unique: true);
+            unique: true,
+            filter: "[NormalizedName] IS NOT NULL");
 
         migrationBuilder.CreateIndex(
             name: "IX_AspNetUserClaims_UserId",
@@ -463,7 +464,8 @@ public partial class _20261212135933_InitialPostgreSql : Migration
             name: "UserNameIndex",
             table: "AspNetUsers",
             column: "NormalizedUserName",
-            unique: true);
+            unique: true,
+            filter: "[NormalizedUserName] IS NOT NULL");
 
         migrationBuilder.CreateIndex(
             name: "IX_BloodBanks_City",

@@ -64,7 +64,7 @@ public class AdminDashboardService(
         var query = NonAdminUsers().AsNoTracking();
         if (!string.IsNullOrWhiteSpace(q))
         {
-            // PostgreSQL LIKE is case-sensitive, so compare lower-cased values.
+            // Compare lower-cased values so the search is case-insensitive under any collation (incl. SQLite in tests).
             var term = q.Trim().ToLowerInvariant();
             query = query.Where(u => u.FullName.ToLower().Contains(term) || (u.Email != null && u.Email.ToLower().Contains(term)));
         }

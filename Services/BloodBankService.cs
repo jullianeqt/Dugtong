@@ -35,7 +35,7 @@ public class BloodBankService(ApplicationDbContext db, TimeProvider timeProvider
         if (term is null || term.Length < 2)
             return [];
 
-        // PostgreSQL LIKE is case-sensitive, so compare lower-cased values.
+        // Compare lower-cased values so the search is case-insensitive under any collation (incl. SQLite in tests).
         term = term[..Math.Min(term.Length, 80)].ToLowerInvariant();
         return await PublicBanks()
             .Where(b => b.Name.ToLower().Contains(term)

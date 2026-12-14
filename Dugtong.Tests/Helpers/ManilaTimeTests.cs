@@ -5,7 +5,7 @@ namespace Dugtong.Tests.Helpers;
 public class ManilaTimeTests
 {
     [Fact]
-    public void ToUtc_ReturnsUtcKind_SoNpgsqlCanWriteTimestampTz()
+    public void ToUtc_ReturnsUtcKind()
     {
         var manila = new DateTime(2026, 12, 14, 9, 30, 0, DateTimeKind.Unspecified);
 

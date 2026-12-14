@@ -75,7 +75,7 @@ namespace Dugtong.Data
                 e.Property(x => x.RemovalReason).HasMaxLength(500);
                 e.Property(x => x.PatientInitials).HasMaxLength(10).IsRequired();
                 e.Property(x => x.Hospital).HasMaxLength(150).IsRequired();
-                e.ToTable(t => t.HasCheckConstraint("CK_BloodRequest_Units", "\"UnitsNeeded\" BETWEEN 1 AND 10"));
+                e.ToTable(t => t.HasCheckConstraint("CK_BloodRequest_Units", "[UnitsNeeded] BETWEEN 1 AND 10"));
             });
 
             b.Entity<DonationResponse>(e =>
