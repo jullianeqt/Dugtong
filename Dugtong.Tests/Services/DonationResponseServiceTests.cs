@@ -102,7 +102,7 @@ public sealed class DonationResponseServiceTests : IDisposable
 
     // ---------- #39 Accept / Decline ----------
 
-    [Fact]
+    [Test]
     public async Task Accept_SetsResponseAcceptedAndRequestMatched()
     {
         var requester = AddUser();
@@ -112,15 +112,15 @@ public sealed class DonationResponseServiceTests : IDisposable
 
         var result = await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId);
 
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
         Reload();
-        var response = Assert.Single(_db.DonationResponses);
-        Assert.Equal(ResponseStatus.Accepted, response.ResponseStatus);
-        Assert.Equal(donor.DonorProfileId, response.DonorProfileId);
-        Assert.Equal(RequestStatus.Matched, _db.BloodRequests.Single().Status);
+        var response = AssertEx.Single(_db.DonationResponses);
+        Assert.That(response.ResponseStatus, Is.EqualTo(ResponseStatus.Accepted));
+        Assert.That(response.DonorProfileId, Is.EqualTo(donor.DonorProfileId));
+        Assert.That(_db.BloodRequests.Single().Status, Is.EqualTo(RequestStatus.Matched));
     }
 
-    [Fact] // I20
+    [Test] // I20
     public async Task Accept_DoesNotCreateHistoryOrStartCooldown()
     {
         var requester = AddUser();
@@ -130,11 +130,11 @@ public sealed class DonationResponseServiceTests : IDisposable
 
         await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId);
 
-        Assert.Empty(_db.DonationHistories);
-        Assert.False(await _cooldown.IsInCooldownAsync(donor.DonorProfileId));
+        Assert.That(_db.DonationHistories, Is.Empty);
+        Assert.That(await _cooldown.IsInCooldownAsync(donor.DonorProfileId), Is.False);
     }
 
-    [Fact] // I13
+    [Test] // I13
     public async Task Accept_OwnRequest_IsRejected()
     {
         var user = AddUser();
@@ -143,12 +143,12 @@ public sealed class DonationResponseServiceTests : IDisposable
 
         var result = await _sut.AcceptAsync(user.Id, request.BloodRequestId);
 
-        Assert.Equal(ResponseOutcome.NotEligible, result.Outcome);
-        Assert.Empty(_db.DonationResponses);
-        Assert.Equal(RequestStatus.Open, _db.BloodRequests.Single().Status);
+        Assert.That(result.Outcome, Is.EqualTo(ResponseOutcome.NotEligible));
+        Assert.That(_db.DonationResponses, Is.Empty);
+        Assert.That(_db.BloodRequests.Single().Status, Is.EqualTo(RequestStatus.Open));
     }
 
-    [Fact] // I19
+    [Test] // I19
     public async Task Accept_Twice_DoesNotCreateSecondRow()
     {
         var requester = AddUser();
@@ -159,12 +159,12 @@ public sealed class DonationResponseServiceTests : IDisposable
         await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId);
         var second = await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId);
 
-        Assert.Equal(ResponseOutcome.InvalidState, second.Outcome);
-        Assert.False(string.IsNullOrWhiteSpace(second.Message));
-        Assert.Single(_db.DonationResponses);
+        Assert.That(second.Outcome, Is.EqualTo(ResponseOutcome.InvalidState));
+        Assert.That(string.IsNullOrWhiteSpace(second.Message), Is.False);
+        Assert.That(_db.DonationResponses, Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task Accept_AfterDecline_IsAllowedAndReusesRow()
     {
         var requester = AddUser();
@@ -175,13 +175,13 @@ public sealed class DonationResponseServiceTests : IDisposable
         await _sut.DeclineAsync(donorUser.Id, request.BloodRequestId);
         var result = await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId);
 
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
         Reload();
-        Assert.Equal(ResponseStatus.Accepted, Assert.Single(_db.DonationResponses).ResponseStatus);
-        Assert.Equal(RequestStatus.Matched, _db.BloodRequests.Single().Status);
+        Assert.That(AssertEx.Single(_db.DonationResponses).ResponseStatus, Is.EqualTo(ResponseStatus.Accepted));
+        Assert.That(_db.BloodRequests.Single().Status, Is.EqualTo(RequestStatus.Matched));
     }
 
-    [Fact]
+    [Test]
     public async Task Accept_SecondDonorOnMatchedRequest_IsAllowed()
     {
         var requester = AddUser();
@@ -191,13 +191,13 @@ public sealed class DonationResponseServiceTests : IDisposable
         AddDonor(d2, BloodType.APositive);
         var request = AddRequest(requester);
 
-        Assert.True((await _sut.AcceptAsync(d1.Id, request.BloodRequestId)).Succeeded);
-        Assert.True((await _sut.AcceptAsync(d2.Id, request.BloodRequestId)).Succeeded);
+        Assert.That((await _sut.AcceptAsync(d1.Id, request.BloodRequestId)).Succeeded, Is.True);
+        Assert.That((await _sut.AcceptAsync(d2.Id, request.BloodRequestId)).Succeeded, Is.True);
 
-        Assert.Equal(2, _db.DonationResponses.Count(r => r.ResponseStatus == ResponseStatus.Accepted));
+        Assert.That(_db.DonationResponses.Count(r => r.ResponseStatus == ResponseStatus.Accepted), Is.EqualTo(2));
     }
 
-    [Fact]
+    [Test]
     public async Task Accept_IncompatibleBloodType_IsRejected()
     {
         var requester = AddUser();
@@ -207,11 +207,11 @@ public sealed class DonationResponseServiceTests : IDisposable
 
         var result = await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId);
 
-        Assert.Equal(ResponseOutcome.NotEligible, result.Outcome);
-        Assert.Empty(_db.DonationResponses);
+        Assert.That(result.Outcome, Is.EqualTo(ResponseOutcome.NotEligible));
+        Assert.That(_db.DonationResponses, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Accept_UnavailableDonor_IsRejected()
     {
         var requester = AddUser();
@@ -219,10 +219,10 @@ public sealed class DonationResponseServiceTests : IDisposable
         AddDonor(donorUser, BloodType.ONegative, available: false);
         var request = AddRequest(requester);
 
-        Assert.Equal(ResponseOutcome.NotEligible, (await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome);
+        Assert.That((await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome, Is.EqualTo(ResponseOutcome.NotEligible));
     }
 
-    [Fact]
+    [Test]
     public async Task Accept_DonorInCooldown_IsRejected()
     {
         var requester = AddUser();
@@ -230,11 +230,11 @@ public sealed class DonationResponseServiceTests : IDisposable
         AddDonor(donorUser, BloodType.ONegative, lastDonation: Today.AddMonths(-1));
         var request = AddRequest(requester);
 
-        Assert.Equal(ResponseOutcome.NotEligible, (await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome);
-        Assert.Empty(_db.DonationResponses);
+        Assert.That((await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome, Is.EqualTo(ResponseOutcome.NotEligible));
+        Assert.That(_db.DonationResponses, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Accept_UnverifiedDonor_IsRejected()
     {
         var requester = AddUser();
@@ -242,11 +242,11 @@ public sealed class DonationResponseServiceTests : IDisposable
         AddDonor(donorUser, BloodType.ONegative);
         var request = AddRequest(requester);
 
-        Assert.Equal(ResponseOutcome.NotVerified, (await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome);
-        Assert.Empty(_db.DonationResponses);
+        Assert.That((await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome, Is.EqualTo(ResponseOutcome.NotVerified));
+        Assert.That(_db.DonationResponses, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Accept_UnverifiedRequester_IsRejected()
     {
         var requester = AddUser(verified: false);
@@ -254,13 +254,12 @@ public sealed class DonationResponseServiceTests : IDisposable
         AddDonor(donorUser, BloodType.ONegative);
         var request = AddRequest(requester);
 
-        Assert.Equal(ResponseOutcome.NotEligible, (await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome);
+        Assert.That((await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome, Is.EqualTo(ResponseOutcome.NotEligible));
     }
 
-    [Theory]
-    [InlineData(RequestStatus.Fulfilled)]
-    [InlineData(RequestStatus.Removed)]
-    [InlineData(RequestStatus.Expired)]
+    [TestCase(RequestStatus.Fulfilled)]
+    [TestCase(RequestStatus.Removed)]
+    [TestCase(RequestStatus.Expired)]
     public async Task Accept_ClosedRequest_IsRejected(RequestStatus status)
     {
         var requester = AddUser();
@@ -268,10 +267,10 @@ public sealed class DonationResponseServiceTests : IDisposable
         AddDonor(donorUser, BloodType.ONegative);
         var request = AddRequest(requester, status: status);
 
-        Assert.Equal(ResponseOutcome.NotEligible, (await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome);
+        Assert.That((await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome, Is.EqualTo(ResponseOutcome.NotEligible));
     }
 
-    [Fact]
+    [Test]
     public async Task Accept_PastDeadline_IsRejectedAndStatusUnchanged()
     {
         var requester = AddUser();
@@ -279,20 +278,20 @@ public sealed class DonationResponseServiceTests : IDisposable
         AddDonor(donorUser, BloodType.ONegative);
         var request = AddRequest(requester, deadline: LocalNow.AddHours(-1));
 
-        Assert.Equal(ResponseOutcome.NotEligible, (await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome);
-        Assert.Empty(_db.DonationResponses);
+        Assert.That((await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).Outcome, Is.EqualTo(ResponseOutcome.NotEligible));
+        Assert.That(_db.DonationResponses, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Accept_MissingRequest_IsNotFound()
     {
         var donorUser = AddUser();
         AddDonor(donorUser, BloodType.ONegative);
 
-        Assert.Equal(ResponseOutcome.NotFound, (await _sut.AcceptAsync(donorUser.Id, 999)).Outcome);
+        Assert.That((await _sut.AcceptAsync(donorUser.Id, 999)).Outcome, Is.EqualTo(ResponseOutcome.NotFound));
     }
 
-    [Fact]
+    [Test]
     public async Task Decline_CreatesDeclinedRow_AndLeavesRequestOpen()
     {
         var requester = AddUser();
@@ -302,13 +301,13 @@ public sealed class DonationResponseServiceTests : IDisposable
 
         var result = await _sut.DeclineAsync(donorUser.Id, request.BloodRequestId);
 
-        Assert.True(result.Succeeded);
-        Assert.Equal(ResponseStatus.Declined, Assert.Single(_db.DonationResponses).ResponseStatus);
-        Assert.Equal(RequestStatus.Open, _db.BloodRequests.Single().Status);
-        Assert.Empty(_db.DonationHistories);
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(AssertEx.Single(_db.DonationResponses).ResponseStatus, Is.EqualTo(ResponseStatus.Declined));
+        Assert.That(_db.BloodRequests.Single().Status, Is.EqualTo(RequestStatus.Open));
+        Assert.That(_db.DonationHistories, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Decline_AfterAccept_IsRejected()
     {
         var requester = AddUser();
@@ -319,19 +318,19 @@ public sealed class DonationResponseServiceTests : IDisposable
 
         var result = await _sut.DeclineAsync(donorUser.Id, request.BloodRequestId);
 
-        Assert.Equal(ResponseOutcome.InvalidState, result.Outcome);
-        Assert.Equal(ResponseStatus.Accepted, _db.DonationResponses.Single().ResponseStatus);
+        Assert.That(result.Outcome, Is.EqualTo(ResponseOutcome.InvalidState));
+        Assert.That(_db.DonationResponses.Single().ResponseStatus, Is.EqualTo(ResponseStatus.Accepted));
     }
 
-    [Fact]
+    [Test]
     public async Task Decline_OwnRequest_IsRejected()
     {
         var user = AddUser();
         AddDonor(user, BloodType.ONegative);
         var request = AddRequest(user);
 
-        Assert.Equal(ResponseOutcome.NotEligible, (await _sut.DeclineAsync(user.Id, request.BloodRequestId)).Outcome);
-        Assert.Empty(_db.DonationResponses);
+        Assert.That((await _sut.DeclineAsync(user.Id, request.BloodRequestId)).Outcome, Is.EqualTo(ResponseOutcome.NotEligible));
+        Assert.That(_db.DonationResponses, Is.Empty);
     }
 
     // ---------- #41 Cancel ----------
@@ -346,29 +345,29 @@ public sealed class DonationResponseServiceTests : IDisposable
         return (requester, donorUser, donor, request, result.ResponseId!.Value);
     }
 
-    [Fact]
+    [Test]
     public async Task Cancel_ByDonor_ReturnsRequestToOpen()
     {
         var (_, donorUser, _, request, responseId) = await Accepted();
 
         var result = await _sut.CancelAsync(donorUser.Id, responseId);
 
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
         Reload();
-        Assert.Equal(ResponseStatus.Cancelled, _db.DonationResponses.Single().ResponseStatus);
-        Assert.Equal(RequestStatus.Open, _db.BloodRequests.Single(r => r.BloodRequestId == request.BloodRequestId).Status);
+        Assert.That(_db.DonationResponses.Single().ResponseStatus, Is.EqualTo(ResponseStatus.Cancelled));
+        Assert.That(_db.BloodRequests.Single(r => r.BloodRequestId == request.BloodRequestId).Status, Is.EqualTo(RequestStatus.Open));
     }
 
-    [Fact]
+    [Test]
     public async Task Cancel_ByRequestOwner_IsAllowed()
     {
         var (requester, _, _, _, responseId) = await Accepted();
 
-        Assert.True((await _sut.CancelAsync(requester.Id, responseId)).Succeeded);
-        Assert.Equal(ResponseStatus.Cancelled, _db.DonationResponses.Single().ResponseStatus);
+        Assert.That((await _sut.CancelAsync(requester.Id, responseId)).Succeeded, Is.True);
+        Assert.That(_db.DonationResponses.Single().ResponseStatus, Is.EqualTo(ResponseStatus.Cancelled));
     }
 
-    [Fact] // I24
+    [Test] // I24
     public async Task Cancel_ByStranger_IsNotFound_AndChangesNothing()
     {
         var (_, _, _, _, responseId) = await Accepted();
@@ -376,11 +375,11 @@ public sealed class DonationResponseServiceTests : IDisposable
 
         var result = await _sut.CancelAsync(stranger.Id, responseId);
 
-        Assert.Equal(ResponseOutcome.NotFound, result.Outcome);
-        Assert.Equal(ResponseStatus.Accepted, _db.DonationResponses.Single().ResponseStatus);
+        Assert.That(result.Outcome, Is.EqualTo(ResponseOutcome.NotFound));
+        Assert.That(_db.DonationResponses.Single().ResponseStatus, Is.EqualTo(ResponseStatus.Accepted));
     }
 
-    [Fact]
+    [Test]
     public async Task Cancel_WithAnotherAcceptedDonor_KeepsRequestMatched()
     {
         var (_, donorUser, _, request, responseId) = await Accepted();
@@ -391,10 +390,10 @@ public sealed class DonationResponseServiceTests : IDisposable
         await _sut.CancelAsync(donorUser.Id, responseId);
 
         Reload();
-        Assert.Equal(RequestStatus.Matched, _db.BloodRequests.Single().Status);
+        Assert.That(_db.BloodRequests.Single().Status, Is.EqualTo(RequestStatus.Matched));
     }
 
-    [Fact]
+    [Test]
     public async Task Cancel_NonAccepted_IsInvalidState()
     {
         var requester = AddUser();
@@ -403,10 +402,10 @@ public sealed class DonationResponseServiceTests : IDisposable
         var request = AddRequest(requester);
         var declined = AddResponse(donor, request, ResponseStatus.Declined);
 
-        Assert.Equal(ResponseOutcome.InvalidState, (await _sut.CancelAsync(donorUser.Id, declined.DonationResponseId)).Outcome);
+        Assert.That((await _sut.CancelAsync(donorUser.Id, declined.DonationResponseId)).Outcome, Is.EqualTo(ResponseOutcome.InvalidState));
     }
 
-    [Fact]
+    [Test]
     public async Task Cancel_Completed_IsInvalidState()
     {
         var (requester, donorUser, _, _, responseId) = await Accepted();
@@ -414,30 +413,30 @@ public sealed class DonationResponseServiceTests : IDisposable
 
         var result = await _sut.CancelAsync(donorUser.Id, responseId);
 
-        Assert.Equal(ResponseOutcome.InvalidState, result.Outcome);
-        Assert.Equal(ResponseStatus.Completed, _db.DonationResponses.Single().ResponseStatus);
+        Assert.That(result.Outcome, Is.EqualTo(ResponseOutcome.InvalidState));
+        Assert.That(_db.DonationResponses.Single().ResponseStatus, Is.EqualTo(ResponseStatus.Completed));
     }
 
     // ---------- #42 Complete ----------
 
-    [Fact]
+    [Test]
     public async Task Complete_SecondDonationWithinThreeMonths_IsInvalid_AndCreatesNothing()
     {
         // The donor accepted two requests while eligible; only the first completion may be recorded.
         var (requester, donorUser, donor, _, firstId) = await Accepted();
         var second = AddRequest(AddUser());
         var secondId = (await _sut.AcceptAsync(donorUser.Id, second.BloodRequestId)).ResponseId!.Value;
-        Assert.True((await _sut.CompleteAsync(requester.Id, false, firstId, Today)).Succeeded);
+        Assert.That((await _sut.CompleteAsync(requester.Id, false, firstId, Today)).Succeeded, Is.True);
 
         var result = await _sut.CompleteAsync(second.RequesterId, false, secondId, Today);
 
-        Assert.Equal(ResponseOutcome.Invalid, result.Outcome);
+        Assert.That(result.Outcome, Is.EqualTo(ResponseOutcome.Invalid));
         Reload();
-        Assert.Single(_db.DonationHistories);
-        Assert.Equal(ResponseStatus.Accepted, _db.DonationResponses.Single(r => r.DonationResponseId == secondId).ResponseStatus);
+        Assert.That(_db.DonationHistories, Has.Exactly(1).Items);
+        Assert.That(_db.DonationResponses.Single(r => r.DonationResponseId == secondId).ResponseStatus, Is.EqualTo(ResponseStatus.Accepted));
     }
 
-    [Fact]
+    [Test]
     public async Task Complete_ThreeMonthsAfterPreviousDonation_IsAllowed()
     {
         var requester = AddUser();
@@ -446,10 +445,10 @@ public sealed class DonationResponseServiceTests : IDisposable
         var request = AddRequest(requester);
         var responseId = (await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId)).ResponseId!.Value;
 
-        Assert.True((await _sut.CompleteAsync(requester.Id, false, responseId, Today)).Succeeded);
+        Assert.That((await _sut.CompleteAsync(requester.Id, false, responseId, Today)).Succeeded, Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task Accept_RequestOfAdminLockedRequester_IsNotEligible()
     {
         var requester = AddUser();
@@ -461,30 +460,30 @@ public sealed class DonationResponseServiceTests : IDisposable
 
         var result = await _sut.AcceptAsync(donorUser.Id, request.BloodRequestId);
 
-        Assert.Equal(ResponseOutcome.NotEligible, result.Outcome);
+        Assert.That(result.Outcome, Is.EqualTo(ResponseOutcome.NotEligible));
         Reload();
-        Assert.Empty(_db.DonationResponses);
+        Assert.That(_db.DonationResponses, Is.Empty);
     }
 
-    [Fact] // I21
+    [Test] // I21
     public async Task Complete_CreatesExactlyOneHistoryRow_AndMarksCompleted()
     {
         var (requester, _, donor, request, responseId) = await Accepted();
 
         var result = await _sut.CompleteAsync(requester.Id, false, responseId, Today);
 
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
         Reload();
-        Assert.Equal(ResponseStatus.Completed, _db.DonationResponses.Single().ResponseStatus);
-        var history = Assert.Single(_db.DonationHistories);
-        Assert.Equal(donor.DonorProfileId, history.DonorProfileId);
-        Assert.Equal(request.BloodRequestId, history.BloodRequestId);
-        Assert.Equal(Today, history.DonationDate);
-        Assert.Equal("Whole Blood", history.DonationType);
-        Assert.Equal("Fake Hospital", history.Hospital);
+        Assert.That(_db.DonationResponses.Single().ResponseStatus, Is.EqualTo(ResponseStatus.Completed));
+        var history = AssertEx.Single(_db.DonationHistories);
+        Assert.That(history.DonorProfileId, Is.EqualTo(donor.DonorProfileId));
+        Assert.That(history.BloodRequestId, Is.EqualTo(request.BloodRequestId));
+        Assert.That(history.DonationDate, Is.EqualTo(Today));
+        Assert.That(history.DonationType, Is.EqualTo("Whole Blood"));
+        Assert.That(history.Hospital, Is.EqualTo("Fake Hospital"));
     }
 
-    [Fact]
+    [Test]
     public async Task Complete_StartsCooldown_NextEligibleIsThreeMonthsLater()
     {
         var (requester, _, donor, _, responseId) = await Accepted();
@@ -492,11 +491,11 @@ public sealed class DonationResponseServiceTests : IDisposable
 
         await _sut.CompleteAsync(requester.Id, false, responseId, date);
 
-        Assert.True(await _cooldown.IsInCooldownAsync(donor.DonorProfileId));
-        Assert.Equal(date.AddMonths(3), await _cooldown.GetNextEligibleDateAsync(donor.DonorProfileId));
+        Assert.That(await _cooldown.IsInCooldownAsync(donor.DonorProfileId), Is.True);
+        Assert.That(await _cooldown.GetNextEligibleDateAsync(donor.DonorProfileId), Is.EqualTo(date.AddMonths(3)));
     }
 
-    [Fact]
+    [Test]
     public async Task Complete_DoesNotAutoFulfilRequest()
     {
         var (requester, _, _, request, responseId) = await Accepted();
@@ -506,10 +505,10 @@ public sealed class DonationResponseServiceTests : IDisposable
         await _sut.CompleteAsync(requester.Id, false, responseId, Today);
 
         Reload();
-        Assert.Equal(RequestStatus.Matched, _db.BloodRequests.Single(r => r.BloodRequestId == request.BloodRequestId).Status);
+        Assert.That(_db.BloodRequests.Single(r => r.BloodRequestId == request.BloodRequestId).Status, Is.EqualTo(RequestStatus.Matched));
     }
 
-    [Fact]
+    [Test]
     public async Task Complete_DonorCanStillPostRequests_RequesterSideUnaffected()
     {
         // The donor's cooldown never touches requester actions: they are still verified and own no limit.
@@ -527,33 +526,33 @@ public sealed class DonationResponseServiceTests : IDisposable
         vm.UnitsNeeded = 1;
 
         var created = await requests.CreateAsync(donorUser.Id, vm);
-        Assert.True(created.Succeeded, string.Join("; ", created.ErrorList.Select(e => e.Message)));
+        Assert.That(created.Succeeded, Is.True, string.Join("; ", created.ErrorList.Select(e => e.Message)));
     }
 
-    [Fact] // I22
+    [Test] // I22
     public async Task Complete_ByNonOwner_IsNotFound_AndCreatesNothing()
     {
         var (_, donorUser, _, _, responseId) = await Accepted();
         var stranger = AddUser();
 
-        Assert.Equal(ResponseOutcome.NotFound, (await _sut.CompleteAsync(stranger.Id, false, responseId, Today)).Outcome);
+        Assert.That((await _sut.CompleteAsync(stranger.Id, false, responseId, Today)).Outcome, Is.EqualTo(ResponseOutcome.NotFound));
         // The donor cannot confirm their own donation either.
-        Assert.Equal(ResponseOutcome.NotFound, (await _sut.CompleteAsync(donorUser.Id, false, responseId, Today)).Outcome);
-        Assert.Empty(_db.DonationHistories);
-        Assert.Equal(ResponseStatus.Accepted, _db.DonationResponses.Single().ResponseStatus);
+        Assert.That((await _sut.CompleteAsync(donorUser.Id, false, responseId, Today)).Outcome, Is.EqualTo(ResponseOutcome.NotFound));
+        Assert.That(_db.DonationHistories, Is.Empty);
+        Assert.That(_db.DonationResponses.Single().ResponseStatus, Is.EqualTo(ResponseStatus.Accepted));
     }
 
-    [Fact]
+    [Test]
     public async Task Complete_ByAdmin_IsAllowed()
     {
         var (_, _, _, _, responseId) = await Accepted();
         var admin = AddUser();
 
-        Assert.True((await _sut.CompleteAsync(admin.Id, true, responseId, Today)).Succeeded);
-        Assert.Single(_db.DonationHistories);
+        Assert.That((await _sut.CompleteAsync(admin.Id, true, responseId, Today)).Succeeded, Is.True);
+        Assert.That(_db.DonationHistories, Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task Complete_Twice_CreatesOnlyOneRow()
     {
         var (requester, _, _, _, responseId) = await Accepted();
@@ -561,33 +560,33 @@ public sealed class DonationResponseServiceTests : IDisposable
         await _sut.CompleteAsync(requester.Id, false, responseId, Today);
         var second = await _sut.CompleteAsync(requester.Id, false, responseId, Today);
 
-        Assert.Equal(ResponseOutcome.InvalidState, second.Outcome);
-        Assert.Single(_db.DonationHistories);
+        Assert.That(second.Outcome, Is.EqualTo(ResponseOutcome.InvalidState));
+        Assert.That(_db.DonationHistories, Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task Complete_FutureDate_IsInvalid()
     {
         var (requester, _, _, _, responseId) = await Accepted();
 
         var result = await _sut.CompleteAsync(requester.Id, false, responseId, Today.AddDays(1));
 
-        Assert.Equal(ResponseOutcome.Invalid, result.Outcome);
-        Assert.Empty(_db.DonationHistories);
+        Assert.That(result.Outcome, Is.EqualTo(ResponseOutcome.Invalid));
+        Assert.That(_db.DonationHistories, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Complete_DateBeforeAcceptance_IsInvalid()
     {
         var (requester, _, _, _, responseId) = await Accepted();
 
         var result = await _sut.CompleteAsync(requester.Id, false, responseId, Today.AddDays(-1));
 
-        Assert.Equal(ResponseOutcome.Invalid, result.Outcome);
-        Assert.Empty(_db.DonationHistories);
+        Assert.That(result.Outcome, Is.EqualTo(ResponseOutcome.Invalid));
+        Assert.That(_db.DonationHistories, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Complete_NonAcceptedResponse_IsInvalidState()
     {
         var requester = AddUser();
@@ -596,21 +595,21 @@ public sealed class DonationResponseServiceTests : IDisposable
         var request = AddRequest(requester);
         var declined = AddResponse(donor, request, ResponseStatus.Declined);
 
-        Assert.Equal(ResponseOutcome.InvalidState, (await _sut.CompleteAsync(requester.Id, false, declined.DonationResponseId, Today)).Outcome);
-        Assert.Empty(_db.DonationHistories);
+        Assert.That((await _sut.CompleteAsync(requester.Id, false, declined.DonationResponseId, Today)).Outcome, Is.EqualTo(ResponseOutcome.InvalidState));
+        Assert.That(_db.DonationHistories, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Complete_OnRemovedRequest_IsInvalidState()
     {
         var (requester, _, _, request, responseId) = await Accepted();
         _db.BloodRequests.Single(r => r.BloodRequestId == request.BloodRequestId).Status = RequestStatus.Removed;
         _db.SaveChanges();
 
-        Assert.Equal(ResponseOutcome.InvalidState, (await _sut.CompleteAsync(requester.Id, false, responseId, Today)).Outcome);
+        Assert.That((await _sut.CompleteAsync(requester.Id, false, responseId, Today)).Outcome, Is.EqualTo(ResponseOutcome.InvalidState));
     }
 
-    [Fact]
+    [Test]
     public async Task Complete_UnitsProgressCountsCompletedResponses()
     {
         var (requester, _, _, _, responseId) = await Accepted();
@@ -619,6 +618,6 @@ public sealed class DonationResponseServiceTests : IDisposable
         var requests = new BloodRequestService(_db, new AccountVerificationService(_db, _clock), new DistanceService(), _clock);
         var dashboard = await requests.GetRequesterDashboardAsync(requester.Id);
 
-        Assert.Equal(1, Assert.Single(dashboard.Active).CompletedUnits);
+        Assert.That(AssertEx.Single(dashboard.Active).CompletedUnits, Is.EqualTo(1));
     }
 }

@@ -113,7 +113,7 @@ public sealed class DonorMatchingServiceTests : IDisposable
 
     // ---------- Donor view: filters ----------
 
-    [Fact] // I10
+    [Test] // I10
     public async Task ONegativeDonor_SeesAPositiveRequest_WithExplanationAndDistance()
     {
         var requester = AddUser();
@@ -122,16 +122,16 @@ public sealed class DonorMatchingServiceTests : IDisposable
 
         var results = await _sut.GetCompatibleRequestsForDonorAsync(donor.Id);
 
-        var match = Assert.Single(results);
-        Assert.Equal(request.BloodRequestId, match.BloodRequestId);
-        Assert.False(match.IsExactMatch);
-        Assert.False(match.IsDistanceApproximate);
-        Assert.InRange(match.DistanceKm, 1.0, 1.2);
-        Assert.StartsWith("Your O− blood is compatible with this A+ request · 1.1 km away", match.Explanation);
-        Assert.Equal(request.Latitude, match.HospitalLatitude);
+        var match = AssertEx.Single(results);
+        Assert.That(match.BloodRequestId, Is.EqualTo(request.BloodRequestId));
+        Assert.That(match.IsExactMatch, Is.False);
+        Assert.That(match.IsDistanceApproximate, Is.False);
+        Assert.That(match.DistanceKm, Is.InRange(1.0, 1.2));
+        Assert.That(match.Explanation, Does.StartWith("Your O− blood is compatible with this A+ request · 1.1 km away"));
+        Assert.That(match.HospitalLatitude, Is.EqualTo(request.Latitude));
     }
 
-    [Fact]
+    [Test]
     public async Task AdminLockedRequester_RequestIsHidden_AndLockedDonorIsNotListed()
     {
         var requester = AddUser();
@@ -140,15 +140,15 @@ public sealed class DonorMatchingServiceTests : IDisposable
         requester.LockoutEnd = DateTimeOffset.MaxValue;
         _db.SaveChanges();
 
-        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id), Is.Empty);
 
         requester.LockoutEnd = null;
         donor.LockoutEnd = DateTimeOffset.MaxValue;
         _db.SaveChanges();
-        Assert.Empty(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+        Assert.That(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task TemporaryLoginLockout_DoesNotHideDonor()
     {
         var requester = AddUser();
@@ -157,62 +157,62 @@ public sealed class DonorMatchingServiceTests : IDisposable
         donor.LockoutEnd = new DateTimeOffset(Now.AddMinutes(5), TimeSpan.Zero);   // 5 failed sign-ins
         _db.SaveChanges();
 
-        Assert.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+        Assert.That(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false), Has.Exactly(1).Items);
     }
 
-    [Fact] // I11
+    [Test] // I11
     public async Task BPositiveDonor_DoesNotSeeAPositiveRequest()
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.BPositive);
         AddRequest(requester, BloodType.APositive);
 
-        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task ExactTypeMatch_UsesMatchesWording()
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.APositive);
         AddRequest(requester, BloodType.APositive);
 
-        var match = Assert.Single(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
-        Assert.True(match.IsExactMatch);
-        Assert.StartsWith("Your A+ blood matches this A+ request", match.Explanation);
+        var match = AssertEx.Single(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(match.IsExactMatch, Is.True);
+        Assert.That(match.Explanation, Does.StartWith("Your A+ blood matches this A+ request"));
     }
 
-    [Fact] // I12
+    [Test] // I12
     public async Task UnavailableDonor_SeesNothing()
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.ONegative, available: false);
         AddRequest(requester, BloodType.APositive);
 
-        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id), Is.Empty);
     }
 
-    [Fact] // I12
+    [Test] // I12
     public async Task DonorInCooldown_SeesNothing()
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.ONegative, lastDonation: new DateOnly(2026, 8, 26));
         AddRequest(requester, BloodType.APositive);
 
-        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task DonorOnExactCooldownEndDay_IsEligible()
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.ONegative, lastDonation: new DateOnly(2026, 8, 25));
         AddRequest(requester, BloodType.APositive);
 
-        Assert.Single(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id), Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task CooldownDay_UsesPhilippineLocalDate()
     {
         // 17:00 UTC on 24 Nov is 01:00 on 25 Nov in Manila. A donation on 25 Aug ends cooldown on 25 Nov (local).
@@ -225,20 +225,20 @@ public sealed class DonorMatchingServiceTests : IDisposable
         var (donor, _) = NewDonor(BloodType.ONegative, lastDonation: new DateOnly(2026, 8, 25));
         AddRequest(requester, BloodType.APositive, deadline: Now.AddDays(1));
 
-        Assert.Single(await sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(await sut.GetCompatibleRequestsForDonorAsync(donor.Id), Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task UnverifiedDonor_SeesNothing()
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.ONegative, verified: false);
         AddRequest(requester, BloodType.APositive);
 
-        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task RejectedDonor_SeesNothing()
     {
         var requester = AddUser();
@@ -246,53 +246,53 @@ public sealed class DonorMatchingServiceTests : IDisposable
         AddDonor(user, BloodType.ONegative);
         AddRequest(requester, BloodType.APositive);
 
-        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(user.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(user.Id), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task RequestFromUnverifiedRequester_IsHidden()
     {
         var requester = AddUser(verified: false);
         var (donor, _) = NewDonor(BloodType.ONegative);
         AddRequest(requester, BloodType.APositive);
 
-        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id), Is.Empty);
     }
 
-    [Theory] // I12
-    [InlineData(RequestStatus.Fulfilled)]
-    [InlineData(RequestStatus.Removed)]
-    [InlineData(RequestStatus.Expired)]
+    // I12
+    [TestCase(RequestStatus.Fulfilled)]
+    [TestCase(RequestStatus.Removed)]
+    [TestCase(RequestStatus.Expired)]
     public async Task ClosedRequestStatuses_AreHidden(RequestStatus status)
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.ONegative);
         AddRequest(requester, BloodType.APositive, status);
 
-        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task MatchedRequest_IsStillVisible()
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.ONegative);
         AddRequest(requester, BloodType.APositive, RequestStatus.Matched);
 
-        Assert.Single(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id), Has.Exactly(1).Items);
     }
 
-    [Fact] // I12
+    [Test] // I12
     public async Task PastDeadline_IsHidden_EvenIfStatusStillOpen_AndStatusIsNotWritten()
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.ONegative);
         var request = AddRequest(requester, BloodType.APositive, deadline: Now.AddMinutes(-1));
 
-        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id), Is.Empty);
 
         _db.ChangeTracker.Clear();
-        Assert.Equal(RequestStatus.Open, (await _db.BloodRequests.FindAsync(request.BloodRequestId))!.Status);
+        Assert.That((await _db.BloodRequests.FindAsync(request.BloodRequestId))!.Status, Is.EqualTo(RequestStatus.Open));
     }
 
     private void Respond(DonorProfile profile, BloodRequest request, ResponseStatus status)
@@ -305,7 +305,7 @@ public sealed class DonorMatchingServiceTests : IDisposable
         _db.SaveChanges();
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_DeclinedDonor_IsHiddenForThatRequestOnly()
     {
         var requester = AddUser();
@@ -318,13 +318,12 @@ public sealed class DonorMatchingServiceTests : IDisposable
         var forFirst = await _sut.GetCompatibleDonorsForRequestAsync(first.BloodRequestId, requester.Id, false);
         var forSecond = await _sut.GetCompatibleDonorsForRequestAsync(second.BloodRequestId, requester.Id, false);
 
-        Assert.Equal([other.DonorProfileId], forFirst.Select(m => m.DonorProfileId));
-        Assert.Contains(forSecond, m => m.DonorProfileId == declined.DonorProfileId);
+        Assert.That(forFirst.Select(m => m.DonorProfileId), Is.EqualTo([other.DonorProfileId]));
+        Assert.That(forSecond.Any(m => m.DonorProfileId == declined.DonorProfileId), Is.True);
     }
 
-    [Theory]
-    [InlineData(ResponseStatus.Accepted)]
-    [InlineData(ResponseStatus.Completed)]
+    [TestCase(ResponseStatus.Accepted)]
+    [TestCase(ResponseStatus.Completed)]
     public async Task Requester_AcceptedOrCompletedDonor_IsNotInNearbyList(ResponseStatus status)
     {
         var requester = AddUser();
@@ -332,10 +331,10 @@ public sealed class DonorMatchingServiceTests : IDisposable
         var request = AddRequest(requester, BloodType.APositive);
         Respond(donor, request, status);
 
-        Assert.Empty(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+        Assert.That(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_CancelledDonor_IsListedAgain()
     {
         var requester = AddUser();
@@ -343,20 +342,20 @@ public sealed class DonorMatchingServiceTests : IDisposable
         var request = AddRequest(requester, BloodType.APositive);
         Respond(donor, request, ResponseStatus.Cancelled);
 
-        var match = Assert.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
-        Assert.Equal(donor.DonorProfileId, match.DonorProfileId);
+        var match = AssertEx.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+        Assert.That(match.DonorProfileId, Is.EqualTo(donor.DonorProfileId));
     }
 
-    [Fact] // I13
+    [Test] // I13
     public async Task OwnRequest_NeverAppearsInOwnDonorList()
     {
         var (user, _) = NewDonor(BloodType.ONegative);
         AddRequest(user, BloodType.APositive);
 
-        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(user.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(user.Id), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task OwnRequestHidden_ButOthersStillShown()
     {
         var other = AddUser();
@@ -364,21 +363,21 @@ public sealed class DonorMatchingServiceTests : IDisposable
         AddRequest(user, BloodType.APositive);
         var theirs = AddRequest(other, BloodType.BPositive);
 
-        var match = Assert.Single(await _sut.GetCompatibleRequestsForDonorAsync(user.Id));
-        Assert.Equal(theirs.BloodRequestId, match.BloodRequestId);
+        var match = AssertEx.Single(await _sut.GetCompatibleRequestsForDonorAsync(user.Id));
+        Assert.That(match.BloodRequestId, Is.EqualTo(theirs.BloodRequestId));
     }
 
-    [Fact]
+    [Test]
     public async Task UserWithoutDonorProfile_SeesNothing()
     {
         var requester = AddUser();
         var user = AddUser();
         AddRequest(requester, BloodType.APositive);
 
-        Assert.Empty(await _sut.GetCompatibleRequestsForDonorAsync(user.Id));
+        Assert.That(await _sut.GetCompatibleRequestsForDonorAsync(user.Id), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task MyResponse_IsReported()
     {
         var requester = AddUser();
@@ -391,11 +390,11 @@ public sealed class DonorMatchingServiceTests : IDisposable
         });
         _db.SaveChanges();
 
-        var match = Assert.Single(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
-        Assert.Equal(ResponseStatus.Accepted, match.MyResponse);
+        var match = AssertEx.Single(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(match.MyResponse, Is.EqualTo(ResponseStatus.Accepted));
     }
 
-    [Fact]
+    [Test]
     public async Task MaxKm_FiltersFarRequests()
     {
         var requester = AddUser();
@@ -406,14 +405,14 @@ public sealed class DonorMatchingServiceTests : IDisposable
         var all = await _sut.GetCompatibleRequestsForDonorAsync(donor.Id);
         var near = await _sut.GetCompatibleRequestsForDonorAsync(donor.Id, maxKm: 5);
 
-        Assert.Equal(2, all.Count);
-        Assert.DoesNotContain(near, m => m.BloodRequestId == far.BloodRequestId);
-        Assert.Single(near);
+        Assert.That(all.Count, Is.EqualTo(2));
+        Assert.That(near.Any(m => m.BloodRequestId == far.BloodRequestId), Is.False);
+        Assert.That(near, Has.Exactly(1).Items);
     }
 
     // ---------- Sorting ----------
 
-    [Fact] // I14
+    [Test] // I14
     public async Task OnePointOneKmOPositive_SortsBeforeFiveKmExactAPositive()
     {
         var requester = AddUser();
@@ -426,12 +425,12 @@ public sealed class DonorMatchingServiceTests : IDisposable
 
         var results = await _sut.GetCompatibleRequestsForDonorAsync(user.Id);
 
-        Assert.Equal(nearAp.BloodRequestId, results[0].BloodRequestId);
-        Assert.Equal(farOp.BloodRequestId, results[1].BloodRequestId); // exact beats compatible at equal distance
-        Assert.Equal(farAp.BloodRequestId, results[2].BloodRequestId);
+        Assert.That(results[0].BloodRequestId, Is.EqualTo(nearAp.BloodRequestId));
+        Assert.That(results[1].BloodRequestId, Is.EqualTo(farOp.BloodRequestId)); // exact beats compatible at equal distance
+        Assert.That(results[2].BloodRequestId, Is.EqualTo(farAp.BloodRequestId));
     }
 
-    [Fact] // I15
+    [Test] // I15
     public async Task EqualDistance_ExactTypeFirst_ThenUrgency_ThenDeadline()
     {
         var requester = AddUser();
@@ -445,13 +444,11 @@ public sealed class DonorMatchingServiceTests : IDisposable
 
         var ids = (await _sut.GetCompatibleRequestsForDonorAsync(donor.Id)).Select(m => m.BloodRequestId).ToList();
 
-        Assert.Equal(
-            [exactCritical.BloodRequestId, exactHigh.BloodRequestId, exactNormalSoon.BloodRequestId,
-             exactNormalLate.BloodRequestId, compatCritical.BloodRequestId],
-            ids);
+        Assert.That(ids, Is.EqualTo([exactCritical.BloodRequestId, exactHigh.BloodRequestId, exactNormalSoon.BloodRequestId,
+             exactNormalLate.BloodRequestId, compatCritical.BloodRequestId]));
     }
 
-    [Fact]
+    [Test]
     public async Task Distance_BeatsUrgencyAndExactType()
     {
         var requester = AddUser();
@@ -461,12 +458,12 @@ public sealed class DonorMatchingServiceTests : IDisposable
 
         var ids = (await _sut.GetCompatibleRequestsForDonorAsync(donor.Id)).Select(m => m.BloodRequestId).ToList();
 
-        Assert.Equal([nearNormal.BloodRequestId, farCriticalExact.BloodRequestId], ids);
+        Assert.That(ids, Is.EqualTo([nearNormal.BloodRequestId, farCriticalExact.BloodRequestId]));
     }
 
     // ---------- Approximate distances ----------
 
-    [Fact]
+    [Test]
     public async Task DonorWithoutSharedLocation_UsesCityCentroid_AndIsApproximate()
     {
         var requester = AddUser();
@@ -474,67 +471,67 @@ public sealed class DonorMatchingServiceTests : IDisposable
         AddDonor(user, BloodType.ONegative);
         AddRequest(requester, BloodType.APositive, lat: 14.5995, lng: 120.9842); // Manila centroid
 
-        var match = Assert.Single(await _sut.GetCompatibleRequestsForDonorAsync(user.Id));
+        var match = AssertEx.Single(await _sut.GetCompatibleRequestsForDonorAsync(user.Id));
 
-        Assert.True(match.IsDistanceApproximate);
-        Assert.Contains("(approx.)", match.Explanation);
-        Assert.Contains("≈", match.Explanation);
-        Assert.InRange(match.DistanceKm, 5.0, 8.0);
+        Assert.That(match.IsDistanceApproximate, Is.True);
+        Assert.That(match.Explanation, Does.Contain("(approx.)"));
+        Assert.That(match.Explanation, Does.Contain("≈"));
+        Assert.That(match.DistanceKm, Is.InRange(5.0, 8.0));
     }
 
-    [Fact]
+    [Test]
     public async Task ApproximateHospital_MakesDistanceApproximate_EvenWithSharedDonorLocation()
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.ONegative);
         AddRequest(requester, BloodType.APositive, approximate: true);
 
-        var match = Assert.Single(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
-        Assert.True(match.IsDistanceApproximate);
-        Assert.Contains("(approx.)", match.Explanation);
+        var match = AssertEx.Single(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(match.IsDistanceApproximate, Is.True);
+        Assert.That(match.Explanation, Does.Contain("(approx.)"));
     }
 
-    [Fact]
+    [Test]
     public async Task SharedLocationAndPin_IsNotApproximate()
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.ONegative);
         AddRequest(requester, BloodType.APositive);
 
-        var match = Assert.Single(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
-        Assert.False(match.IsDistanceApproximate);
-        Assert.DoesNotContain("approx", match.Explanation);
+        var match = AssertEx.Single(await _sut.GetCompatibleRequestsForDonorAsync(donor.Id));
+        Assert.That(match.IsDistanceApproximate, Is.False);
+        Assert.That(match.Explanation, Does.Not.Contain("approx"));
     }
 
     // ---------- Requester view ----------
 
-    [Fact] // I10
+    [Test] // I10
     public async Task Requester_SeesCompatibleDonor_WithRoundedDistanceAndExplanation()
     {
         var requester = AddUser();
         var (_, profile) = NewDonor(BloodType.ONegative, latOffset: 0.0225); // ~2.5 km
         var request = AddRequest(requester, BloodType.APositive);
 
-        var match = Assert.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+        var match = AssertEx.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
 
-        Assert.Equal(profile.DonorProfileId, match.DonorProfileId);
-        Assert.Equal("O−", match.DonorBloodType);
-        Assert.Equal("Makati", match.DonorCity);
-        Assert.Equal(2.5, match.DistanceKm);
-        Assert.Equal("O− donor can give to your A+ patient · ≈ 2.5 km · Makati", match.Explanation);
+        Assert.That(match.DonorProfileId, Is.EqualTo(profile.DonorProfileId));
+        Assert.That(match.DonorBloodType, Is.EqualTo("O−"));
+        Assert.That(match.DonorCity, Is.EqualTo("Makati"));
+        Assert.That(match.DistanceKm, Is.EqualTo(2.5));
+        Assert.That(match.Explanation, Is.EqualTo("O− donor can give to your A+ patient · ≈ 2.5 km · Makati"));
     }
 
-    [Fact] // I11
+    [Test] // I11
     public async Task Requester_DoesNotSeeIncompatibleDonor()
     {
         var requester = AddUser();
         NewDonor(BloodType.BPositive);
         var request = AddRequest(requester, BloodType.APositive);
 
-        Assert.Empty(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+        Assert.That(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_ExcludesUnavailableCooldownAndUnverifiedDonors()
     {
         var requester = AddUser();
@@ -544,20 +541,20 @@ public sealed class DonorMatchingServiceTests : IDisposable
         var good = NewDonor(BloodType.ONegative).Profile;
         var request = AddRequest(requester, BloodType.APositive);
 
-        var match = Assert.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
-        Assert.Equal(good.DonorProfileId, match.DonorProfileId);
+        var match = AssertEx.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+        Assert.That(match.DonorProfileId, Is.EqualTo(good.DonorProfileId));
     }
 
-    [Fact] // I13
+    [Test] // I13
     public async Task Requester_IsNotMatchedWithOwnDonorProfile()
     {
         var (user, _) = NewDonor(BloodType.ONegative);
         var request = AddRequest(user, BloodType.APositive);
 
-        Assert.Empty(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, user.Id, false));
+        Assert.That(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, user.Id, false), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_GetsEmpty_ForUnverifiedRequesterOrClosedOrExpiredRequest()
     {
         NewDonor(BloodType.ONegative);
@@ -567,12 +564,12 @@ public sealed class DonorMatchingServiceTests : IDisposable
         var fulfilled = AddRequest(verified, BloodType.APositive, RequestStatus.Fulfilled);
         var expired = AddRequest(verified, BloodType.APositive, deadline: Now.AddHours(-1));
 
-        Assert.Empty(await _sut.GetCompatibleDonorsForRequestAsync(fromUnverified.BloodRequestId, unverified.Id, false));
-        Assert.Empty(await _sut.GetCompatibleDonorsForRequestAsync(fulfilled.BloodRequestId, verified.Id, false));
-        Assert.Empty(await _sut.GetCompatibleDonorsForRequestAsync(expired.BloodRequestId, verified.Id, false));
+        Assert.That(await _sut.GetCompatibleDonorsForRequestAsync(fromUnverified.BloodRequestId, unverified.Id, false), Is.Empty);
+        Assert.That(await _sut.GetCompatibleDonorsForRequestAsync(fulfilled.BloodRequestId, verified.Id, false), Is.Empty);
+        Assert.That(await _sut.GetCompatibleDonorsForRequestAsync(expired.BloodRequestId, verified.Id, false), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_NonOwner_IsRejected_ButAdminAndOwnerAreAllowed()
     {
         var requester = AddUser();
@@ -580,19 +577,18 @@ public sealed class DonorMatchingServiceTests : IDisposable
         NewDonor(BloodType.ONegative);
         var request = AddRequest(requester, BloodType.APositive);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, stranger.Id, false));
-        Assert.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, stranger.Id, true));
-        Assert.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, stranger.Id, false));
+        Assert.That(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, stranger.Id, true), Has.Exactly(1).Items);
+        Assert.That(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false), Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_UnknownRequest_Throws()
     {
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _sut.GetCompatibleDonorsForRequestAsync(999, "x", true));
     }
 
-    [Fact] // I14 on the requester side
+    [Test] // I14 on the requester side
     public async Task Requester_SortsNearestFirst_ThenExactType()
     {
         var requester = AddUser();
@@ -604,10 +600,10 @@ public sealed class DonorMatchingServiceTests : IDisposable
         var ids = (await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false))
             .Select(m => m.DonorProfileId).ToList();
 
-        Assert.Equal([near.DonorProfileId, farExact.DonorProfileId, farCompat.DonorProfileId], ids);
+        Assert.That(ids, Is.EqualTo([near.DonorProfileId, farExact.DonorProfileId, farCompat.DonorProfileId]));
     }
 
-    [Fact]
+    [Test]
     public async Task Requester_DonorWithoutSharedLocation_IsApproximate()
     {
         var requester = AddUser();
@@ -615,43 +611,40 @@ public sealed class DonorMatchingServiceTests : IDisposable
         AddDonor(user, BloodType.ONegative);
         var request = AddRequest(requester, BloodType.APositive);
 
-        var match = Assert.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
-        Assert.True(match.IsDistanceApproximate);
-        Assert.Contains("(approx.)", match.Explanation);
-        Assert.EndsWith("· Pasig", match.Explanation);
+        var match = AssertEx.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+        Assert.That(match.IsDistanceApproximate, Is.True);
+        Assert.That(match.Explanation, Does.Contain("(approx.)"));
+        Assert.That(match.Explanation, Does.EndWith("· Pasig"));
     }
 
-    [Fact] // I16
+    [Test] // I16
     public async Task Requester_ResultsCarryNoContactOrCoordinates()
     {
         var requester = AddUser();
         var (donor, _) = NewDonor(BloodType.ONegative, name: "Paolo Santos Reyes");
         var request = AddRequest(requester, BloodType.APositive);
 
-        var match = Assert.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
+        var match = AssertEx.Single(await _sut.GetCompatibleDonorsForRequestAsync(request.BloodRequestId, requester.Id, false));
 
-        Assert.Equal("Paolo R.", match.DonorDisplayName);
-        Assert.Null(match.HospitalLatitude);
-        Assert.Null(match.HospitalLongitude);
+        Assert.That(match.DonorDisplayName, Is.EqualTo("Paolo R."));
+        Assert.That(match.HospitalLatitude, Is.Null);
+        Assert.That(match.HospitalLongitude, Is.Null);
 
         // Nothing in the object graph may contain the donor's phone, e-mail, full name or exact coordinates.
         var dump = string.Join("|", typeof(MatchResultViewModel)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Select(p => p.GetValue(match)?.ToString() ?? ""));
-        Assert.DoesNotContain(donor.PhoneNumber!, dump);
-        Assert.DoesNotContain(donor.Email!, dump);
-        Assert.DoesNotContain("Santos", dump);
-        Assert.DoesNotContain(donor.Latitude!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), dump);
-        Assert.DoesNotContain(
-            typeof(MatchResultViewModel).GetProperties().Select(p => p.Name),
-            n => n.Contains("Phone") || n.Contains("Email") || n.Contains("DonorLatitude") || n.Contains("DonorLongitude"));
+        Assert.That(dump, Does.Not.Contain(donor.PhoneNumber!));
+        Assert.That(dump, Does.Not.Contain(donor.Email!));
+        Assert.That(dump, Does.Not.Contain("Santos"));
+        Assert.That(dump, Does.Not.Contain(donor.Latitude!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.That(typeof(MatchResultViewModel).GetProperties().Select(p => p.Name).Any(n => n.Contains("Phone") || n.Contains("Email") || n.Contains("DonorLatitude") || n.Contains("DonorLongitude")), Is.False);
     }
 
-    [Theory]
-    [InlineData("Paolo Reyes", "Paolo R.")]
-    [InlineData("  maria  de la  cruz ", "maria C.")]
-    [InlineData("Cher", "Cher")]
-    [InlineData("", "Donor")]
+    [TestCase("Paolo Reyes", "Paolo R.")]
+    [TestCase("  maria  de la  cruz ", "maria C.")]
+    [TestCase("Cher", "Cher")]
+    [TestCase("", "Donor")]
     public void ShortName_FirstNameAndLastInitial(string full, string expected) =>
-        Assert.Equal(expected, DonorMatchingService.ShortName(full));
+        Assert.That(DonorMatchingService.ShortName(full), Is.EqualTo(expected));
 }

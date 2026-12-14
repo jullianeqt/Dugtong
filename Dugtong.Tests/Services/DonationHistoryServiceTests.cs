@@ -90,7 +90,7 @@ public sealed class DonationHistoryServiceTests : IDisposable
 
     // ---------- #54 history pages ----------
 
-    [Fact]
+    [Test]
     public async Task Mine_ShowsOnlyOwnDonations_NewestFirst()
     {
         var (requester, _) = AddUser("Req Uester");
@@ -104,12 +104,12 @@ public sealed class DonationHistoryServiceTests : IDisposable
 
         var vm = await _sut.GetMineAsync(me.Id);
 
-        Assert.Equal(["New Hospital", "Old Hospital"], vm.Items.Select(i => i.Hospital));
-        Assert.Equal("A+", vm.Items[0].RequestBloodType);
-        Assert.Equal(RequestStatus.Open, vm.Items[0].RequestStatus);
+        Assert.That(vm.Items.Select(i => i.Hospital), Is.EqualTo(["New Hospital", "Old Hospital"]));
+        Assert.That(vm.Items[0].RequestBloodType, Is.EqualTo("A+"));
+        Assert.That(vm.Items[0].RequestStatus, Is.EqualTo(RequestStatus.Open));
     }
 
-    [Fact]
+    [Test]
     public async Task Mine_CooldownSummaryMatchesCooldownService()
     {
         var (me, profile) = AddUser("Me Donor", BloodType.ONegative);
@@ -120,13 +120,13 @@ public sealed class DonationHistoryServiceTests : IDisposable
 
         var vm = await _sut.GetMineAsync(me.Id);
 
-        Assert.Equal(new DateOnly(2026, 10, 20), vm.LastDonationDate);
-        Assert.Equal(await cooldown.GetNextEligibleDateAsync(profile!.DonorProfileId), vm.NextEligibleDate);
-        Assert.Equal(new DateOnly(2027, 1, 20), vm.NextEligibleDate);
-        Assert.True(vm.InCooldown);
+        Assert.That(vm.LastDonationDate, Is.EqualTo(new DateOnly(2026, 10, 20)));
+        Assert.That(vm.NextEligibleDate, Is.EqualTo(await cooldown.GetNextEligibleDateAsync(profile!.DonorProfileId)));
+        Assert.That(vm.NextEligibleDate, Is.EqualTo(new DateOnly(2027, 1, 20)));
+        Assert.That(vm.InCooldown, Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task Mine_DerivesMilestonesAndCooldownProgress()
     {
         var (me, profile) = AddUser("Me Donor", BloodType.ONegative);
@@ -137,18 +137,18 @@ public sealed class DonationHistoryServiceTests : IDisposable
 
         var vm = await _sut.GetMineAsync(me.Id);
 
-        Assert.Equal(3, vm.TotalDonations);
-        Assert.Equal(new DateOnly(2025, 2, 1), vm.Milestones.Single(m => m.Count == 1).ReachedOn);
-        Assert.Equal(new DateOnly(2026, 10, 25), vm.Milestones.Single(m => m.Count == 3).ReachedOn);
-        Assert.False(vm.Milestones.Single(m => m.Count == 5).Reached);
-        Assert.Equal(5, vm.NextMilestone);
-        Assert.Equal(new DateOnly(2027, 1, 25), vm.NextEligibleDate);
-        Assert.Equal(61, vm.DaysUntilEligible);                    // Nov 25 -> Jan 25
-        Assert.Equal(33, vm.CooldownPercent);                      // 31 of 92 days
-        Assert.Contains("DTSTART;VALUE=DATE:20270125", vm.EligibilityCalendar);
+        Assert.That(vm.TotalDonations, Is.EqualTo(3));
+        Assert.That(vm.Milestones.Single(m => m.Count == 1).ReachedOn, Is.EqualTo(new DateOnly(2025, 2, 1)));
+        Assert.That(vm.Milestones.Single(m => m.Count == 3).ReachedOn, Is.EqualTo(new DateOnly(2026, 10, 25)));
+        Assert.That(vm.Milestones.Single(m => m.Count == 5).Reached, Is.False);
+        Assert.That(vm.NextMilestone, Is.EqualTo(5));
+        Assert.That(vm.NextEligibleDate, Is.EqualTo(new DateOnly(2027, 1, 25)));
+        Assert.That(vm.DaysUntilEligible, Is.EqualTo(61));                    // Nov 25 -> Jan 25
+        Assert.That(vm.CooldownPercent, Is.EqualTo(33));                      // 31 of 92 days
+        Assert.That(vm.EligibilityCalendar, Does.Contain("DTSTART;VALUE=DATE:20270125"));
     }
 
-    [Fact]
+    [Test]
     public async Task Mine_NotInCooldown_HasNoCalendarAndFullProgress()
     {
         var (me, profile) = AddUser("Me Donor", BloodType.ONegative);
@@ -157,26 +157,26 @@ public sealed class DonationHistoryServiceTests : IDisposable
 
         var vm = await _sut.GetMineAsync(me.Id);
 
-        Assert.False(vm.InCooldown);
-        Assert.Equal(100, vm.CooldownPercent);
-        Assert.Equal(0, vm.DaysUntilEligible);
-        Assert.Null(vm.EligibilityCalendar);
+        Assert.That(vm.InCooldown, Is.False);
+        Assert.That(vm.CooldownPercent, Is.EqualTo(100));
+        Assert.That(vm.DaysUntilEligible, Is.EqualTo(0));
+        Assert.That(vm.EligibilityCalendar, Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task Mine_NoDonations_IsEmptyAndNotInCooldown()
     {
         var (me, _) = AddUser("Me Donor", BloodType.ONegative);
 
         var vm = await _sut.GetMineAsync(me.Id);
 
-        Assert.Empty(vm.Items);
-        Assert.Null(vm.LastDonationDate);
-        Assert.Null(vm.NextEligibleDate);
-        Assert.False(vm.InCooldown);
+        Assert.That(vm.Items, Is.Empty);
+        Assert.That(vm.LastDonationDate, Is.Null);
+        Assert.That(vm.NextEligibleDate, Is.Null);
+        Assert.That(vm.InCooldown, Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task Received_ShowsOnlyDonationsForMyRequests()
     {
         var (me, _) = AddUser("Req Uester");
@@ -191,23 +191,23 @@ public sealed class DonationHistoryServiceTests : IDisposable
 
         var vm = await _sut.GetReceivedAsync(me.Id);
 
-        var item = Assert.Single(vm.Items);
-        Assert.Equal("Dona Tor", item.DonorFullName);
-        Assert.Equal("O−", item.DonorBloodType);
-        Assert.Equal("My Hospital", item.Hospital);
+        var item = AssertEx.Single(vm.Items);
+        Assert.That(item.DonorFullName, Is.EqualTo("Dona Tor"));
+        Assert.That(item.DonorBloodType, Is.EqualTo("O−"));
+        Assert.That(item.Hospital, Is.EqualTo("My Hospital"));
     }
 
-    [Fact]
+    [Test]
     public async Task Received_EmptyState()
     {
         var (me, _) = AddUser("Req Uester");
 
-        Assert.Empty((await _sut.GetReceivedAsync(me.Id)).Items);
+        Assert.That((await _sut.GetReceivedAsync(me.Id)).Items, Is.Empty);
     }
 
     // ---------- #40 accepted donors ----------
 
-    [Fact]
+    [Test]
     public async Task AcceptedDonors_OwnerSeesPhoneAndLocation_AfterAccept()
     {
         var (requester, _) = AddUser("Req Uester");
@@ -217,15 +217,15 @@ public sealed class DonationHistoryServiceTests : IDisposable
 
         var donors = await _responses.GetAcceptedDonorsAsync(request.BloodRequestId, requester.Id, false);
 
-        var d = Assert.Single(donors);
-        Assert.Equal("Dona Tor", d.FullName);
-        Assert.Equal("09171234567", d.PhoneNumber);
-        Assert.Equal(14.56m, d.Latitude);
-        Assert.True(d.HasSharedLocation);
-        Assert.Equal(ResponseStatus.Accepted, d.Status);
+        var d = AssertEx.Single(donors);
+        Assert.That(d.FullName, Is.EqualTo("Dona Tor"));
+        Assert.That(d.PhoneNumber, Is.EqualTo("09171234567"));
+        Assert.That(d.Latitude, Is.EqualTo(14.56m));
+        Assert.That(d.HasSharedLocation, Is.True);
+        Assert.That(d.Status, Is.EqualTo(ResponseStatus.Accepted));
     }
 
-    [Fact]
+    [Test]
     public async Task AcceptedDonors_AbsentBeforeAccept_DeclinedAndCancelled()
     {
         var (requester, _) = AddUser("Req Uester");
@@ -234,16 +234,16 @@ public sealed class DonationHistoryServiceTests : IDisposable
         var (_, _) = AddUser("Never Responded", BloodType.ONegative, phone: "09175550003");
         var request = AddRequest(requester);
 
-        Assert.Empty(await _responses.GetAcceptedDonorsAsync(request.BloodRequestId, requester.Id, false));
+        Assert.That(await _responses.GetAcceptedDonorsAsync(request.BloodRequestId, requester.Id, false), Is.Empty);
 
         await _responses.DeclineAsync(declinedUser.Id, request.BloodRequestId);
         var accepted = await _responses.AcceptAsync(cancelledUser.Id, request.BloodRequestId);
         await _responses.CancelAsync(cancelledUser.Id, accepted.ResponseId!.Value);
 
-        Assert.Empty(await _responses.GetAcceptedDonorsAsync(request.BloodRequestId, requester.Id, false));
+        Assert.That(await _responses.GetAcceptedDonorsAsync(request.BloodRequestId, requester.Id, false), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task AcceptedDonors_CompletedStillIncluded()
     {
         var (requester, _) = AddUser("Req Uester");
@@ -252,11 +252,11 @@ public sealed class DonationHistoryServiceTests : IDisposable
         var accepted = await _responses.AcceptAsync(donorUser.Id, request.BloodRequestId);
         await _responses.CompleteAsync(requester.Id, false, accepted.ResponseId!.Value, new DateOnly(2026, 11, 25));
 
-        var d = Assert.Single(await _responses.GetAcceptedDonorsAsync(request.BloodRequestId, requester.Id, false));
-        Assert.Equal(ResponseStatus.Completed, d.Status);
+        var d = AssertEx.Single(await _responses.GetAcceptedDonorsAsync(request.BloodRequestId, requester.Id, false));
+        Assert.That(d.Status, Is.EqualTo(ResponseStatus.Completed));
     }
 
-    [Fact]
+    [Test]
     public async Task AcceptedDonors_NoSharedLocation_HasNoCoordinates()
     {
         var (requester, _) = AddUser("Req Uester");
@@ -264,12 +264,12 @@ public sealed class DonationHistoryServiceTests : IDisposable
         var request = AddRequest(requester);
         await _responses.AcceptAsync(donorUser.Id, request.BloodRequestId);
 
-        var d = Assert.Single(await _responses.GetAcceptedDonorsAsync(request.BloodRequestId, requester.Id, false));
-        Assert.False(d.HasSharedLocation);
-        Assert.Equal("Makati", d.City);
+        var d = AssertEx.Single(await _responses.GetAcceptedDonorsAsync(request.BloodRequestId, requester.Id, false));
+        Assert.That(d.HasSharedLocation, Is.False);
+        Assert.That(d.City, Is.EqualTo("Makati"));
     }
 
-    [Fact]
+    [Test]
     public async Task AcceptedDonors_OtherUserAndDonor_AreRefused_AdminAllowed()
     {
         var (requester, _) = AddUser("Req Uester");
@@ -282,10 +282,10 @@ public sealed class DonationHistoryServiceTests : IDisposable
             _responses.GetAcceptedDonorsAsync(request.BloodRequestId, stranger.Id, false));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             _responses.GetAcceptedDonorsAsync(request.BloodRequestId, donorUser.Id, false));
-        Assert.Single(await _responses.GetAcceptedDonorsAsync(request.BloodRequestId, stranger.Id, true));
+        Assert.That(await _responses.GetAcceptedDonorsAsync(request.BloodRequestId, stranger.Id, true), Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task AcceptedDonors_MissingRequest_Throws()
     {
         var (requester, _) = AddUser("Req Uester");

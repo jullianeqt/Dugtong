@@ -59,28 +59,28 @@ public sealed class AdminVerificationTests : IDisposable
         return v.AccountVerificationId;
     }
 
-    [Fact]
+    [Test]
     public async Task Pending_ListsOldestFirst()
     {
         var first = Add("u2");
         var second = Add("u1");
         var list = await _queries.ListLatestAsync(VerificationStatus.Pending);
-        Assert.Equal([first, second], list.Select(i => i.VerificationId));
+        Assert.That(list.Select(i => i.VerificationId), Is.EqualTo([first, second]));
     }
 
-    [Fact]
+    [Test]
     public async Task Search_FiltersByNameOrEmail()
     {
         Add("u1");
         var second = Add("u2");
 
-        Assert.Equal(second, Assert.Single(await _queries.ListLatestAsync(VerificationStatus.Pending, "Test u2")).VerificationId);
-        Assert.Equal(second, Assert.Single(await _queries.ListLatestAsync(VerificationStatus.Pending, "u2@gmail")).VerificationId);
-        Assert.Empty(await _queries.ListLatestAsync(VerificationStatus.Pending, "nobody"));
-        Assert.Equal(2, (await _queries.ListLatestAsync(VerificationStatus.Pending, "  ")).Count);
+        Assert.That(AssertEx.Single(await _queries.ListLatestAsync(VerificationStatus.Pending, "Test u2")).VerificationId, Is.EqualTo(second));
+        Assert.That(AssertEx.Single(await _queries.ListLatestAsync(VerificationStatus.Pending, "u2@gmail")).VerificationId, Is.EqualTo(second));
+        Assert.That(await _queries.ListLatestAsync(VerificationStatus.Pending, "nobody"), Is.Empty);
+        Assert.That((await _queries.ListLatestAsync(VerificationStatus.Pending, "  ")).Count, Is.EqualTo(2));
     }
 
-    [Fact]
+    [Test]
     public async Task OnlyLatestPerUser_AndStatusFilterApplies()
     {
         Add("u1", VerificationStatus.Rejected, "blurry");
@@ -88,23 +88,23 @@ public sealed class AdminVerificationTests : IDisposable
         Add("u2", VerificationStatus.Approved);
 
         var pending = await _queries.ListLatestAsync(VerificationStatus.Pending);
-        Assert.Equal(latest, Assert.Single(pending).VerificationId);
-        Assert.Equal(2, pending[0].AttemptNumber);
-        Assert.Empty(await _queries.ListLatestAsync(VerificationStatus.Rejected));
-        Assert.Single(await _queries.ListLatestAsync(VerificationStatus.Approved));
-        Assert.Equal(1, await _queries.CountPendingAsync());
+        Assert.That(AssertEx.Single(pending).VerificationId, Is.EqualTo(latest));
+        Assert.That(pending[0].AttemptNumber, Is.EqualTo(2));
+        Assert.That(await _queries.ListLatestAsync(VerificationStatus.Rejected), Is.Empty);
+        Assert.That(await _queries.ListLatestAsync(VerificationStatus.Approved), Has.Exactly(1).Items);
+        Assert.That(await _queries.CountPendingAsync(), Is.EqualTo(1));
     }
 
-    [Fact]
+    [Test]
     public async Task GetReview_ReturnsPreviousAttemptsWithRemarks()
     {
         Add("u1", VerificationStatus.Rejected, "blurry");
         var current = Add("u1");
         var review = await _queries.GetReviewAsync(current);
-        Assert.NotNull(review);
-        Assert.Equal(2, review.AttemptNumber);
-        Assert.Equal("blurry", Assert.Single(review.PreviousAttempts).Remarks);
-        Assert.Null(await _queries.GetReviewAsync(9999));
+        Assert.That(review, Is.Not.Null);
+        Assert.That(review.AttemptNumber, Is.EqualTo(2));
+        Assert.That(AssertEx.Single(review.PreviousAttempts).Remarks, Is.EqualTo("blurry"));
+        Assert.That(await _queries.GetReviewAsync(9999), Is.Null);
     }
 
     private AdminController Controller(IFileStorageService? files = null)
@@ -124,55 +124,55 @@ public sealed class AdminVerificationTests : IDisposable
         return c;
     }
 
-    [Fact]
+    [Test]
     public void Controller_RequiresAdminRole()
     {
         var attr = typeof(AdminController).GetCustomAttributes(typeof(AuthorizeAttribute), true)
             .Cast<AuthorizeAttribute>().Single();
-        Assert.Equal(Roles.Admin, attr.Roles);
+        Assert.That(attr.Roles, Is.EqualTo(Roles.Admin));
     }
 
-    [Fact]
+    [Test]
     public async Task Approve_AlreadyDecided_ShowsErrorInsteadOfThrowing()
     {
         var id = Add("u1", VerificationStatus.Approved);
         var c = Controller();
         var result = await c.Approve(id);
-        Assert.IsType<RedirectToActionResult>(result);
-        Assert.NotNull(c.TempData["Error"]);
+        Assert.That(result, Is.TypeOf<RedirectToActionResult>());
+        Assert.That(c.TempData["Error"], Is.Not.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task Reject_BlankRemarks_RedisplaysReviewAndKeepsPending()
     {
         var id = Add("u1");
         var c = Controller();
         c.ModelState.AddModelError("Remarks", "required");
         var result = await c.Reject(id, new ReviewDecisionViewModel());
-        Assert.IsType<ViewResult>(result);
-        Assert.Single(await _queries.ListLatestAsync(VerificationStatus.Pending));
+        Assert.That(result, Is.TypeOf<ViewResult>());
+        Assert.That(await _queries.ListLatestAsync(VerificationStatus.Pending), Has.Exactly(1).Items);
     }
 
-    [Fact]
+    [Test]
     public async Task Reject_WithRemarks_StoresThemForTheUser()
     {
         var id = Add("u1");
         var c = Controller();
         await c.Reject(id, new ReviewDecisionViewModel { Remarks = " Photo is blurry " });
         var latest = await _verification.GetLatestAsync("u1");
-        Assert.Equal(VerificationStatus.Rejected, latest!.Status);
-        Assert.Equal("Photo is blurry", latest.Remarks);
+        Assert.That(latest!.Status, Is.EqualTo(VerificationStatus.Rejected));
+        Assert.That(latest.Remarks, Is.EqualTo("Photo is blurry"));
     }
 
-    [Fact]
+    [Test]
     public async Task Approve_MakesUserVerified()
     {
         var id = Add("u1");
         await Controller().Approve(id);
-        Assert.True(await _verification.IsVerifiedAsync("u1"));
+        Assert.That(await _verification.IsVerifiedAsync("u1"), Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task Document_StreamsInlineWithNoSniff_AndUnknownIs404()
     {
         var id = Add("u1");
@@ -187,12 +187,12 @@ public sealed class AdminVerificationTests : IDisposable
 
         var c = Controller();
         var result = await c.Document(docId);
-        var file = Assert.IsType<FileStreamResult>(result);
-        Assert.Equal("application/pdf", file.ContentType);
-        Assert.Equal("nosniff", c.Response.Headers["X-Content-Type-Options"]);
-        Assert.Equal("inline", c.Response.Headers.ContentDisposition);
+        var file = AssertEx.IsType<FileStreamResult>(result);
+        Assert.That(file.ContentType, Is.EqualTo("application/pdf"));
+        Assert.That(c.Response.Headers["X-Content-Type-Options"], Is.EqualTo("nosniff"));
+        Assert.That(c.Response.Headers.ContentDisposition, Is.EqualTo("inline"));
 
-        Assert.IsType<NotFoundResult>(await c.Document(9999));
+        Assert.That(await c.Document(9999), Is.TypeOf<NotFoundResult>());
     }
 
     private sealed class FakeFiles : IFileStorageService

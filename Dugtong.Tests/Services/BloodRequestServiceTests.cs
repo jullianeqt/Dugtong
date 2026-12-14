@@ -90,40 +90,40 @@ public sealed class BloodRequestServiceTests : IDisposable
 
     // ---- New form ----
 
-    [Fact]
+    [Test]
     public void NewForm_IsABlankForm()
     {
         var vm = _sut.NewForm();
 
-        Assert.Equal("", vm.Hospital);
-        Assert.Null(vm.City);
-        Assert.Null(vm.Latitude);
+        Assert.That(vm.Hospital, Is.EqualTo(""));
+        Assert.That(vm.City, Is.Null);
+        Assert.That(vm.Latitude, Is.Null);
     }
 
     // ---- #30 Create ----
 
-    [Fact]
+    [Test]
     public async Task Create_Verified_SavesOpenRequestOwnedByCaller()
     {
         var result = await _sut.CreateAsync("owner", Valid());
 
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
         var saved = await _db.BloodRequests.SingleAsync();
-        Assert.Equal("owner", saved.RequesterId);
-        Assert.Equal(RequestStatus.Open, saved.Status);
-        Assert.Equal(_sut.Now, saved.CreatedAt);
+        Assert.That(saved.RequesterId, Is.EqualTo("owner"));
+        Assert.That(saved.Status, Is.EqualTo(RequestStatus.Open));
+        Assert.That(saved.CreatedAt, Is.EqualTo(_sut.Now));
     }
 
-    [Fact]
+    [Test]
     public async Task Create_Unverified_IsRefusedAndNothingSaved()
     {
         var result = await _sut.CreateAsync("unverified", Valid());
 
-        Assert.Equal(RequestOutcome.NotVerified, result.Outcome);
-        Assert.Empty(_db.BloodRequests);
+        Assert.That(result.Outcome, Is.EqualTo(RequestOutcome.NotVerified));
+        Assert.That(_db.BloodRequests, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Create_PastOrCurrentDeadline_IsRejected()
     {
         var vm = Valid();
@@ -131,58 +131,55 @@ public sealed class BloodRequestServiceTests : IDisposable
 
         var result = await _sut.CreateAsync("owner", vm);
 
-        Assert.Equal(RequestOutcome.Invalid, result.Outcome);
-        Assert.Contains(result.ErrorList, e => e.Field == nameof(vm.Deadline));
-        Assert.Empty(_db.BloodRequests);
+        Assert.That(result.Outcome, Is.EqualTo(RequestOutcome.Invalid));
+        Assert.That(result.ErrorList.Any(e => e.Field == nameof(vm.Deadline)), Is.True);
+        Assert.That(_db.BloodRequests, Is.Empty);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(11)]
+    [TestCase(0)]
+    [TestCase(11)]
     public async Task Create_UnitsOutOfRange_IsRejected(int units)
     {
         var vm = Valid();
         vm.UnitsNeeded = units;
 
-        Assert.Equal(RequestOutcome.Invalid, (await _sut.CreateAsync("owner", vm)).Outcome);
-        Assert.Contains(Validate(vm), r => r.MemberNames.Contains(nameof(vm.UnitsNeeded)));
+        Assert.That((await _sut.CreateAsync("owner", vm)).Outcome, Is.EqualTo(RequestOutcome.Invalid));
+        Assert.That(Validate(vm).Any(r => r.MemberNames.Contains(nameof(vm.UnitsNeeded))), Is.True);
     }
 
-    [Theory]
-    [InlineData("Juan Dela Cruz")]
-    [InlineData("J.D.C.X.Y.Z.")]
-    [InlineData("12")]
+    [TestCase("Juan Dela Cruz")]
+    [TestCase("J.D.C.X.Y.Z.")]
+    [TestCase("12")]
     public void ViewModel_RejectsNonInitials(string text)
     {
         var vm = Valid();
         vm.PatientInitials = text;
-        Assert.Contains(Validate(vm), r => r.MemberNames.Contains(nameof(vm.PatientInitials)));
+        Assert.That(Validate(vm).Any(r => r.MemberNames.Contains(nameof(vm.PatientInitials))), Is.True);
     }
 
-    [Theory]
-    [InlineData("J.D.C.")]
-    [InlineData("JDC")]
-    [InlineData("A")]
+    [TestCase("J.D.C.")]
+    [TestCase("JDC")]
+    [TestCase("A")]
     public void ViewModel_AcceptsInitials(string text)
     {
         var vm = Valid();
         vm.PatientInitials = text;
-        Assert.Empty(Validate(vm));
+        Assert.That(Validate(vm), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Create_NoLocation_UsesCityCentroidAndMarksApproximate()
     {
         await _sut.CreateAsync("owner", Valid());
 
         var saved = await _db.BloodRequests.SingleAsync();
         var centroid = MetroManilaCities.Centroids[MetroManilaCity.Makati];
-        Assert.True(saved.IsLocationApproximate);
-        Assert.Equal(Math.Round((decimal)centroid.Latitude, 5), saved.Latitude);
-        Assert.Equal(Math.Round((decimal)centroid.Longitude, 5), saved.Longitude);
+        Assert.That(saved.IsLocationApproximate, Is.True);
+        Assert.That(saved.Latitude, Is.EqualTo(Math.Round((decimal)centroid.Latitude, 5)));
+        Assert.That(saved.Longitude, Is.EqualTo(Math.Round((decimal)centroid.Longitude, 5)));
     }
 
-    [Fact]
+    [Test]
     public async Task Create_WithPin_StoresPinAsExact()
     {
         var vm = Valid();
@@ -192,15 +189,14 @@ public sealed class BloodRequestServiceTests : IDisposable
         await _sut.CreateAsync("owner", vm);
 
         var saved = await _db.BloodRequests.SingleAsync();
-        Assert.False(saved.IsLocationApproximate);
-        Assert.Equal(14.55470m, saved.Latitude);
-        Assert.Equal(121.02440m, saved.Longitude);
+        Assert.That(saved.IsLocationApproximate, Is.False);
+        Assert.That(saved.Latitude, Is.EqualTo(14.55470m));
+        Assert.That(saved.Longitude, Is.EqualTo(121.02440m));
     }
 
-    [Theory]
-    [InlineData(10.0, 121.0)]   // far south of the box
-    [InlineData(14.6, 125.0)]   // far east
-    [InlineData(14.34, 120.89)] // just outside west edge
+    [TestCase(10.0, 121.0)]   // far south of the box
+    [TestCase(14.6, 125.0)]   // far east
+    [TestCase(14.34, 120.89)] // just outside west edge
     public async Task Create_OutsideMetroManila_IsRejected(double lat, double lng)
     {
         var vm = Valid();
@@ -209,31 +205,31 @@ public sealed class BloodRequestServiceTests : IDisposable
 
         var result = await _sut.CreateAsync("owner", vm);
 
-        Assert.Equal(RequestOutcome.Invalid, result.Outcome);
-        Assert.Empty(_db.BloodRequests);
+        Assert.That(result.Outcome, Is.EqualTo(RequestOutcome.Invalid));
+        Assert.That(_db.BloodRequests, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Create_OnlyOneCoordinate_IsRejected()
     {
         var vm = Valid();
         vm.Latitude = 14.6m;
 
-        Assert.Equal(RequestOutcome.Invalid, (await _sut.CreateAsync("owner", vm)).Outcome);
+        Assert.That((await _sut.CreateAsync("owner", vm)).Outcome, Is.EqualTo(RequestOutcome.Invalid));
     }
 
-    [Fact]
+    [Test]
     public async Task Create_NoPostingLimit_AllowsManyRequests()
     {
         for (var i = 0; i < 5; i++)
-            Assert.True((await _sut.CreateAsync("owner", Valid())).Succeeded);
+            Assert.That((await _sut.CreateAsync("owner", Valid())).Succeeded, Is.True);
 
-        Assert.Equal(5, await _db.BloodRequests.CountAsync());
+        Assert.That(await _db.BloodRequests.CountAsync(), Is.EqualTo(5));
     }
 
     // ---- #32 Edit / cancel ----
 
-    [Fact]
+    [Test]
     public async Task Edit_Owner_UpdatesOpenRequest()
     {
         var id = (await _sut.CreateAsync("owner", Valid())).BloodRequestId!.Value;
@@ -243,118 +239,116 @@ public sealed class BloodRequestServiceTests : IDisposable
 
         var result = await _sut.UpdateAsync("owner", id, vm);
 
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
         var saved = await _db.BloodRequests.SingleAsync();
-        Assert.Equal("Another Fake Hospital", saved.Hospital);
-        Assert.Equal(4, saved.UnitsNeeded);
+        Assert.That(saved.Hospital, Is.EqualTo("Another Fake Hospital"));
+        Assert.That(saved.UnitsNeeded, Is.EqualTo(4));
     }
 
-    [Fact]
+    [Test]
     public async Task Edit_NonOwner_GetsNotFoundAndNothingChanges()
     {
         var id = (await _sut.CreateAsync("owner", Valid())).BloodRequestId!.Value;
         var vm = Valid();
         vm.Hospital = "Hijacked";
 
-        Assert.Null(await _sut.GetForEditAsync("other", id));
-        Assert.Equal(RequestOutcome.NotFound, (await _sut.UpdateAsync("other", id, vm)).Outcome);
-        Assert.Equal("Fake General Hospital", (await _db.BloodRequests.SingleAsync()).Hospital);
+        Assert.That(await _sut.GetForEditAsync("other", id), Is.Null);
+        Assert.That((await _sut.UpdateAsync("other", id, vm)).Outcome, Is.EqualTo(RequestOutcome.NotFound));
+        Assert.That((await _db.BloodRequests.SingleAsync()).Hospital, Is.EqualTo("Fake General Hospital"));
     }
 
-    [Theory]
-    [InlineData(RequestStatus.Matched)]
-    [InlineData(RequestStatus.Fulfilled)]
-    [InlineData(RequestStatus.Expired)]
-    [InlineData(RequestStatus.Removed)]
+    [TestCase(RequestStatus.Matched)]
+    [TestCase(RequestStatus.Fulfilled)]
+    [TestCase(RequestStatus.Expired)]
+    [TestCase(RequestStatus.Removed)]
     public async Task Edit_NotOpen_IsRefused(RequestStatus status)
     {
         var r = Seed("owner", status, _sut.Now.AddDays(1));
 
-        Assert.Null(await _sut.GetForEditAsync("owner", r.BloodRequestId));
-        Assert.Equal(RequestOutcome.InvalidState, (await _sut.UpdateAsync("owner", r.BloodRequestId, Valid())).Outcome);
+        Assert.That(await _sut.GetForEditAsync("owner", r.BloodRequestId), Is.Null);
+        Assert.That((await _sut.UpdateAsync("owner", r.BloodRequestId, Valid())).Outcome, Is.EqualTo(RequestOutcome.InvalidState));
     }
 
-    [Fact]
+    [Test]
     public async Task Edit_OpenButPastDeadline_BecomesExpiredAndIsRefused()
     {
         var r = Seed("owner", RequestStatus.Open, _sut.Now.AddMinutes(-5));
 
-        Assert.Equal(RequestOutcome.InvalidState, (await _sut.UpdateAsync("owner", r.BloodRequestId, Valid())).Outcome);
-        Assert.Equal(RequestStatus.Expired, (await _db.BloodRequests.SingleAsync()).Status);
+        Assert.That((await _sut.UpdateAsync("owner", r.BloodRequestId, Valid())).Outcome, Is.EqualTo(RequestOutcome.InvalidState));
+        Assert.That((await _db.BloodRequests.SingleAsync()).Status, Is.EqualTo(RequestStatus.Expired));
     }
 
-    [Fact]
+    [Test]
     public async Task Edit_UnverifiedOwner_IsRefused()
     {
         var r = Seed("owner", RequestStatus.Open, _sut.Now.AddDays(1));
         _verification.Verified.Remove("owner");
 
-        Assert.Equal(RequestOutcome.NotVerified, (await _sut.UpdateAsync("owner", r.BloodRequestId, Valid())).Outcome);
+        Assert.That((await _sut.UpdateAsync("owner", r.BloodRequestId, Valid())).Outcome, Is.EqualTo(RequestOutcome.NotVerified));
     }
 
-    [Fact]
+    [Test]
     public async Task Edit_InvalidInput_IsRejected()
     {
         var r = Seed("owner", RequestStatus.Open, _sut.Now.AddDays(1));
         var vm = Valid();
         vm.Deadline = _sut.Now.AddDays(-1);
 
-        Assert.Equal(RequestOutcome.Invalid, (await _sut.UpdateAsync("owner", r.BloodRequestId, vm)).Outcome);
+        Assert.That((await _sut.UpdateAsync("owner", r.BloodRequestId, vm)).Outcome, Is.EqualTo(RequestOutcome.Invalid));
     }
 
-    [Fact]
+    [Test]
     public async Task Edit_Form_ShowsNoPinForApproximateLocation()
     {
         var id = (await _sut.CreateAsync("owner", Valid())).BloodRequestId!.Value;
 
         var form = await _sut.GetForEditAsync("owner", id);
 
-        Assert.NotNull(form);
-        Assert.Null(form.Latitude);
-        Assert.Null(form.Longitude);
+        Assert.That(form, Is.Not.Null);
+        Assert.That(form.Latitude, Is.Null);
+        Assert.That(form.Longitude, Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task Cancel_OwnerOpen_BecomesRemoved()
     {
         var r = Seed("owner", RequestStatus.Open, _sut.Now.AddDays(1));
 
-        Assert.True((await _sut.CancelAsync("owner", r.BloodRequestId)).Succeeded);
-        Assert.Equal(RequestStatus.Removed, (await _db.BloodRequests.SingleAsync()).Status);
+        Assert.That((await _sut.CancelAsync("owner", r.BloodRequestId)).Succeeded, Is.True);
+        Assert.That((await _db.BloodRequests.SingleAsync()).Status, Is.EqualTo(RequestStatus.Removed));
     }
 
-    [Fact]
+    [Test]
     public async Task Cancel_NonOwner_GetsNotFound()
     {
         var r = Seed("owner", RequestStatus.Open, _sut.Now.AddDays(1));
 
-        Assert.Equal(RequestOutcome.NotFound, (await _sut.CancelAsync("other", r.BloodRequestId)).Outcome);
-        Assert.Equal(RequestStatus.Open, (await _db.BloodRequests.SingleAsync()).Status);
+        Assert.That((await _sut.CancelAsync("other", r.BloodRequestId)).Outcome, Is.EqualTo(RequestOutcome.NotFound));
+        Assert.That((await _db.BloodRequests.SingleAsync()).Status, Is.EqualTo(RequestStatus.Open));
     }
 
-    [Fact]
+    [Test]
     public async Task Cancel_Matched_RemovesRequest_AndReleasesLiveDonorsButKeepsCompleted()
     {
         var r = Seed("owner", RequestStatus.Matched, _sut.Now.AddDays(1));
         var accepted = AddResponse(r.BloodRequestId, "d1", ResponseStatus.Accepted);
         var completed = AddResponse(r.BloodRequestId, "d2", ResponseStatus.Completed);
 
-        Assert.Equal(RequestOutcome.Success, (await _sut.CancelAsync("owner", r.BloodRequestId)).Outcome);
+        Assert.That((await _sut.CancelAsync("owner", r.BloodRequestId)).Outcome, Is.EqualTo(RequestOutcome.Success));
 
         _db.ChangeTracker.Clear();
-        Assert.Equal(RequestStatus.Removed, (await _db.BloodRequests.SingleAsync()).Status);
-        Assert.Equal(ResponseStatus.Cancelled, (await _db.DonationResponses.FindAsync(accepted))!.ResponseStatus);
-        Assert.Equal(ResponseStatus.Completed, (await _db.DonationResponses.FindAsync(completed))!.ResponseStatus);
+        Assert.That((await _db.BloodRequests.SingleAsync()).Status, Is.EqualTo(RequestStatus.Removed));
+        Assert.That((await _db.DonationResponses.FindAsync(accepted))!.ResponseStatus, Is.EqualTo(ResponseStatus.Cancelled));
+        Assert.That((await _db.DonationResponses.FindAsync(completed))!.ResponseStatus, Is.EqualTo(ResponseStatus.Completed));
     }
 
-    [Theory]
-    [InlineData(RequestStatus.Fulfilled)]
-    [InlineData(RequestStatus.Removed)]
+    [TestCase(RequestStatus.Fulfilled)]
+    [TestCase(RequestStatus.Removed)]
     public async Task Cancel_ClosedRequest_IsRefused(RequestStatus status)
     {
         var r = Seed("owner", status, _sut.Now.AddDays(1));
 
-        Assert.Equal(RequestOutcome.InvalidState, (await _sut.CancelAsync("owner", r.BloodRequestId)).Outcome);
+        Assert.That((await _sut.CancelAsync("owner", r.BloodRequestId)).Outcome, Is.EqualTo(RequestOutcome.InvalidState));
     }
 
     private int AddResponse(int requestId, string donorId, ResponseStatus status)
@@ -379,7 +373,7 @@ public sealed class BloodRequestServiceTests : IDisposable
     private void SetUtc(int y, int mo, int d, int h, int mi = 0) =>
         _clock.SetUtcNow(new DateTimeOffset(y, mo, d, h, mi, 0, TimeSpan.Zero));
 
-    [Fact]
+    [Test]
     public async Task DeadlinePassedOneHourAgoUtc_IsNotOpenAtManila8Am()
     {
         SetUtc(2026, 11, 26, 0);                       // 8:00 AM in Manila
@@ -388,11 +382,11 @@ public sealed class BloodRequestServiceTests : IDisposable
 
         var open = await _sut.WhereOpen(_db.BloodRequests).Select(r => r.BloodRequestId).ToListAsync();
 
-        Assert.DoesNotContain(past.BloodRequestId, open);
-        Assert.Contains(future.BloodRequestId, open);
+        Assert.That(open, Does.Not.Contain(past.BloodRequestId));
+        Assert.That(open, Does.Contain(future.BloodRequestId));
     }
 
-    [Fact]
+    [Test]
     public async Task ManilaDeadline_IsStoredAsUtc_AndRoundTripsOnEdit()
     {
         var vm = Valid();
@@ -400,20 +394,20 @@ public sealed class BloodRequestServiceTests : IDisposable
 
         var created = await _sut.CreateAsync("owner", vm);
 
-        Assert.True(created.Succeeded);
+        Assert.That(created.Succeeded, Is.True);
         var saved = await _db.BloodRequests.SingleAsync();
-        Assert.Equal(new DateTime(2026, 11, 26, 2, 0, 0), saved.Deadline);
-        Assert.Equal(_sut.Now, saved.CreatedAt);
+        Assert.That(saved.Deadline, Is.EqualTo(new DateTime(2026, 11, 26, 2, 0, 0)));
+        Assert.That(saved.CreatedAt, Is.EqualTo(_sut.Now));
 
         var form = await _sut.GetForEditAsync("owner", saved.BloodRequestId);
-        Assert.Equal(new DateTime(2026, 11, 26, 10, 0, 0), form!.Deadline);
+        Assert.That(form!.Deadline, Is.EqualTo(new DateTime(2026, 11, 26, 10, 0, 0)));
 
-        Assert.True((await _sut.UpdateAsync("owner", saved.BloodRequestId, form)).Succeeded);
+        Assert.That((await _sut.UpdateAsync("owner", saved.BloodRequestId, form)).Succeeded, Is.True);
         _db.ChangeTracker.Clear();
-        Assert.Equal(new DateTime(2026, 11, 26, 2, 0, 0), (await _db.BloodRequests.SingleAsync()).Deadline);
+        Assert.That((await _db.BloodRequests.SingleAsync()).Deadline, Is.EqualTo(new DateTime(2026, 11, 26, 2, 0, 0)));
     }
 
-    [Fact]
+    [Test]
     public async Task Create_DeadlineValidationComparesInUtc()
     {
         SetUtc(2026, 11, 25, 12);                      // 8:00 PM in Manila
@@ -422,27 +416,27 @@ public sealed class BloodRequestServiceTests : IDisposable
 
         var result = await _sut.CreateAsync("owner", vm);
 
-        Assert.Equal(RequestOutcome.Invalid, result.Outcome);
+        Assert.That(result.Outcome, Is.EqualTo(RequestOutcome.Invalid));
     }
 
-    [Fact]
+    [Test]
     public async Task Expiry_FlipsAtTheExactUtcInstant()
     {
         var r = Seed("owner", RequestStatus.Open, new DateTime(2026, 11, 26, 2, 0, 0));
 
         SetUtc(2026, 11, 26, 1, 59);
-        Assert.Equal(0, await _sut.ApplyExpiryAsync(await _db.BloodRequests.ToListAsync()));
-        Assert.Single(await _sut.WhereOpen(_db.BloodRequests).ToListAsync());
+        Assert.That(await _sut.ApplyExpiryAsync(await _db.BloodRequests.ToListAsync()), Is.EqualTo(0));
+        Assert.That(await _sut.WhereOpen(_db.BloodRequests).ToListAsync(), Has.Exactly(1).Items);
 
         SetUtc(2026, 11, 26, 2, 0);                    // Deadline <= now
-        Assert.Empty(await _sut.WhereOpen(_db.BloodRequests).ToListAsync());
-        Assert.Equal(1, await _sut.ApplyExpiryAsync(await _db.BloodRequests.ToListAsync()));
-        Assert.Equal(RequestStatus.Expired, (await _db.BloodRequests.FindAsync(r.BloodRequestId))!.Status);
+        Assert.That(await _sut.WhereOpen(_db.BloodRequests).ToListAsync(), Is.Empty);
+        Assert.That(await _sut.ApplyExpiryAsync(await _db.BloodRequests.ToListAsync()), Is.EqualTo(1));
+        Assert.That((await _db.BloodRequests.FindAsync(r.BloodRequestId))!.Status, Is.EqualTo(RequestStatus.Expired));
     }
 
     // ---- #33 Expiry, fulfil, units ----
 
-    [Fact]
+    [Test]
     public async Task ApplyExpiry_PastDeadlineOpenAndMatched_BecomeExpired()
     {
         var open = Seed("owner", RequestStatus.Open, _sut.Now.AddMinutes(-1));
@@ -452,15 +446,15 @@ public sealed class BloodRequestServiceTests : IDisposable
 
         var changed = await _sut.ApplyExpiryAsync(await _db.BloodRequests.ToListAsync());
 
-        Assert.Equal(2, changed);
+        Assert.That(changed, Is.EqualTo(2));
         _db.ChangeTracker.Clear();
-        Assert.Equal(RequestStatus.Expired, (await _db.BloodRequests.FindAsync(open.BloodRequestId))!.Status);
-        Assert.Equal(RequestStatus.Expired, (await _db.BloodRequests.FindAsync(matched.BloodRequestId))!.Status);
-        Assert.Equal(RequestStatus.Open, (await _db.BloodRequests.FindAsync(future.BloodRequestId))!.Status);
-        Assert.Equal(RequestStatus.Fulfilled, (await _db.BloodRequests.FindAsync(fulfilled.BloodRequestId))!.Status);
+        Assert.That((await _db.BloodRequests.FindAsync(open.BloodRequestId))!.Status, Is.EqualTo(RequestStatus.Expired));
+        Assert.That((await _db.BloodRequests.FindAsync(matched.BloodRequestId))!.Status, Is.EqualTo(RequestStatus.Expired));
+        Assert.That((await _db.BloodRequests.FindAsync(future.BloodRequestId))!.Status, Is.EqualTo(RequestStatus.Open));
+        Assert.That((await _db.BloodRequests.FindAsync(fulfilled.BloodRequestId))!.Status, Is.EqualTo(RequestStatus.Fulfilled));
     }
 
-    [Fact]
+    [Test]
     public async Task WhereOpen_ExcludesExpiredPastDeadlineAndClosedStatuses()
     {
         var good = Seed("owner", RequestStatus.Open, _sut.Now.AddHours(1));
@@ -472,68 +466,67 @@ public sealed class BloodRequestServiceTests : IDisposable
 
         var ids = await _sut.WhereOpen(_db.BloodRequests).Select(r => r.BloodRequestId).ToListAsync();
 
-        Assert.Equal([good.BloodRequestId, matched.BloodRequestId], ids.Order().ToList());
+        Assert.That(ids.Order().ToList(), Is.EqualTo([good.BloodRequestId, matched.BloodRequestId]));
     }
 
-    [Fact]
+    [Test]
     public async Task Fulfil_Owner_FromOpenAndMatched()
     {
         var open = Seed("owner", RequestStatus.Open, _sut.Now.AddDays(1));
         var matched = Seed("owner", RequestStatus.Matched, _sut.Now.AddDays(1));
 
-        Assert.True((await _sut.FulfilAsync("owner", false, open.BloodRequestId)).Succeeded);
-        Assert.True((await _sut.FulfilAsync("owner", false, matched.BloodRequestId)).Succeeded);
-        Assert.All(await _db.BloodRequests.ToListAsync(), r => Assert.Equal(RequestStatus.Fulfilled, r.Status));
+        Assert.That((await _sut.FulfilAsync("owner", false, open.BloodRequestId)).Succeeded, Is.True);
+        Assert.That((await _sut.FulfilAsync("owner", false, matched.BloodRequestId)).Succeeded, Is.True);
+        AssertEx.All(await _db.BloodRequests.ToListAsync(), r => Assert.That(r.Status, Is.EqualTo(RequestStatus.Fulfilled)));
     }
 
-    [Fact]
+    [Test]
     public async Task Fulfil_Admin_CanFulfilAnyRequest()
     {
         var r = Seed("owner", RequestStatus.Matched, _sut.Now.AddDays(1));
 
-        Assert.True((await _sut.FulfilAsync("admin", true, r.BloodRequestId)).Succeeded);
+        Assert.That((await _sut.FulfilAsync("admin", true, r.BloodRequestId)).Succeeded, Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task Fulfil_NonOwnerNonAdmin_GetsNotFound()
     {
         var r = Seed("owner", RequestStatus.Open, _sut.Now.AddDays(1));
 
-        Assert.Equal(RequestOutcome.NotFound, (await _sut.FulfilAsync("other", false, r.BloodRequestId)).Outcome);
-        Assert.Equal(RequestStatus.Open, (await _db.BloodRequests.SingleAsync()).Status);
+        Assert.That((await _sut.FulfilAsync("other", false, r.BloodRequestId)).Outcome, Is.EqualTo(RequestOutcome.NotFound));
+        Assert.That((await _db.BloodRequests.SingleAsync()).Status, Is.EqualTo(RequestStatus.Open));
     }
 
-    [Theory]
-    [InlineData(RequestStatus.Fulfilled)]
-    [InlineData(RequestStatus.Removed)]
+    [TestCase(RequestStatus.Fulfilled)]
+    [TestCase(RequestStatus.Removed)]
     public async Task Fulfil_ClosedRequest_IsRefused(RequestStatus status)
     {
         var r = Seed("owner", status, _sut.Now.AddDays(1));
 
-        Assert.Equal(RequestOutcome.InvalidState, (await _sut.FulfilAsync("owner", false, r.BloodRequestId)).Outcome);
+        Assert.That((await _sut.FulfilAsync("owner", false, r.BloodRequestId)).Outcome, Is.EqualTo(RequestOutcome.InvalidState));
     }
 
-    [Fact]
+    [Test]
     public async Task Fulfil_PastDeadline_IsAllowed_UnitsCanArriveAfterTheDeadline()
     {
         var r = Seed("owner", RequestStatus.Open, _sut.Now.AddMinutes(-1));
         AddResponse(r.BloodRequestId, "d1", ResponseStatus.Completed);
 
-        Assert.Equal(RequestOutcome.Success, (await _sut.FulfilAsync("owner", false, r.BloodRequestId)).Outcome);
-        Assert.Equal(RequestStatus.Fulfilled, (await _db.BloodRequests.SingleAsync()).Status);
+        Assert.That((await _sut.FulfilAsync("owner", false, r.BloodRequestId)).Outcome, Is.EqualTo(RequestOutcome.Success));
+        Assert.That((await _db.BloodRequests.SingleAsync()).Status, Is.EqualTo(RequestStatus.Fulfilled));
     }
 
-    [Fact]
+    [Test]
     public async Task Fulfil_WithAcceptedDonorNotYetCompleted_IsRefused()
     {
         var r = Seed("owner", RequestStatus.Matched, _sut.Now.AddDays(1));
         AddResponse(r.BloodRequestId, "d1", ResponseStatus.Accepted);
 
-        Assert.Equal(RequestOutcome.PendingDonations, (await _sut.FulfilAsync("owner", false, r.BloodRequestId)).Outcome);
-        Assert.Equal(RequestStatus.Matched, (await _db.BloodRequests.SingleAsync()).Status);
+        Assert.That((await _sut.FulfilAsync("owner", false, r.BloodRequestId)).Outcome, Is.EqualTo(RequestOutcome.PendingDonations));
+        Assert.That((await _db.BloodRequests.SingleAsync()).Status, Is.EqualTo(RequestStatus.Matched));
     }
 
-    [Fact]
+    [Test]
     public async Task Dashboard_ShowsCompletedUnitsAndSplitsActiveFromClosed()
     {
         var active = Seed("owner", RequestStatus.Matched, _sut.Now.AddDays(1), units: 3);
@@ -562,11 +555,11 @@ public sealed class BloodRequestServiceTests : IDisposable
 
         var vm = await _sut.GetRequesterDashboardAsync("owner");
 
-        var item = Assert.Single(vm.Active);
-        Assert.Equal(2, item.CompletedUnits);
-        Assert.Equal(3, item.UnitsNeeded);
-        Assert.Equal(2, vm.Closed.Count);
-        Assert.Contains(vm.Closed, c => c.Status == RequestStatus.Expired);
-        Assert.Contains(vm.Closed, c => c.Status == RequestStatus.Fulfilled);
+        var item = AssertEx.Single(vm.Active);
+        Assert.That(item.CompletedUnits, Is.EqualTo(2));
+        Assert.That(item.UnitsNeeded, Is.EqualTo(3));
+        Assert.That(vm.Closed.Count, Is.EqualTo(2));
+        Assert.That(vm.Closed.Any(c => c.Status == RequestStatus.Expired), Is.True);
+        Assert.That(vm.Closed.Any(c => c.Status == RequestStatus.Fulfilled), Is.True);
     }
 }

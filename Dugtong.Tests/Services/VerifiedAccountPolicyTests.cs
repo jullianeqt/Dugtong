@@ -43,25 +43,25 @@ public class VerifiedAccountPolicyTests
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
     }
 
-    [Fact]
+    [Test]
     public async Task VerifiedUser_Passes()
     {
         var result = await Build("u1").AuthorizeAsync(Principal("u1", Roles.User), null, Policies.VerifiedAccount);
-        Assert.True(result.Succeeded);
+        Assert.That(result.Succeeded, Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task UnverifiedUser_IsBlocked_ByTheVerifiedRequirement()
     {
         var result = await Build("other").AuthorizeAsync(Principal("u1", Roles.User), null, Policies.VerifiedAccount);
-        Assert.False(result.Succeeded);
-        Assert.Contains(result.Failure!.FailedRequirements, r => r is VerifiedAccountRequirement);
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Failure!.FailedRequirements.Any(r => r is VerifiedAccountRequirement), Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task UserWithoutUserRole_IsBlocked()
     {
         var result = await Build("u1").AuthorizeAsync(Principal("u1"), null, Policies.VerifiedAccount);
-        Assert.False(result.Succeeded);
+        Assert.That(result.Succeeded, Is.False);
     }
 }

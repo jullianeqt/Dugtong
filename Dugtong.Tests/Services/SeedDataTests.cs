@@ -46,7 +46,7 @@ public sealed class SeedDataTests : IDisposable
             .FindByEmailAsync(SeedData.DevAdminEmail);
     }
 
-    [Fact]
+    [Test]
     public async Task Production_WithPassword_CreatesAdminInAdminRole_AndPasswordWorks()
     {
         await using var sp = Build(Environments.Production, Password);
@@ -56,33 +56,33 @@ public sealed class SeedDataTests : IDisposable
         using var scope = sp.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var admin = await users.FindByEmailAsync(SeedData.DevAdminEmail);
-        Assert.NotNull(admin);
-        Assert.True(await users.IsInRoleAsync(admin, Roles.Admin));
-        Assert.False(await users.IsInRoleAsync(admin, Roles.User));
-        Assert.True(await users.CheckPasswordAsync(admin, Password));
+        Assert.That(admin, Is.Not.Null);
+        Assert.That(await users.IsInRoleAsync(admin, Roles.Admin), Is.True);
+        Assert.That(await users.IsInRoleAsync(admin, Roles.User), Is.False);
+        Assert.That(await users.CheckPasswordAsync(admin, Password), Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task Production_WithoutPassword_CreatesNoAdmin()
     {
         await using var sp = Build(Environments.Production, null);
 
         await SeedData.InitializeAsync(sp);
 
-        Assert.Null(await AdminAsync(sp));
+        Assert.That(await AdminAsync(sp), Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task Testing_WithPassword_CreatesNoAdmin()
     {
         await using var sp = Build("Testing", Password);
 
         await SeedData.InitializeAsync(sp);
 
-        Assert.Null(await AdminAsync(sp));
+        Assert.That(await AdminAsync(sp), Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task Production_RestartWithDifferentPassword_KeepsOriginalPassword()
     {
         await using (var first = Build(Environments.Production, Password))
@@ -94,7 +94,7 @@ public sealed class SeedDataTests : IDisposable
         using var scope = second.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var admin = await users.FindByEmailAsync(SeedData.DevAdminEmail);
-        Assert.True(await users.CheckPasswordAsync(admin!, Password));
+        Assert.That(await users.CheckPasswordAsync(admin!, Password), Is.True);
     }
 
     private sealed class FakeEnvironment(string name) : IHostEnvironment

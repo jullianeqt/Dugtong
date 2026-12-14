@@ -48,7 +48,7 @@ See **[docs/screenshots/README.md](docs/screenshots/README.md)** for the complet
 | Database & ORM | Microsoft SQL Server (SQL Server LocalDB for development), Entity Framework Core (Code-First with Migrations, `Microsoft.EntityFrameworkCore.SqlServer`) |
 | Authentication | ASP.NET Core Identity (`User` and `Admin` roles) |
 | File Storage | Local disk outside `wwwroot` (`App_Data/uploads/`, git-ignored, admin/owner-only access) |
-| Testing | xUnit (`Dugtong.Tests/`, in-memory SQLite + test web host) |
+| Testing | NUnit (`Dugtong.Tests/`, in-memory SQLite + test web host) |
 
 ---
 

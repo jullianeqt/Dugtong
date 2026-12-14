@@ -5,8 +5,16 @@ using Dugtong.Tests.Infrastructure;
 namespace Dugtong.Tests.Integration;
 
 /// <summary>The donor-mode pages render their states from real data (dashboard, requests, my donations, profile).</summary>
-public sealed class DonorPagesHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class DonorPagesHttpTests
 {
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
     private Task AddDonationAsync(TestUser donor, DateOnly date, string hospital = "Past Donation Hospital") =>
         factory.WithDbAsync(async db =>
         {
@@ -19,7 +27,7 @@ public sealed class DonorPagesHttpTests(DugtongWebFactory factory) : IClassFixtu
 
     private DateOnly Today => DateOnly.FromDateTime(factory.LocalNow.AddHours(8));
 
-    [Fact]
+    [Test]
     public async Task Dashboard_ShowsNearestRequestPreview_AndApproxLocation_WithoutOwnCoordinates()
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive);
@@ -28,14 +36,14 @@ public sealed class DonorPagesHttpTests(DugtongWebFactory factory) : IClassFixtu
 
         var html = await (await factory.LoginAsync(donor)).GetStringAsync("/Donor/Dashboard");
 
-        Assert.Contains("Dashboard Preview Hospital", html);
-        Assert.Contains("Approx. from your city", html);
-        Assert.Contains("id=\"shareLocationBtn\"", html);
-        Assert.Contains("aria-checked=\"true\"", html);         // availability switch is on
-        Assert.Contains("Ready to donate", html);
+        Assert.That(html, Does.Contain("Dashboard Preview Hospital"));
+        Assert.That(html, Does.Contain("Approx. from your city"));
+        Assert.That(html, Does.Contain("id=\"shareLocationBtn\""));
+        Assert.That(html, Does.Contain("aria-checked=\"true\""));         // availability switch is on
+        Assert.That(html, Does.Contain("Ready to donate"));
     }
 
-    [Fact]
+    [Test]
     public async Task Dashboard_AcceptedResponse_ShowsNextSteps_AndSharedLocationTime_NotCoordinates()
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive);
@@ -45,16 +53,16 @@ public sealed class DonorPagesHttpTests(DugtongWebFactory factory) : IClassFixtu
 
         var html = await (await factory.LoginAsync(donor)).GetStringAsync("/Donor/Dashboard");
 
-        Assert.Contains("Waiting for the requester", html);
-        Assert.Contains("Accepted Steps Hospital", html);
-        Assert.Contains("Location shared", html);
-        Assert.Contains("(PH time)", html);
-        Assert.DoesNotContain("14.56789", html);
-        Assert.DoesNotContain("121.01234", html);
-        Assert.DoesNotContain(requester.Phone, html);
+        Assert.That(html, Does.Contain("Waiting for the requester"));
+        Assert.That(html, Does.Contain("Accepted Steps Hospital"));
+        Assert.That(html, Does.Contain("Location shared"));
+        Assert.That(html, Does.Contain("(PH time)"));
+        Assert.That(html, Does.Not.Contain("14.56789"));
+        Assert.That(html, Does.Not.Contain("121.01234"));
+        Assert.That(html, Does.Not.Contain(requester.Phone));
     }
 
-    [Fact]
+    [Test]
     public async Task Dashboard_InCooldown_ShowsNextEligibleDateAndCalendarLink()
     {
         var donor = await factory.CreateUserAsync(BloodType.ONegative);
@@ -63,12 +71,12 @@ public sealed class DonorPagesHttpTests(DugtongWebFactory factory) : IClassFixtu
 
         var html = await (await factory.LoginAsync(donor)).GetStringAsync("/Donor/Dashboard");
 
-        Assert.Contains("You can donate again on", html);
-        Assert.Contains(donated.AddMonths(3).ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture), html);
-        Assert.Contains("data:text/calendar", html);
+        Assert.That(html, Does.Contain("You can donate again on"));
+        Assert.That(html, Does.Contain(donated.AddMonths(3).ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.That(html, Does.Contain("data:text/calendar"));
     }
 
-    [Fact]
+    [Test]
     public async Task MyDonations_ShowsTimelineTotalsAndDerivedMilestones()
     {
         var donor = await factory.CreateUserAsync(BloodType.ONegative);
@@ -78,48 +86,48 @@ public sealed class DonorPagesHttpTests(DugtongWebFactory factory) : IClassFixtu
 
         var html = await (await factory.LoginAsync(donor)).GetStringAsync("/DonationHistory/Mine");
 
-        Assert.Contains("Third Timeline Hospital", html);
-        Assert.Contains("3rd donation", html);
-        Assert.Contains("class=\"is-milestone\"", html);
-        Assert.Contains("2 more completed donations to reach your 5th donation milestone", html);
-        Assert.Contains("Ready to donate", html);
-        Assert.True(html.IndexOf("Third Timeline Hospital", StringComparison.Ordinal) < html.IndexOf("First Timeline Hospital", StringComparison.Ordinal));
+        Assert.That(html, Does.Contain("Third Timeline Hospital"));
+        Assert.That(html, Does.Contain("3rd donation"));
+        Assert.That(html, Does.Contain("class=\"is-milestone\""));
+        Assert.That(html, Does.Contain("2 more completed donations to reach your 5th donation milestone"));
+        Assert.That(html, Does.Contain("Ready to donate"));
+        Assert.That(html.IndexOf("Third Timeline Hospital", StringComparison.Ordinal) < html.IndexOf("First Timeline Hospital", StringComparison.Ordinal), Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task MyDonations_Empty_LinksToRequestsNearMe()
     {
         var donor = await factory.CreateUserAsync();
 
         var html = await (await factory.LoginAsync(donor)).GetStringAsync("/DonationHistory/Mine");
 
-        Assert.Contains("No completed donations yet", html);
-        Assert.Contains("/Donor/Requests", html);
+        Assert.That(html, Does.Contain("No completed donations yet"));
+        Assert.That(html, Does.Contain("/Donor/Requests"));
     }
 
-    [Fact]
+    [Test]
     public async Task Requests_Unavailable_OffersToTurnAvailabilityOn()
     {
         var donor = await factory.CreateUserAsync(available: false);
 
         var html = await (await factory.LoginAsync(donor)).GetStringAsync("/Donor/Requests");
 
-        Assert.Contains("You are marked as unavailable", html);
-        Assert.Contains("Make me available", html);
+        Assert.That(html, Does.Contain("You are marked as unavailable"));
+        Assert.That(html, Does.Contain("Make me available"));
     }
 
-    [Fact]
+    [Test]
     public async Task Requests_Unverified_ShowsPendingPanel()
     {
         var donor = await factory.CreateUserAsync(verification: VerificationStatus.Pending);
 
         var html = await (await factory.LoginAsync(donor)).GetStringAsync("/Donor/Requests");
 
-        Assert.Contains("Pending verification", html);
-        Assert.DoesNotContain("filter-chip", html);
+        Assert.That(html, Does.Contain("Pending verification"));
+        Assert.That(html, Does.Not.Contain("filter-chip"));
     }
 
-    [Fact]
+    [Test]
     public async Task Requests_AcceptButton_ExplainsWhatIsShared()
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive);
@@ -128,12 +136,12 @@ public sealed class DonorPagesHttpTests(DugtongWebFactory factory) : IClassFixtu
 
         var html = await (await factory.LoginAsync(donor)).GetStringAsync("/Donor/Requests?maxKm=20");
 
-        Assert.Contains("Accept Note Hospital", html);
-        Assert.Contains("shares your name and mobile number with this requester only", html);
-        Assert.Matches("aria-current=\"true\"[^>]*>20 km<", html);
+        Assert.That(html, Does.Contain("Accept Note Hospital"));
+        Assert.That(html, Does.Contain("shares your name and mobile number with this requester only"));
+        Assert.That(html, Does.Match("aria-current=\"true\"[^>]*>20 km<"));
     }
 
-    [Fact]
+    [Test]
     public async Task EditProfile_Verified_WarnsThatNameAndBloodTypeNeedReverification()
     {
         var donor = await factory.CreateUserAsync();
@@ -141,9 +149,9 @@ public sealed class DonorPagesHttpTests(DugtongWebFactory factory) : IClassFixtu
         var response = await (await factory.LoginAsync(donor)).GetAsync("/Donor/Profile/Edit");
         var html = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Changing these needs re-verification", html);
-        Assert.Contains("name=\"PhoneNumber\"", html);
-        Assert.Contains("/Identity/Account/Manage/ChangePassword", html);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(html, Does.Contain("Changing these needs re-verification"));
+        Assert.That(html, Does.Contain("name=\"PhoneNumber\""));
+        Assert.That(html, Does.Contain("/Identity/Account/Manage/ChangePassword"));
     }
 }

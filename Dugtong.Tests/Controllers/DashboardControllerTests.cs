@@ -30,44 +30,42 @@ public class DashboardControllerTests
         };
     }
 
-    [Theory]
-    [InlineData(AccountMode.Donor, "Donor", "Dashboard")]
-    [InlineData(AccountMode.Requester, "BloodRequest", "Dashboard")]
+    [TestCase(AccountMode.Donor, "Donor", "Dashboard")]
+    [TestCase(AccountMode.Requester, "BloodRequest", "Dashboard")]
     public async Task Index_User_RedirectsByMode(AccountMode mode, string controller, string action)
     {
-        var result = Assert.IsType<RedirectToActionResult>(await Build(mode, Roles.User).Index());
-        Assert.Equal(controller, result.ControllerName);
-        Assert.Equal(action, result.ActionName);
+        var result = AssertEx.IsType<RedirectToActionResult>(await Build(mode, Roles.User).Index());
+        Assert.That(result.ControllerName, Is.EqualTo(controller));
+        Assert.That(result.ActionName, Is.EqualTo(action));
     }
 
-    [Fact]
+    [Test]
     public async Task Index_Admin_RedirectsToAdmin()
     {
-        var result = Assert.IsType<RedirectToActionResult>(await Build(AccountMode.Requester, Roles.Admin).Index());
-        Assert.Equal("Admin", result.ControllerName);
-        Assert.Equal("Index", result.ActionName);
+        var result = AssertEx.IsType<RedirectToActionResult>(await Build(AccountMode.Requester, Roles.Admin).Index());
+        Assert.That(result.ControllerName, Is.EqualTo("Admin"));
+        Assert.That(result.ActionName, Is.EqualTo("Index"));
     }
 
-    [Theory]
-    [InlineData(typeof(DonorController), Roles.User)]
-    [InlineData(typeof(AdminController), Roles.Admin)]
+    [TestCase(typeof(DonorController), Roles.User)]
+    [TestCase(typeof(AdminController), Roles.Admin)]
     public void Controllers_RequireTheirRole(Type controller, string role)
     {
         var attr = (AuthorizeAttribute)Attribute.GetCustomAttribute(controller, typeof(AuthorizeAttribute))!;
-        Assert.Equal(role, attr.Roles);
+        Assert.That(attr.Roles, Is.EqualTo(role));
     }
 
-    [Fact]
+    [Test]
     public void BloodRequestDashboard_RequiresUserRole()
     {
         var method = typeof(BloodRequestController).GetMethod(nameof(BloodRequestController.Dashboard))!;
         var attr = (AuthorizeAttribute)Attribute.GetCustomAttribute(method, typeof(AuthorizeAttribute))!;
-        Assert.Equal(Roles.User, attr.Roles);
+        Assert.That(attr.Roles, Is.EqualTo(Roles.User));
     }
 
-    [Fact]
+    [Test]
     public void HomeController_IsAnonymous()
     {
-        Assert.NotNull(Attribute.GetCustomAttribute(typeof(HomeController), typeof(AllowAnonymousAttribute)));
+        Assert.That(Attribute.GetCustomAttribute(typeof(HomeController), typeof(AllowAnonymousAttribute)), Is.Not.Null);
     }
 }

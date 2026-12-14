@@ -5,9 +5,17 @@ using Dugtong.Tests.Infrastructure;
 namespace Dugtong.Tests.Integration;
 
 /// <summary>Requester pages over HTTP: dashboard status tabs, details redirects.</summary>
-public sealed class RequesterPagesHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class RequesterPagesHttpTests
 {
-    [Fact]
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
+    [Test]
     public async Task Dashboard_Tabs_FilterByStatus()
     {
         var owner = await factory.CreateUserAsync(BloodType.APositive);
@@ -24,24 +32,24 @@ public sealed class RequesterPagesHttpTests(DugtongWebFactory factory) : IClassF
 
         foreach (var html in new[] { all, junk })
         {
-            Assert.Contains("Tab Open Sample Hospital", html);
-            Assert.Contains("Tab Fulfilled Sample Hospital", html);
-            Assert.Contains("Tab Removed Sample Hospital", html);
+            Assert.That(html, Does.Contain("Tab Open Sample Hospital"));
+            Assert.That(html, Does.Contain("Tab Fulfilled Sample Hospital"));
+            Assert.That(html, Does.Contain("Tab Removed Sample Hospital"));
         }
 
-        Assert.Contains("Tab Open Sample Hospital", active);
-        Assert.DoesNotContain("Tab Fulfilled Sample Hospital", active);
+        Assert.That(active, Does.Contain("Tab Open Sample Hospital"));
+        Assert.That(active, Does.Not.Contain("Tab Fulfilled Sample Hospital"));
 
-        Assert.Contains("Tab Fulfilled Sample Hospital", fulfilled);
-        Assert.DoesNotContain("Tab Open Sample Hospital", fulfilled);
-        Assert.DoesNotContain("Tab Removed Sample Hospital", fulfilled);
+        Assert.That(fulfilled, Does.Contain("Tab Fulfilled Sample Hospital"));
+        Assert.That(fulfilled, Does.Not.Contain("Tab Open Sample Hospital"));
+        Assert.That(fulfilled, Does.Not.Contain("Tab Removed Sample Hospital"));
 
-        Assert.Contains("Tab Removed Sample Hospital", closed);
-        Assert.DoesNotContain("Tab Open Sample Hospital", closed);
-        Assert.DoesNotContain("<script>", junk.Split("<main")[1].Split("</main>")[0]);
+        Assert.That(closed, Does.Contain("Tab Removed Sample Hospital"));
+        Assert.That(closed, Does.Not.Contain("Tab Open Sample Hospital"));
+        Assert.That(junk.Split("<main")[1].Split("</main>")[0], Does.Not.Contain("<script>"));
     }
 
-    [Fact]
+    [Test]
     public async Task Fulfil_FromDetails_ReturnsToDetails_AndAdminFallsBackToDetails()
     {
         var owner = await factory.CreateUserAsync(BloodType.APositive);
@@ -55,13 +63,13 @@ public sealed class RequesterPagesHttpTests(DugtongWebFactory factory) : IClassF
         var offsite = await DugtongWebFactory.PostAsync(await factory.LoginAsync(owner), $"/BloodRequest/Cancel/{mine}",
             new Dictionary<string, string> { ["returnUrl"] = "https://example.com/" }, tokenPage: "/BloodRequest/Dashboard");
 
-        Assert.Equal($"/BloodRequest/Details/{mine}", ownerPost.Headers.Location!.OriginalString);
-        Assert.Equal($"/BloodRequest/Details/{byAdmin}", adminPost.Headers.Location!.OriginalString);
-        Assert.Equal(HttpStatusCode.Redirect, offsite.StatusCode);
-        Assert.Equal("/BloodRequest/Dashboard", offsite.Headers.Location!.OriginalString);
+        Assert.That(ownerPost.Headers.Location!.OriginalString, Is.EqualTo($"/BloodRequest/Details/{mine}"));
+        Assert.That(adminPost.Headers.Location!.OriginalString, Is.EqualTo($"/BloodRequest/Details/{byAdmin}"));
+        Assert.That(offsite.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(offsite.Headers.Location!.OriginalString, Is.EqualTo("/BloodRequest/Dashboard"));
     }
 
-    [Fact]
+    [Test]
     public async Task Details_Owner_SeesBloodBankTipAndPrivacyNote()
     {
         var owner = await factory.CreateUserAsync(BloodType.APositive);
@@ -69,9 +77,9 @@ public sealed class RequesterPagesHttpTests(DugtongWebFactory factory) : IClassF
 
         var html = await (await factory.LoginAsync(owner)).GetStringAsync($"/BloodRequest/Details/{id}");
 
-        Assert.Contains("Tip Sample Hospital", html);
-        Assert.Contains("Call the hospital blood bank first", html);
-        Assert.Contains("Contact details are shared only after a donor accepts", html);
-        Assert.Contains("0 of 2 units completed", html);
+        Assert.That(html, Does.Contain("Tip Sample Hospital"));
+        Assert.That(html, Does.Contain("Call the hospital blood bank first"));
+        Assert.That(html, Does.Contain("Contact details are shared only after a donor accepts"));
+        Assert.That(html, Does.Contain("0 of 2 units completed"));
     }
 }

@@ -381,7 +381,7 @@ Dugtong/
 ├── ViewModels/
 ├── Views/                     (incl. BloodBanks/, BloodDrives/, Stories/, AdminContent/, Alerts/)
 ├── wwwroot/  (css/site.css design system + per-area sheets, js/location.js, js/map.js, js/directory-map.js, lib/)
-├── Dugtong.Tests/             (xUnit: Services/, Controllers/, Integration/, ViewModels/, Helpers/)
+├── Dugtong.Tests/             (NUnit: Services/, Controllers/, Integration/, ViewModels/, Helpers/)
 ├── Program.cs
 └── appsettings.json
 ```

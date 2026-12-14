@@ -5,8 +5,16 @@ using Microsoft.EntityFrameworkCore;
 namespace Dugtong.Tests.Integration;
 
 /// <summary>Compatibility matching, distance sorting, cooldown and expiry as rendered to a donor (I10-I15).</summary>
-public sealed class MatchingHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class MatchingHttpTests
 {
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
     // Donor sits at the Makati centroid area; "near" is ~1 km away, "far" ~5 km.
     private const decimal DonorLat = 14.5547m, DonorLng = 121.0244m;
 
@@ -16,7 +24,7 @@ public sealed class MatchingHttpTests(DugtongWebFactory factory) : IClassFixture
         return (donor, await factory.LoginAsync(donor));
     }
 
-    [Fact] // I10 + I11
+    [Test] // I10 + I11
     public async Task OnlyCompatibleRequests_AreShown_WithExplanationAndDistance()
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive);
@@ -28,15 +36,15 @@ public sealed class MatchingHttpTests(DugtongWebFactory factory) : IClassFixture
         var bpos = await client.GetStringAsync("/Donor/Requests");
         var onegHtml = await oneg.GetStringAsync("/Donor/Requests");
 
-        Assert.DoesNotContain("I10 Compatible Hospital", bpos);         // B+ cannot give to A+
-        Assert.DoesNotContain("I11 Incompatible Hospital", bpos);       // B+ cannot give to O+
-        Assert.Contains("I10 Compatible Hospital", onegHtml);
-        Assert.Contains("I11 Incompatible Hospital", onegHtml);
-        Assert.Contains("compatible", onegHtml, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains(" km", onegHtml);
+        Assert.That(bpos, Does.Not.Contain("I10 Compatible Hospital"));         // B+ cannot give to A+
+        Assert.That(bpos, Does.Not.Contain("I11 Incompatible Hospital"));       // B+ cannot give to O+
+        Assert.That(onegHtml, Does.Contain("I10 Compatible Hospital"));
+        Assert.That(onegHtml, Does.Contain("I11 Incompatible Hospital"));
+        Assert.That(onegHtml, Does.Contain("compatible").IgnoreCase);
+        Assert.That(onegHtml, Does.Contain(" km"));
     }
 
-    [Fact] // I14
+    [Test] // I14
     public async Task NearerCompatibleRequest_SortsBeforeFartherExactMatch()
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive);
@@ -48,11 +56,11 @@ public sealed class MatchingHttpTests(DugtongWebFactory factory) : IClassFixture
 
         var near = html.IndexOf("I14 Near Compatible Hospital", StringComparison.Ordinal);
         var far = html.IndexOf("I14 Far Exact Hospital", StringComparison.Ordinal);
-        Assert.True(near >= 0 && far >= 0);
-        Assert.True(near < far, "Nearest request must be listed first.");
+        Assert.That(near >= 0 && far >= 0, Is.True);
+        Assert.That(near < far, Is.True, "Nearest request must be listed first.");
     }
 
-    [Fact] // I15
+    [Test] // I15
     public async Task EqualDistance_ExactTypeFirst_ThenUrgency()
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive);
@@ -62,23 +70,23 @@ public sealed class MatchingHttpTests(DugtongWebFactory factory) : IClassFixture
 
         var html = await client.GetStringAsync("/Donor/Requests");
 
-        Assert.True(html.IndexOf("I15 Exact Normal", StringComparison.Ordinal) < html.IndexOf("I15 Compatible Critical", StringComparison.Ordinal));
+        Assert.That(html.IndexOf("I15 Exact Normal", StringComparison.Ordinal) < html.IndexOf("I15 Compatible Critical", StringComparison.Ordinal), Is.True);
     }
 
-    [Fact] // I12: unavailable donor
+    [Test] // I12: unavailable donor
     public async Task UnavailableDonor_SeesNoRequests()
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive);
         await factory.CreateRequestAsync(requester, BloodType.APositive, "I12 Unavailable Hospital");
         var (_, client) = await DonorAsync(available: false);
 
-        Assert.DoesNotContain("I12 Unavailable Hospital", await client.GetStringAsync("/Donor/Requests"));
+        Assert.That(await client.GetStringAsync("/Donor/Requests"), Does.Not.Contain("I12 Unavailable Hospital"));
     }
 
-    [Theory] // I12 + "expired requests never show as open"
-    [InlineData(RequestStatus.Fulfilled)]
-    [InlineData(RequestStatus.Removed)]
-    [InlineData(RequestStatus.Expired)]
+    // I12 + "expired requests never show as open"
+    [TestCase(RequestStatus.Fulfilled)]
+    [TestCase(RequestStatus.Removed)]
+    [TestCase(RequestStatus.Expired)]
     public async Task ClosedRequests_AreNotShown(RequestStatus status)
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive);
@@ -86,10 +94,10 @@ public sealed class MatchingHttpTests(DugtongWebFactory factory) : IClassFixture
         await factory.CreateRequestAsync(requester, BloodType.APositive, name, status: status);
         var (_, client) = await DonorAsync();
 
-        Assert.DoesNotContain(name, await client.GetStringAsync("/Donor/Requests"));
+        Assert.That(await client.GetStringAsync("/Donor/Requests"), Does.Not.Contain(name));
     }
 
-    [Fact]
+    [Test]
     public async Task PastDeadlineRequest_StillMarkedOpen_IsHiddenAndCannotBeAccepted()
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive);
@@ -99,17 +107,17 @@ public sealed class MatchingHttpTests(DugtongWebFactory factory) : IClassFixture
         var list = await client.GetStringAsync("/Donor/Requests");
         await DugtongWebFactory.PostAsync(client, $"/DonationResponse/Accept/{id}");
 
-        Assert.DoesNotContain("Past Deadline Hospital", list);
-        Assert.Empty(await factory.WithDbAsync(db => db.DonationResponses.Where(r => r.BloodRequestId == id).ToListAsync()));
+        Assert.That(list, Does.Not.Contain("Past Deadline Hospital"));
+        Assert.That(await factory.WithDbAsync(db => db.DonationResponses.Where(r => r.BloodRequestId == id).ToListAsync()), Is.Empty);
 
         // The owner's dashboard applies expiry on read: it must never show the request as Open.
         var owner = await factory.LoginAsync(requester);
         var dashboard = await owner.GetStringAsync("/BloodRequest/Dashboard");
-        Assert.Equal(RequestStatus.Expired, await factory.WithDbAsync(db => db.BloodRequests.Where(r => r.BloodRequestId == id).Select(r => r.Status).SingleAsync()));
-        Assert.Contains("Expired", dashboard);
+        Assert.That(await factory.WithDbAsync(db => db.BloodRequests.Where(r => r.BloodRequestId == id).Select(r => r.Status).SingleAsync()), Is.EqualTo(RequestStatus.Expired));
+        Assert.That(dashboard, Does.Contain("Expired"));
     }
 
-    [Fact] // I12: cooldown
+    [Test] // I12: cooldown
     public async Task DonorInCooldown_SeesNoRequests_ButCanStillPostOne()
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive);
@@ -125,11 +133,11 @@ public sealed class MatchingHttpTests(DugtongWebFactory factory) : IClassFixture
             await db.SaveChangesAsync();
         });
 
-        Assert.DoesNotContain("Cooldown Hospital", await client.GetStringAsync("/Donor/Requests"));
-        Assert.Equal(System.Net.HttpStatusCode.OK, (await client.GetAsync("/BloodRequest/Create")).StatusCode); // no requester cooldown
+        Assert.That(await client.GetStringAsync("/Donor/Requests"), Does.Not.Contain("Cooldown Hospital"));
+        Assert.That((await client.GetAsync("/BloodRequest/Create")).StatusCode, Is.EqualTo(System.Net.HttpStatusCode.OK)); // no requester cooldown
     }
 
-    [Fact] // I16: the requester's donor list carries no phone and no coordinates
+    [Test] // I16: the requester's donor list carries no phone and no coordinates
     public async Task RequesterDonorList_HasNoPhoneNameOrCoordinates()
     {
         var requester = await factory.CreateUserAsync(BloodType.APositive);
@@ -139,16 +147,16 @@ public sealed class MatchingHttpTests(DugtongWebFactory factory) : IClassFixture
 
         var html = await (await factory.LoginAsync(requester)).GetStringAsync($"/BloodRequest/Details/{id}");
 
-        Assert.Contains("Taguig", html);
-        Assert.DoesNotContain("09175550123", html);
-        Assert.DoesNotContain("Secretive Donorperson", html);
-        Assert.DoesNotContain("14.55555", html);
-        Assert.DoesNotContain("121.04444", html);
+        Assert.That(html, Does.Contain("Taguig"));
+        Assert.That(html, Does.Not.Contain("09175550123"));
+        Assert.That(html, Does.Not.Contain("Secretive Donorperson"));
+        Assert.That(html, Does.Not.Contain("14.55555"));
+        Assert.That(html, Does.Not.Contain("121.04444"));
     }
 
-    [Theory] // I17
-    [InlineData("14.20", "121.00")]
-    [InlineData("0", "0")]
+    // I17
+    [TestCase("14.20", "121.00")]
+    [TestCase("0", "0")]
     public async Task LocationOutsideMetroManila_IsRejected(string lat, string lng)
     {
         var donor = await factory.CreateUserAsync();
@@ -157,6 +165,6 @@ public sealed class MatchingHttpTests(DugtongWebFactory factory) : IClassFixture
         await DugtongWebFactory.PostAsync(client, "/Donor/Location", new Dictionary<string, string> { ["Latitude"] = lat, ["Longitude"] = lng }, "/Donor/Dashboard");
 
         var saved = await factory.WithDbAsync(db => db.Users.Where(u => u.Id == donor.Id).Select(u => u.Latitude).SingleAsync());
-        Assert.Null(saved);
+        Assert.That(saved, Is.Null);
     }
 }

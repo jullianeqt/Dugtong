@@ -4,47 +4,45 @@ namespace Dugtong.Tests.Services;
 
 public sealed class MapsOptionsTests
 {
-    [Fact]
+    [Test]
     public void Defaults_UseLeaflet_WithOsmTiles_AndDemoMapId()
     {
         var o = new MapsOptions();
 
-        Assert.False(o.UseGoogle);
-        Assert.Equal("leaflet", o.Provider);
-        Assert.Equal(MapsOptions.DefaultTileUrl, o.EffectiveTileUrl);
-        Assert.Equal(MapsOptions.DemoMapId, o.EffectiveMapId);
+        Assert.That(o.UseGoogle, Is.False);
+        Assert.That(o.Provider, Is.EqualTo("leaflet"));
+        Assert.That(o.EffectiveTileUrl, Is.EqualTo(MapsOptions.DefaultTileUrl));
+        Assert.That(o.EffectiveMapId, Is.EqualTo(MapsOptions.DemoMapId));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("   ")]
     public void BlankKey_KeepsGoogleOff(string? key)
     {
-        Assert.False(new MapsOptions { GoogleApiKey = key }.UseGoogle);
+        Assert.That(new MapsOptions { GoogleApiKey = key }.UseGoogle, Is.False);
     }
 
-    [Fact]
+    [Test]
     public void Key_TurnsGoogleOn()
     {
         var o = new MapsOptions { GoogleApiKey = "test-key" };
 
-        Assert.True(o.UseGoogle);
-        Assert.Equal("google", o.Provider);
+        Assert.That(o.UseGoogle, Is.True);
+        Assert.That(o.Provider, Is.EqualTo("google"));
     }
 
-    [Theory]
-    [InlineData("", MapsOptions.DemoMapId)]
-    [InlineData(null, MapsOptions.DemoMapId)]
-    [InlineData(" my-map ", "my-map")]
+    [TestCase("", MapsOptions.DemoMapId)]
+    [TestCase(null, MapsOptions.DemoMapId)]
+    [TestCase(" my-map ", "my-map")]
     public void EffectiveMapId_FallsBackToDemo(string? configured, string expected)
     {
-        Assert.Equal(expected, new MapsOptions { GoogleMapId = configured }.EffectiveMapId);
+        Assert.That(new MapsOptions { GoogleMapId = configured }.EffectiveMapId, Is.EqualTo(expected));
     }
 
-    [Fact]
+    [Test]
     public void BlankTileUrl_FallsBackToOsm()
     {
-        Assert.Equal(MapsOptions.DefaultTileUrl, new MapsOptions { TileUrl = "" }.EffectiveTileUrl);
+        Assert.That(new MapsOptions { TileUrl = "" }.EffectiveTileUrl, Is.EqualTo(MapsOptions.DefaultTileUrl));
     }
 }

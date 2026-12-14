@@ -29,44 +29,42 @@ public class RegisterInputModelTests
     private static bool HasError(List<ValidationResult> r, string member) =>
         r.Any(x => x.MemberNames.Contains(member));
 
-    [Fact]
+    [Test]
     public void YahooEmail_IsRejectedWithGmailMessage()
     {
         var m = Valid(); m.Email = "x@yahoo.com";
         var r = Validate(m);
-        Assert.Contains(r, x => x.ErrorMessage == "Please use a Gmail address (@gmail.com) without a \"+\" alias.");
+        Assert.That(r.Any(x => x.ErrorMessage == "Please use a Gmail address (@gmail.com) without a \"+\" alias."), Is.True);
     }
 
-    [Theory]
-    [InlineData("0917123456")]
-    [InlineData("091712345678")]
-    [InlineData("12345678901")]
+    [TestCase("0917123456")]
+    [TestCase("091712345678")]
+    [TestCase("12345678901")]
     public void BadMobile_IsRejected(string phone)
     {
         var m = Valid(); m.PhoneNumber = phone;
-        Assert.True(HasError(Validate(m), nameof(RegisterInputModel.PhoneNumber)));
+        Assert.That(HasError(Validate(m), nameof(RegisterInputModel.PhoneNumber)), Is.True);
     }
 
-    [Theory]
-    [InlineData("09171234567")]
-    [InlineData("+639171234567")]
+    [TestCase("09171234567")]
+    [TestCase("+639171234567")]
     public void GoodMobile_IsAccepted(string phone)
     {
         var m = Valid(); m.PhoneNumber = phone;
-        Assert.False(HasError(Validate(m), nameof(RegisterInputModel.PhoneNumber)));
+        Assert.That(HasError(Validate(m), nameof(RegisterInputModel.PhoneNumber)), Is.False);
     }
 
-    [Fact]
+    [Test]
     public void UncheckedConsent_IsRejected()
     {
         var m = Valid(); m.AgreeToPrivacyNotice = false;
-        Assert.True(HasError(Validate(m), nameof(RegisterInputModel.AgreeToPrivacyNotice)));
+        Assert.That(HasError(Validate(m), nameof(RegisterInputModel.AgreeToPrivacyNotice)), Is.True);
     }
 
-    [Fact]
+    [Test]
     public void PasswordMismatch_IsRejected()
     {
         var m = Valid(); m.ConfirmPassword = "different";
-        Assert.True(HasError(Validate(m), nameof(RegisterInputModel.ConfirmPassword)));
+        Assert.That(HasError(Validate(m), nameof(RegisterInputModel.ConfirmPassword)), Is.True);
     }
 }

@@ -5,9 +5,17 @@ using Microsoft.EntityFrameworkCore;
 namespace Dugtong.Tests.Integration;
 
 /// <summary>Admin removal records a required reason, shown to admins (with remover and PH time) and to the owner (reason only).</summary>
-public sealed class RequestRemovalHttpTests(DugtongWebFactory factory) : IClassFixture<DugtongWebFactory>
+public sealed class RequestRemovalHttpTests
 {
-    [Fact]
+    private static DugtongWebFactory factory = null!;
+
+    [OneTimeSetUp]
+    public static void StartFactory() => factory = new DugtongWebFactory();
+
+    [OneTimeTearDown]
+    public static void StopFactory() => factory.Dispose();
+
+    [Test]
     public async Task AdminRemove_WithoutReason_ChangesNothing()
     {
         var owner = await factory.CreateUserAsync(BloodType.APositive);
@@ -17,11 +25,11 @@ public sealed class RequestRemovalHttpTests(DugtongWebFactory factory) : IClassF
         await DugtongWebFactory.PostAsync(admin, $"/Admin/Requests/{id}/Remove",
             new Dictionary<string, string> { ["reason"] = "   " }, tokenPage: "/Admin");
 
-        Assert.Equal(RequestStatus.Open, await factory.WithDbAsync(db =>
-            db.BloodRequests.Where(r => r.BloodRequestId == id).Select(r => r.Status).SingleAsync()));
+        Assert.That(await factory.WithDbAsync(db =>
+            db.BloodRequests.Where(r => r.BloodRequestId == id).Select(r => r.Status).SingleAsync()), Is.EqualTo(RequestStatus.Open));
     }
 
-    [Fact]
+    [Test]
     public async Task AdminRemove_WithReason_ShowsReasonRemoverAndManilaTime_ToAdmin_AndReasonOnlyToOwner()
     {
         var owner = await factory.CreateUserAsync(BloodType.APositive);
@@ -33,11 +41,11 @@ public sealed class RequestRemovalHttpTests(DugtongWebFactory factory) : IClassF
             new Dictionary<string, string> { ["reason"] = "Duplicate of another request" }, tokenPage: "/Admin");
 
         var adminHtml = await admin.GetStringAsync("/Admin/Requests?status=Removed");
-        Assert.Contains("Duplicate of another request", adminHtml);
-        Assert.Contains("Nov 25, 2026 12:00 PM (PH time)", adminHtml);
+        Assert.That(adminHtml, Does.Contain("Duplicate of another request"));
+        Assert.That(adminHtml, Does.Contain("Nov 25, 2026 12:00 PM (PH time)"));
 
         var ownerHtml = await (await factory.LoginAsync(owner)).GetStringAsync($"/BloodRequest/Details/{id}");
-        Assert.Contains("Duplicate of another request", ownerHtml);
-        Assert.DoesNotContain(adminUser.Email, ownerHtml);
+        Assert.That(ownerHtml, Does.Contain("Duplicate of another request"));
+        Assert.That(ownerHtml, Does.Not.Contain(adminUser.Email));
     }
 }

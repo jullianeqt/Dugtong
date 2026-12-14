@@ -48,7 +48,7 @@ public sealed class AdminDonationsServiceTests : IDisposable
         _db.SaveChanges();
     }
 
-    [Fact]
+    [Test]
     public async Task Report_FiltersByInclusiveDateRange_NewestFirst_WithTotals()
     {
         var a = AddDonor("a", "Ana Cruz", BloodType.OPositive);
@@ -60,14 +60,14 @@ public sealed class AdminDonationsServiceTests : IDisposable
 
         var report = await _sut.GetReportAsync(new DateOnly(2026, 2, 1), new DateOnly(2026, 3, 1));
 
-        Assert.Equal(2, report.TotalCount);
-        Assert.Equal(2, report.DistinctDonors);
-        Assert.Equal([new DateOnly(2026, 3, 1), new DateOnly(2026, 2, 1)], report.Rows.Select(r => r.DonationDate));
-        Assert.Equal("Ben Reyes", report.Rows[0].DonorName);
-        Assert.Equal(BloodType.ANegative, report.Rows[0].DonorBloodType);
+        Assert.That(report.TotalCount, Is.EqualTo(2));
+        Assert.That(report.DistinctDonors, Is.EqualTo(2));
+        Assert.That(report.Rows.Select(r => r.DonationDate), Is.EqualTo([new DateOnly(2026, 3, 1), new DateOnly(2026, 2, 1)]));
+        Assert.That(report.Rows[0].DonorName, Is.EqualTo("Ben Reyes"));
+        Assert.That(report.Rows[0].DonorBloodType, Is.EqualTo(BloodType.ANegative));
     }
 
-    [Fact]
+    [Test]
     public async Task Report_OpenEndedRange_ReturnsEverything_AndTruncatesRowsButNotTotals()
     {
         var a = AddDonor("a", "Ana Cruz", BloodType.OPositive);
@@ -75,12 +75,12 @@ public sealed class AdminDonationsServiceTests : IDisposable
 
         var report = await _sut.GetReportAsync(null, null, limit: 3);
 
-        Assert.Equal(5, report.TotalCount);
-        Assert.Equal(3, report.Rows.Count);
-        Assert.True(report.IsTruncated);
+        Assert.That(report.TotalCount, Is.EqualTo(5));
+        Assert.That(report.Rows.Count, Is.EqualTo(3));
+        Assert.That(report.IsTruncated, Is.True);
     }
 
-    [Fact]
+    [Test]
     public async Task Report_FromAfterTo_IsInvalidAndEmpty()
     {
         var a = AddDonor("a", "Ana Cruz", BloodType.OPositive);
@@ -88,12 +88,12 @@ public sealed class AdminDonationsServiceTests : IDisposable
         var from = new DateOnly(2026, 3, 1);
         var to = new DateOnly(2026, 1, 1);
 
-        Assert.Equal(DonationRangeError.FromAfterTo, _sut.ValidateRange(from, to));
-        Assert.Equal(DonationRangeError.None, _sut.ValidateRange(from, from));
-        Assert.Empty((await _sut.GetReportAsync(from, to)).Rows);
+        Assert.That(_sut.ValidateRange(from, to), Is.EqualTo(DonationRangeError.FromAfterTo));
+        Assert.That(_sut.ValidateRange(from, from), Is.EqualTo(DonationRangeError.None));
+        Assert.That((await _sut.GetReportAsync(from, to)).Rows, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public async Task Report_IncludesRequestBloodType_WhenLinkedToARequest()
     {
         var a = AddDonor("a", "Ana Cruz", BloodType.ONegative);
@@ -109,11 +109,11 @@ public sealed class AdminDonationsServiceTests : IDisposable
 
         var rows = (await _sut.GetReportAsync(null, null)).Rows;
 
-        Assert.Equal(BloodType.APositive, rows[0].RequestBloodType);
-        Assert.Null(rows[1].RequestBloodType);
+        Assert.That(rows[0].RequestBloodType, Is.EqualTo(BloodType.APositive));
+        Assert.That(rows[1].RequestBloodType, Is.Null);
     }
 
-    [Fact]
+    [Test]
     public async Task Export_HasHeaderAndEscapesCellsAndFormulas()
     {
         var a = AddDonor("a", "=HYPERLINK(\"x\")", BloodType.OPositive);
@@ -122,19 +122,18 @@ public sealed class AdminDonationsServiceTests : IDisposable
         var csv = await _sut.ExportCsvAsync(null, null);
         var lines = csv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
 
-        Assert.Equal("Date,Donor,Donor blood type,Hospital,Request blood type,Donation type", lines[0]);
-        Assert.Equal("2026-05-01,\"'=HYPERLINK(\"\"x\"\")\",O+,\"St. Luke's, Quezon City\",,Whole Blood", lines[1]);
+        Assert.That(lines[0], Is.EqualTo("Date,Donor,Donor blood type,Hospital,Request blood type,Donation type"));
+        Assert.That(lines[1], Is.EqualTo("2026-05-01,\"'=HYPERLINK(\"\"x\"\")\",O+,\"St. Luke's, Quezon City\",,Whole Blood"));
     }
 
-    [Theory]
-    [InlineData("=1+1", "'=1+1")]
-    [InlineData("+1", "'+1")]
-    [InlineData("-1", "'-1")]
-    [InlineData("@SUM(A1)", "'@SUM(A1)")]
-    [InlineData("plain", "plain")]
-    [InlineData("a,b", "\"a,b\"")]
-    [InlineData("say \"hi\"", "\"say \"\"hi\"\"\"")]
-    [InlineData("", "")]
+    [TestCase("=1+1", "'=1+1")]
+    [TestCase("+1", "'+1")]
+    [TestCase("-1", "'-1")]
+    [TestCase("@SUM(A1)", "'@SUM(A1)")]
+    [TestCase("plain", "plain")]
+    [TestCase("a,b", "\"a,b\"")]
+    [TestCase("say \"hi\"", "\"say \"\"hi\"\"\"")]
+    [TestCase("", "")]
     public void Cell_EscapesCsvAndGuardsFormulas(string input, string expected) =>
-        Assert.Equal(expected, AdminDonationsService.Cell(input));
+        Assert.That(AdminDonationsService.Cell(input), Is.EqualTo(expected));
 }

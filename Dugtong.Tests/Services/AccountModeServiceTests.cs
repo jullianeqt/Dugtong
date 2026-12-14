@@ -26,37 +26,37 @@ public class AccountModeServiceTests
         return (db, new AccountModeService(db));
     }
 
-    [Fact]
+    [Test]
     public async Task GetAsync_ReturnsStoredMode()
     {
         var (_, sut) = await ArrangeAsync(AccountMode.Requester);
-        Assert.Equal(AccountMode.Requester, await sut.GetAsync("u1"));
+        Assert.That(await sut.GetAsync("u1"), Is.EqualTo(AccountMode.Requester));
     }
 
-    [Fact]
+    [Test]
     public async Task SwitchAsync_FlipsBackAndForth_AndPersists()
     {
         var (db, sut) = await ArrangeAsync(AccountMode.Donor);
 
-        Assert.Equal(AccountMode.Requester, await sut.SwitchAsync("u1"));
-        Assert.Equal(AccountMode.Requester, (await db.Users.AsNoTracking().SingleAsync()).ActiveMode);
+        Assert.That(await sut.SwitchAsync("u1"), Is.EqualTo(AccountMode.Requester));
+        Assert.That((await db.Users.AsNoTracking().SingleAsync()).ActiveMode, Is.EqualTo(AccountMode.Requester));
 
-        Assert.Equal(AccountMode.Donor, await sut.SwitchAsync("u1"));
-        Assert.Equal(AccountMode.Donor, await sut.GetAsync("u1"));
+        Assert.That(await sut.SwitchAsync("u1"), Is.EqualTo(AccountMode.Donor));
+        Assert.That(await sut.GetAsync("u1"), Is.EqualTo(AccountMode.Donor));
     }
 
-    [Fact]
+    [Test]
     public async Task SwitchAsync_UnknownUser_Throws()
     {
         var (_, sut) = await ArrangeAsync(AccountMode.Donor);
         await Assert.ThrowsAsync<InvalidOperationException>(() => sut.SwitchAsync("nope"));
     }
 
-    [Fact]
+    [Test]
     public void Switch_Action_IsPostOnlyWithAntiforgery()
     {
         var method = typeof(AccountModeController).GetMethod(nameof(AccountModeController.Switch))!;
-        Assert.NotNull(Attribute.GetCustomAttribute(method, typeof(HttpPostAttribute)));
-        Assert.NotNull(Attribute.GetCustomAttribute(method, typeof(ValidateAntiForgeryTokenAttribute)));
+        Assert.That(Attribute.GetCustomAttribute(method, typeof(HttpPostAttribute)), Is.Not.Null);
+        Assert.That(Attribute.GetCustomAttribute(method, typeof(ValidateAntiForgeryTokenAttribute)), Is.Not.Null);
     }
 }

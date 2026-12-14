@@ -44,117 +44,114 @@ public sealed class FileStorageServiceTests : IDisposable
     }
 
     // U21
-    [Theory]
-    [InlineData("id.jpg", "jpg")]
-    [InlineData("ID.JPEG", "jpg")]
-    [InlineData("scan.png", "png")]
-    [InlineData("proof.PDF", "pdf")]
+    [TestCase("id.jpg", "jpg")]
+    [TestCase("ID.JPEG", "jpg")]
+    [TestCase("scan.png", "png")]
+    [TestCase("proof.PDF", "pdf")]
     public async Task U21_ValidFile_IsAcceptedAndSavedWithGuidName(string name, string ext)
     {
         var header = ext switch { "jpg" => Jpeg, "png" => Png, _ => Pdf };
         var file = MakeFile(header, name, "text/html"); // client header must be ignored
 
-        Assert.True(_sut.Validate(file).IsValid);
+        Assert.That(_sut.Validate(file).IsValid, Is.True);
         var stored = await _sut.SaveAsync(file);
 
         var parts = stored.StoredFileName.Split('/');
-        Assert.Equal(3, parts.Length);
-        Assert.Equal(DateTime.UtcNow.ToString("yyyy"), parts[0]);
-        Assert.Equal(2, parts[1].Length);
-        Assert.Matches("^[0-9a-f]{32}\\." + ext + "$", parts[2]);
-        Assert.Equal(name, stored.OriginalFileName);
-        Assert.Equal(header.Length, stored.SizeBytes);
-        Assert.Equal(ext switch { "jpg" => "image/jpeg", "png" => "image/png", _ => "application/pdf" }, stored.ContentType);
-        Assert.True(File.Exists(Path.Combine(_contentRoot, "App_Data", "uploads", stored.StoredFileName.Replace('/', Path.DirectorySeparatorChar))));
+        Assert.That(parts.Length, Is.EqualTo(3));
+        Assert.That(parts[0], Is.EqualTo(DateTime.UtcNow.ToString("yyyy")));
+        Assert.That(parts[1].Length, Is.EqualTo(2));
+        Assert.That(parts[2], Does.Match("^[0-9a-f]{32}\\." + ext + "$"));
+        Assert.That(stored.OriginalFileName, Is.EqualTo(name));
+        Assert.That(stored.SizeBytes, Is.EqualTo(header.Length));
+        Assert.That(stored.ContentType, Is.EqualTo(ext switch { "jpg" => "image/jpeg", "png" => "image/png", _ => "application/pdf" }));
+        Assert.That(File.Exists(Path.Combine(_contentRoot, "App_Data", "uploads", stored.StoredFileName.Replace('/', Path.DirectorySeparatorChar))), Is.True);
     }
 
-    [Fact]
+    [Test]
     public void U21_ExactlyMaxSize_IsAccepted()
     {
         var file = MakeFile(WithHeader(Pdf, (int)Max), "big.pdf");
-        Assert.True(_sut.Validate(file).IsValid);
+        Assert.That(_sut.Validate(file).IsValid, Is.True);
     }
 
     // U22
-    [Fact]
+    [Test]
     public async Task U22_OverMaxSize_IsRejected()
     {
         var file = MakeFile(WithHeader(Pdf, (int)Max + 1), "big.pdf");
 
         var result = _sut.Validate(file);
 
-        Assert.False(result.IsValid);
-        Assert.False(string.IsNullOrWhiteSpace(result.Error));
+        Assert.That(result.IsValid, Is.False);
+        Assert.That(string.IsNullOrWhiteSpace(result.Error), Is.False);
         await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SaveAsync(file));
     }
 
-    [Fact]
+    [Test]
     public void EmptyFile_IsRejected()
     {
-        Assert.False(_sut.Validate(MakeFile([], "empty.pdf")).IsValid);
+        Assert.That(_sut.Validate(MakeFile([], "empty.pdf")).IsValid, Is.False);
     }
 
-    [Theory]
-    [InlineData("malware.exe")]
-    [InlineData("noext")]
-    [InlineData("page.html")]
+    [TestCase("malware.exe")]
+    [TestCase("noext")]
+    [TestCase("page.html")]
     public void DisallowedExtension_IsRejected(string name)
     {
-        Assert.False(_sut.Validate(MakeFile(Pdf, name)).IsValid);
+        Assert.That(_sut.Validate(MakeFile(Pdf, name)).IsValid, Is.False);
     }
 
     // U23
-    [Theory]
-    [InlineData("invoice.pdf")]
-    [InlineData("photo.jpg")]
-    [InlineData("photo.png")]
+    [TestCase("invoice.pdf")]
+    [TestCase("photo.jpg")]
+    [TestCase("photo.png")]
     public async Task U23_WrongMagicBytes_AreRejected(string name)
     {
         var file = MakeFile(Exe, name, "application/pdf");
 
         var result = _sut.Validate(file);
 
-        Assert.False(result.IsValid);
+        Assert.That(result.IsValid, Is.False);
         await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SaveAsync(file));
-        Assert.Empty(Directory.GetFiles(Path.Combine(_contentRoot, "App_Data", "uploads"), "*", SearchOption.AllDirectories));
+        Assert.That(Directory.GetFiles(Path.Combine(_contentRoot, "App_Data", "uploads"), "*", SearchOption.AllDirectories), Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public void PngBytesWithPdfExtension_AreRejected()
     {
-        Assert.False(_sut.Validate(MakeFile(Png, "x.pdf")).IsValid);
+        Assert.That(_sut.Validate(MakeFile(Png, "x.pdf")).IsValid, Is.False);
     }
 
     // U24
-    [Fact]
+    [Test]
     public async Task U24_TraversalFileName_IsSavedAsGuidInsideRoot()
     {
         var file = MakeFile(Pdf, "../../web.config.pdf");
 
         var stored = await _sut.SaveAsync(file);
 
-        Assert.Equal("web.config.pdf", stored.OriginalFileName);
-        Assert.DoesNotContain("..", stored.StoredFileName);
-        Assert.DoesNotContain("web.config", stored.StoredFileName);
-        Assert.Matches("^\\d{4}/\\d{2}/[0-9a-f]{32}\\.pdf$", stored.StoredFileName);
-        Assert.False(File.Exists(Path.Combine(_contentRoot, "web.config.pdf")));
+        Assert.That(stored.OriginalFileName, Is.EqualTo("web.config.pdf"));
+        Assert.That(stored.StoredFileName, Does.Not.Contain(".."));
+        Assert.That(stored.StoredFileName, Does.Not.Contain("web.config"));
+        Assert.That(stored.StoredFileName, Does.Match("^\\d{4}/\\d{2}/[0-9a-f]{32}\\.pdf$"));
+        Assert.That(File.Exists(Path.Combine(_contentRoot, "web.config.pdf")), Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task OriginalFileName_LongerThan255_IsTruncatedToFitColumn()
     {
         var stored = await _sut.SaveAsync(MakeFile(Pdf, new string('a', 300) + ".pdf"));
 
-        Assert.Equal(255, stored.OriginalFileName.Length);
+        Assert.That(stored.OriginalFileName.Length, Is.EqualTo(255));
     }
 
-    [Fact]
+    [Test]
     public void U24_TraversalFileNameWithoutAllowedExtension_IsRejected()
     {
-        Assert.False(_sut.Validate(MakeFile(Pdf, "../../web.config")).IsValid);
+        Assert.That(_sut.Validate(MakeFile(Pdf, "../../web.config")).IsValid, Is.False);
     }
 
-    [Fact]
+    [Test]
     public async Task SaveOpenReadDelete_RoundTrip()
     {
         var stored = await _sut.SaveAsync(MakeFile(Png, "a.png"));
@@ -163,33 +160,32 @@ public sealed class FileStorageServiceTests : IDisposable
         {
             var buffer = new byte[Png.Length];
             await stream.ReadExactlyAsync(buffer);
-            Assert.Equal(Png, buffer);
+            Assert.That(buffer, Is.EqualTo(Png));
         }
 
         _sut.Delete(stored.StoredFileName);
         Assert.Throws<FileNotFoundException>(() => _sut.OpenRead(stored.StoredFileName));
     }
 
-    [Fact]
+    [Test]
     public void Delete_MissingFile_IsNoOp()
     {
         _sut.Delete("2020/01/" + new string('a', 32) + ".pdf");
     }
 
-    [Theory]
-    [InlineData("../secret.pdf")]
-    [InlineData("2024/../../secret.pdf")]
-    [InlineData("2024\\..\\..\\secret.pdf")]
-    [InlineData("..")]
-    [InlineData("")]
-    [InlineData("   ")]
+    [TestCase("../secret.pdf")]
+    [TestCase("2024/../../secret.pdf")]
+    [TestCase("2024\\..\\..\\secret.pdf")]
+    [TestCase("..")]
+    [TestCase("")]
+    [TestCase("   ")]
     public void OpenReadAndDelete_RejectTraversal(string name)
     {
         Assert.Throws<ArgumentException>(() => _sut.OpenRead(name));
         Assert.Throws<ArgumentException>(() => _sut.Delete(name));
     }
 
-    [Fact]
+    [Test]
     public void OpenReadAndDelete_RejectRootedPaths()
     {
         var rooted = Path.Combine(_contentRoot, "outside.pdf");
@@ -198,7 +194,7 @@ public sealed class FileStorageServiceTests : IDisposable
         Assert.Throws<ArgumentException>(() => _sut.OpenRead(rooted));
         Assert.Throws<ArgumentException>(() => _sut.Delete(rooted));
         Assert.Throws<ArgumentException>(() => _sut.Delete("/etc/passwd"));
-        Assert.True(File.Exists(rooted));
+        Assert.That(File.Exists(rooted), Is.True);
     }
 
     private sealed class StubEnv(string contentRoot) : IWebHostEnvironment
