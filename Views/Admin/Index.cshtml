@@ -29,14 +29,14 @@
 </header>
 
 <section aria-label="Key numbers" class="row g-3 mb-4">
-    <div class="col-6 col-lg-3"><a class="card stat-card card-tone-mango h-100" asp-action="Verifications"><div class="card-body"><div class="stat-value">@s.PendingVerifications</div><div class="stat-label">Pending verifications</div></div></a></div>
-    <div class="col-6 col-lg-3"><a class="card stat-card card-tone-teal h-100" asp-action="Users"><div class="card-body"><div class="stat-value">@s.TotalUsers</div><div class="stat-label">Users</div></div></a></div>
-    <div class="col-6 col-lg-3"><a class="card stat-card card-tone-crimson h-100" asp-action="Requests"><div class="card-body"><div class="stat-value">@r.Total</div><div class="stat-label">Requests</div></div></a></div>
-    <div class="col-6 col-lg-3"><a class="card stat-card card-tone-ok h-100" asp-action="Donations"><div class="card-body"><div class="stat-value">@s.CompletedDonations</div><div class="stat-label">Completed donations</div></div></a></div>
+    <div class="col-6 col-md-3"><a class="card stat-card card-tone-mango h-100" asp-action="Verifications"><div class="card-body"><div class="stat-value">@s.PendingVerifications</div><div class="stat-label">Pending verifications</div></div></a></div>
+    <div class="col-6 col-md-3"><a class="card stat-card card-tone-teal h-100" asp-action="Users"><div class="card-body"><div class="stat-value">@s.TotalUsers</div><div class="stat-label">Users</div></div></a></div>
+    <div class="col-6 col-md-3"><a class="card stat-card card-tone-crimson h-100" asp-action="Requests"><div class="card-body"><div class="stat-value">@r.Total</div><div class="stat-label">Requests</div></div></a></div>
+    <div class="col-6 col-md-3"><a class="card stat-card card-tone-ok h-100" asp-action="Donations"><div class="card-body"><div class="stat-value">@s.CompletedDonations</div><div class="stat-label">Completed donations</div></div></a></div>
 </section>
 
 <div class="row g-4">
-    <div class="col-lg-6">
+    <div class="col-md-6">
         <section class="card h-100" aria-labelledby="req-status-h">
             <div class="card-body">
                 <h2 class="h5" id="req-status-h">Requests by status</h2>
@@ -67,7 +67,7 @@
         </section>
     </div>
 
-    <div class="col-lg-6">
+    <div class="col-md-6">
         <section class="card h-100" aria-labelledby="pending-h">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-baseline gap-2">
@@ -97,7 +97,7 @@
         </section>
     </div>
 
-    <div class="col-lg-6">
+    <div class="col-md-6">
         <section class="card h-100" aria-labelledby="blood-h">
             <div class="card-body">
                 <h2 class="h5" id="blood-h">Users by blood type</h2>
@@ -105,7 +105,7 @@
             </div>
         </section>
     </div>
-    <div class="col-lg-6">
+    <div class="col-md-6">
         <section class="card h-100" aria-labelledby="city-h">
             <div class="card-body">
                 <h2 class="h5" id="city-h">Users by city</h2>
@@ -127,19 +127,19 @@
 else
 {
     <div class="table-responsive">
-        <table class="table align-middle">
+        <table class="table align-middle table-cards">
             <caption class="visually-hidden">The ten most recent blood requests</caption>
             <thead><tr><th>Requester</th><th>Blood type</th><th>Hospital</th><th>City</th><th>Status</th><th>Posted</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
                 @foreach (var x in s.RecentRequests)
                 {
                     <tr>
-                        <td>@x.RequesterName</td>
-                        <td><partial name="_BloodTypeBadge" model="x.BloodType.GetDisplayName()" /></td>
-                        <td>@x.Hospital</td>
-                        <td>@x.City.GetDisplayName()</td>
-                        <td><partial name="_StatusBadge" model="x.Status" /></td>
-                        <td class="cell-date">@x.CreatedAt.PhDateTime()</td>
+                        <td data-label="Requester">@x.RequesterName</td>
+                        <td data-label="Blood type"><partial name="_BloodTypeBadge" model="x.BloodType.GetDisplayName()" /></td>
+                        <td data-label="Hospital">@x.Hospital</td>
+                        <td data-label="City">@x.City.GetDisplayName()</td>
+                        <td data-label="Status"><partial name="_StatusBadge" model="x.Status" /></td>
+                        <td data-label="Posted" class="cell-date">@x.CreatedAt.PhDateTime()</td>
                         <td><a asp-controller="BloodRequest" asp-action="Details" asp-route-id="@x.BloodRequestId">Open<span class="visually-hidden"> request at @x.Hospital</span></a></td>
                     </tr>
                 }

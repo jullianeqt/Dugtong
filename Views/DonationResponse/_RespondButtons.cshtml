@@ -8,7 +8,7 @@
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
     var noteId = $"respond-note-{Model.BloodRequestId}";
 }
-<div class="d-flex flex-wrap align-items-center gap-2">
+<div class="d-flex flex-wrap align-items-center gap-2 respond-actions">
     @if (Model.MyResponse == ResponseStatus.Accepted)
     {
         <span class="chip chip-ok">@Html.Icon("check") You accepted</span>

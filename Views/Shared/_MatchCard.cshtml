@@ -20,7 +20,7 @@
                     <strong class="text-body">Units needed:</strong> @Model.UnitsNeeded
                     &middot; <strong class="text-body">Deadline:</strong> @Model.Deadline.PhDateTime()
                 </p>
-                <div class="d-flex flex-wrap gap-2">
+                <div class="d-flex flex-wrap gap-2 match-actions">
                     <a class="btn btn-outline-secondary btn-sm" href="/BloodRequest/Details/@Model.BloodRequestId">View details</a>
                     <partial name="~/Views/DonationResponse/_RespondButtons.cshtml" model="Model" />
                 </div>
