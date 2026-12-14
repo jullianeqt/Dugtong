@@ -19,7 +19,10 @@ if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("Set ConnectionStrings:DefaultConnection (or the ConnectionStrings__DefaultConnection environment variable).");
 }
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    // Retry transient SQL errors, e.g. Azure SQL serverless resuming from auto-pause. Code that opens
+    // its own transaction must run it through Database.CreateExecutionStrategy() (see Register).
+    options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(
+        maxRetryCount: 6, maxRetryDelay: TimeSpan.FromSeconds(30), errorNumbersToAdd: null)));
 if (builder.Configuration["DataProtection:KeyPath"] is { Length: > 0 } keyPath)
 {
     builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyPath));
