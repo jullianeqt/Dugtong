@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214175329_InitialSqlServer";
+    public override string LastMigrationId => "20261214200602_AddUploadedFiles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -505,6 +505,32 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("IsPublished", "PublishedAt");
 
                 b.ToTable("Stories");
+            });
+
+        modelBuilder.Entity("Dugtong.Models.UploadedFile", b =>
+            {
+                b.Property<string>("StoredFileName")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<byte[]>("Content")
+                    .IsRequired()
+                    .HasColumnType("varbinary(max)");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<long>("SizeBytes")
+                    .HasColumnType("bigint");
+
+                b.HasKey("StoredFileName");
+
+                b.ToTable("UploadedFiles");
             });
 
         modelBuilder.Entity("Dugtong.Models.VerificationDocument", b =>

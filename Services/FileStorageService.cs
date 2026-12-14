@@ -1,9 +1,23 @@
+using Dugtong.Data;
+using Dugtong.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Dugtong.Services;
 
+/// <summary>
+/// Stores verification uploads in the <c>UploadedFiles</c> table (D-43), because the hosting disk is
+/// wiped on every restart. Reads fall back to the legacy upload folder, so files saved before D-43
+/// and the seeded sample documents (<c>seed/...</c>) still open.
+/// </summary>
+/// <remarks>
+/// A singleton that opens its own scope per call. Each save commits on its own, like the disk writes
+/// it replaced, so callers keep their save-first, delete-on-failure clean-up and never commit a
+/// caller's pending changes by accident.
+/// </remarks>
 public sealed class FileStorageService : IFileStorageService
 {
     private const string InvalidTypeMessage = "Please upload a JPG, PNG or PDF file.";
@@ -12,14 +26,16 @@ public sealed class FileStorageService : IFileStorageService
     private readonly string _root;
     private readonly long _maxBytes;
     private readonly TimeProvider _time;
+    private readonly IServiceScopeFactory _scopes;
 
-    public FileStorageService(IWebHostEnvironment env, IOptions<StorageOptions> options, TimeProvider? time = null)
+    public FileStorageService(
+        IWebHostEnvironment env, IOptions<StorageOptions> options, IServiceScopeFactory scopes, TimeProvider? time = null)
     {
         var opts = options.Value;
         _maxBytes = opts.MaxFileBytes;
         _time = time ?? TimeProvider.System;
+        _scopes = scopes;
         _root = Path.GetFullPath(Path.Combine(env.ContentRootPath, opts.UploadRoot));
-        Directory.CreateDirectory(_root);
     }
 
     public FileValidationResult Validate(IFormFile file) => Inspect(file, out _);
@@ -31,30 +47,68 @@ public sealed class FileStorageService : IFileStorageService
             throw new InvalidOperationException(result.Error);
 
         var now = _time.GetUtcNow();
-        var relative = $"{now:yyyy}/{now:MM}/{Guid.NewGuid():N}{kind!.Extension}";
-        var fullPath = Resolve(relative);
-        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        var name = $"{now:yyyy}/{now:MM}/{Guid.NewGuid():N}{kind!.Extension}";
 
-        await using (var target = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        byte[] content;
         await using (var source = file.OpenReadStream())
+        using (var buffer = new MemoryStream(capacity: (int)file.Length))
         {
-            await source.CopyToAsync(target, ct);
+            await source.CopyToAsync(buffer, ct);
+            content = buffer.ToArray();
+        }
+
+        await using (var scope = _scopes.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.UploadedFiles.Add(new UploadedFile
+            {
+                StoredFileName = name,
+                Content = content,
+                ContentType = kind.ContentType,
+                SizeBytes = content.LongLength,
+                CreatedAt = now.UtcDateTime,
+            });
+            await db.SaveChangesAsync(ct);
         }
 
         var original = Path.GetFileName(file.FileName ?? string.Empty);
         if (original.Length > MaxOriginalFileNameLength)
             original = original[..MaxOriginalFileNameLength];   // VerificationDocument.OriginalFileName is nvarchar(255)
-        return new StoredFile(relative, original, kind.ContentType, file.Length);
+        return new StoredFile(name, original, kind.ContentType, content.LongLength);
     }
 
-    public Stream OpenRead(string storedFileName)
-        => new FileStream(Resolve(storedFileName), FileMode.Open, FileAccess.Read, FileShare.Read);
-
-    public void Delete(string storedFileName)
+    public async Task<Stream> OpenReadAsync(string storedFileName, CancellationToken ct = default)
     {
-        var path = Resolve(storedFileName);
-        if (File.Exists(path))
-            File.Delete(path);
+        var legacyPath = Resolve(storedFileName);   // validates the name before any lookup
+
+        await using (var scope = _scopes.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var content = await db.UploadedFiles.AsNoTracking()
+                .Where(f => f.StoredFileName == storedFileName)
+                .Select(f => f.Content)
+                .FirstOrDefaultAsync(ct);
+            if (content is not null)
+                return new MemoryStream(content, writable: false);
+        }
+
+        if (File.Exists(legacyPath))
+            return new FileStream(legacyPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        throw new FileNotFoundException("The stored file does not exist.", storedFileName);
+    }
+
+    public async Task DeleteAsync(string storedFileName, CancellationToken ct = default)
+    {
+        var legacyPath = Resolve(storedFileName);
+
+        await using (var scope = _scopes.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await db.UploadedFiles.Where(f => f.StoredFileName == storedFileName).ExecuteDeleteAsync(ct);
+        }
+
+        if (File.Exists(legacyPath))
+            File.Delete(legacyPath);
     }
 
     private FileValidationResult Inspect(IFormFile? file, out FileKind? kind)

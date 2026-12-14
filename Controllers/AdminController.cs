@@ -178,7 +178,7 @@ public class AdminController(
         if (doc is null) return NotFound();
 
         Stream stream;
-        try { stream = files.OpenRead(doc.StoredFileName); }
+        try { stream = await files.OpenReadAsync(doc.StoredFileName); }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return NotFound(); }
 
         Response.Headers["X-Content-Type-Options"] = "nosniff";

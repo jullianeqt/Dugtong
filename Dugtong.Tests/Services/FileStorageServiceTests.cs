@@ -1,6 +1,10 @@
+using Dugtong.Data;
 using Dugtong.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 
@@ -18,19 +22,42 @@ public sealed class FileStorageServiceTests : IDisposable
     private readonly string _contentRoot =
         Path.Combine(Path.GetTempPath(), "dugtong-tests-" + Guid.NewGuid().ToString("N"));
 
+    private readonly SqliteConnection _connection = TestDbFactory.OpenConnection();
+    private readonly ServiceProvider _services;
     private readonly FileStorageService _sut;
 
     public FileStorageServiceTests()
     {
         Directory.CreateDirectory(_contentRoot);
+        _services = new ServiceCollection()
+            .AddDbContext<ApplicationDbContext>(o => o.UseSqlite(_connection))
+            .BuildServiceProvider();
+        using (var scope = _services.CreateScope())
+            scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.EnsureCreated();
+
         _sut = new FileStorageService(
             new StubEnv(_contentRoot),
-            Options.Create(new StorageOptions { UploadRoot = "App_Data/uploads", MaxFileBytes = Max }));
+            Options.Create(new StorageOptions { UploadRoot = "App_Data/uploads", MaxFileBytes = Max }),
+            _services.GetRequiredService<IServiceScopeFactory>());
     }
 
     public void Dispose()
     {
+        _services.Dispose();
+        _connection.Dispose();
         try { Directory.Delete(_contentRoot, recursive: true); } catch (IOException) { }
+    }
+
+    private string UploadRoot => Path.Combine(_contentRoot, "App_Data", "uploads");
+
+    private ApplicationDbContext NewDb() => TestDbFactory.CreateContext(_connection, ensureCreated: false);
+
+    private string WriteLegacyFile(string storedFileName, byte[] content)
+    {
+        var path = Path.Combine(UploadRoot, storedFileName.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, content);
+        return path;
     }
 
     private static FormFile MakeFile(byte[] content, string fileName, string contentType = "application/octet-stream")
@@ -64,7 +91,20 @@ public sealed class FileStorageServiceTests : IDisposable
         Assert.That(stored.OriginalFileName, Is.EqualTo(name));
         Assert.That(stored.SizeBytes, Is.EqualTo(header.Length));
         Assert.That(stored.ContentType, Is.EqualTo(ext switch { "jpg" => "image/jpeg", "png" => "image/png", _ => "application/pdf" }));
-        Assert.That(File.Exists(Path.Combine(_contentRoot, "App_Data", "uploads", stored.StoredFileName.Replace('/', Path.DirectorySeparatorChar))), Is.True);
+
+        using var db = NewDb();
+        var row = await db.UploadedFiles.SingleAsync(f => f.StoredFileName == stored.StoredFileName);
+        Assert.That(row.Content, Is.EqualTo(header));
+        Assert.That(row.ContentType, Is.EqualTo(stored.ContentType));
+        Assert.That(row.SizeBytes, Is.EqualTo(header.Length));
+    }
+
+    [Test]
+    public async Task Save_WritesToTheDatabase_NotToDisk()
+    {
+        await _sut.SaveAsync(MakeFile(Pdf, "id.pdf"));
+
+        Assert.That(Directory.Exists(UploadRoot) ? Directory.GetFiles(UploadRoot, "*", SearchOption.AllDirectories) : [], Is.Empty);
     }
 
     [Test]
@@ -113,7 +153,8 @@ public sealed class FileStorageServiceTests : IDisposable
 
         Assert.That(result.IsValid, Is.False);
         await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SaveAsync(file));
-        Assert.That(Directory.GetFiles(Path.Combine(_contentRoot, "App_Data", "uploads"), "*", SearchOption.AllDirectories), Is.Empty);
+        using var db = NewDb();
+        Assert.That(await db.UploadedFiles.CountAsync(), Is.Zero);
     }
 
     [Test]
@@ -156,21 +197,51 @@ public sealed class FileStorageServiceTests : IDisposable
     {
         var stored = await _sut.SaveAsync(MakeFile(Png, "a.png"));
 
-        await using (var stream = _sut.OpenRead(stored.StoredFileName))
+        await using (var stream = await _sut.OpenReadAsync(stored.StoredFileName))
         {
             var buffer = new byte[Png.Length];
             await stream.ReadExactlyAsync(buffer);
             Assert.That(buffer, Is.EqualTo(Png));
         }
 
-        _sut.Delete(stored.StoredFileName);
-        Assert.Throws<FileNotFoundException>(() => _sut.OpenRead(stored.StoredFileName));
+        await _sut.DeleteAsync(stored.StoredFileName);
+        await Assert.ThrowsAsync<FileNotFoundException>(() => _sut.OpenReadAsync(stored.StoredFileName));
+        using var db = NewDb();
+        Assert.That(await db.UploadedFiles.CountAsync(), Is.Zero);
     }
 
     [Test]
-    public void Delete_MissingFile_IsNoOp()
+    public async Task OpenRead_FallsBackToLegacyDiskFile()
     {
-        _sut.Delete("2020/01/" + new string('a', 32) + ".pdf");
+        // Files uploaded before D-43, and the seeded samples, are still on disk.
+        WriteLegacyFile("seed/sample.png", Png);
+
+        await using var stream = await _sut.OpenReadAsync("seed/sample.png");
+        var buffer = new byte[Png.Length];
+        await stream.ReadExactlyAsync(buffer);
+        Assert.That(buffer, Is.EqualTo(Png));
+    }
+
+    [Test]
+    public async Task Delete_RemovesLegacyDiskFile()
+    {
+        var path = WriteLegacyFile("2024/05/" + new string('b', 32) + ".pdf", Pdf);
+
+        await _sut.DeleteAsync("2024/05/" + new string('b', 32) + ".pdf");
+
+        Assert.That(File.Exists(path), Is.False);
+    }
+
+    [Test]
+    public async Task OpenRead_MissingEverywhere_ThrowsFileNotFound()
+    {
+        await Assert.ThrowsAsync<FileNotFoundException>(() => _sut.OpenReadAsync("2020/01/" + new string('a', 32) + ".pdf"));
+    }
+
+    [Test]
+    public async Task Delete_MissingFile_IsNoOp()
+    {
+        await _sut.DeleteAsync("2020/01/" + new string('a', 32) + ".pdf");
     }
 
     [TestCase("../secret.pdf")]
@@ -179,21 +250,21 @@ public sealed class FileStorageServiceTests : IDisposable
     [TestCase("..")]
     [TestCase("")]
     [TestCase("   ")]
-    public void OpenReadAndDelete_RejectTraversal(string name)
+    public async Task OpenReadAndDelete_RejectTraversal(string name)
     {
-        Assert.Throws<ArgumentException>(() => _sut.OpenRead(name));
-        Assert.Throws<ArgumentException>(() => _sut.Delete(name));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.OpenReadAsync(name));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.DeleteAsync(name));
     }
 
     [Test]
-    public void OpenReadAndDelete_RejectRootedPaths()
+    public async Task OpenReadAndDelete_RejectRootedPaths()
     {
         var rooted = Path.Combine(_contentRoot, "outside.pdf");
-        File.WriteAllBytes(rooted, Pdf);
+        await File.WriteAllBytesAsync(rooted, Pdf);
 
-        Assert.Throws<ArgumentException>(() => _sut.OpenRead(rooted));
-        Assert.Throws<ArgumentException>(() => _sut.Delete(rooted));
-        Assert.Throws<ArgumentException>(() => _sut.Delete("/etc/passwd"));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.OpenReadAsync(rooted));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.DeleteAsync(rooted));
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.DeleteAsync("/etc/passwd"));
         Assert.That(File.Exists(rooted), Is.True);
     }
 

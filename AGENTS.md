@@ -7,6 +7,8 @@
 > **Revision 4 (2026-12-12):** the public Blood bank finder is Metro Manila only. Blood drive events stay nationwide; Stories are unchanged. See D-32 in [`docs/decisions.md`](docs/decisions.md).
 >
 > **Revision 5 (2026-12-15):** the database is Microsoft SQL Server again (SQL Server LocalDB for development), replacing PostgreSQL. See D-41 in [`docs/decisions.md`](docs/decisions.md).
+>
+> **Revision 6 (2026-12-15):** verification uploads are stored in the database (`UploadedFiles` table), not on disk, so they survive restarts on hosts with a temporary disk. See D-43 in [`docs/decisions.md`](docs/decisions.md).
 
 ---
 
@@ -42,7 +44,7 @@ Footer disclaimer, shown on all relevant pages:
 | ORM | Entity Framework Core |
 | DB approach | Code-First with Migrations |
 | Auth | ASP.NET Core Identity (already set up — preserve it) |
-| File storage | Local disk outside `wwwroot` (`App_Data/uploads`), admin-only access |
+| File storage | SQL Server `UploadedFiles` table (D-43), served only through authorized actions (admin or owner). Files saved on disk before D-43, and the dev seed samples, are still read from `App_Data/uploads` |
 | IDE | Microsoft Visual Studio |
 | Version control | Git + GitHub |
 
@@ -71,7 +73,7 @@ Application   → Controllers · Services · ViewModels · Identity
         │
 Data Access   → EF Core · ApplicationDbContext · Migrations
         │
-SQL Server   +   App_Data/uploads (verification files)
+SQL Server (data + verification files in UploadedFiles)
 ```
 
 ---
@@ -305,7 +307,7 @@ Applied **on read**. Queries filter `Deadline > now`, and the stored status is u
 9. Only the request's requester (or an Admin) can mark a donation completed or a request fulfilled. Fulfilled is **manual**.
 10. Expired requests (past deadline) must not appear as open.
 11. `DonationHistory` records **only completed donations**.
-12. Verification files are stored **outside `wwwroot`**, never committed to Git, and viewable **only by Admins** (and the owner).
+12. Verification files are stored in the database (`UploadedFiles`), never in `wwwroot`, never committed to Git, and viewable **only by Admins** (and the owner).
 13. Location is collected **only with consent** (a button press). The app never tracks in the background.
 14. Demo/seed data must be **fake**. No real names, phone numbers, IDs, or patient data in the repo.
 15. Footer on relevant pages: **"For coordination only. Always confirm with the hospital or blood bank."**
@@ -318,7 +320,7 @@ Applied **on read**. Queries filter `Deadline > now`, and the stored status is u
 
 ```
 Dugtong/
-├── App_Data/uploads/          (git-ignored)
+├── App_Data/uploads/          (git-ignored; legacy files and dev seed samples only)
 ├── Areas/Identity/
 ├── Controllers/
 │   ├── HomeController.cs
@@ -346,6 +348,7 @@ Dugtong/
 │   ├── DonationHistory.cs
 │   ├── AccountVerification.cs
 │   ├── VerificationDocument.cs
+│   ├── UploadedFile.cs        (file bytes, D-43)
 │   ├── BloodBank.cs
 │   ├── BloodDrive.cs
 │   ├── Story.cs

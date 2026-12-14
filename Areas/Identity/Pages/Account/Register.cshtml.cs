@@ -140,7 +140,7 @@ public class RegisterModel : PageModel
 
             if (user is null)
             {
-                CleanUp(stored);
+                await CleanUpAsync(stored);
                 foreach (var error in errors)
                     ModelState.AddModelError(string.Empty, error.Description);
                 return Page();
@@ -154,18 +154,18 @@ public class RegisterModel : PageModel
         catch (Exception ex)
         {
             _logger.LogError(ex, "Registration failed; rolled back.");
-            CleanUp(stored);
+            await CleanUpAsync(stored);
             ModelState.AddModelError(string.Empty,
                 "We could not create your account. Please try again.");
             return Page();
         }
     }
 
-    private void CleanUp(IEnumerable<StoredFile> stored)
+    private async Task CleanUpAsync(IEnumerable<StoredFile> stored)
     {
         foreach (var file in stored)
         {
-            try { _files.Delete(file.StoredFileName); }
+            try { await _files.DeleteAsync(file.StoredFileName); }
             catch (Exception ex) { _logger.LogWarning(ex, "Could not delete an orphaned upload."); }
         }
     }

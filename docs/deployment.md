@@ -58,6 +58,6 @@ Outside Development the app creates the `User` and `Admin` roles, and the `admin
 
 ## Free preview limits
 
-The Blueprint uses free instances to avoid charges. Free web service filesystems are ephemeral, so uploaded verification documents and data-protection keys do not survive restarts. Use fictional demo data only. Because uploads are lost on restart, the privacy notice's statement that documents are kept while an account is active does not hold on the free tier: an admin may find a pending account's files missing and must ask the user to resubmit. Use a paid web service, add persistent storage for verification files and data-protection keys, and configure backups before collecting real account data.
+The Blueprint uses free instances to avoid charges. Free web service filesystems are ephemeral. Verification documents are stored in the database (D-43), so they survive restarts, but data-protection keys do not: everyone is signed out after a restart. Documents uploaded before D-43 were lost with the old disk; ask those users to resubmit. Use fictional demo data only. Persist data-protection keys and configure backups before collecting real account data.
 
 The app has no separate image-upload feature added for this deployment. Existing account-verification document upload flows are part of the current app.

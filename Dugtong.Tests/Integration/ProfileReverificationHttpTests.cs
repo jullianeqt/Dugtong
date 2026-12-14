@@ -18,8 +18,8 @@ public sealed class ProfileReverificationHttpTests
 
     private static readonly byte[] Pdf = [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A];
 
-    private int UploadedFileCount() =>
-        Directory.Exists(factory.UploadRoot) ? Directory.GetFiles(factory.UploadRoot, "*", SearchOption.AllDirectories).Length : 0;
+    // Uploads are stored in the UploadedFiles table (D-43), not on disk.
+    private Task<int> UploadedFileCount() => factory.WithDbAsync(db => db.UploadedFiles.CountAsync());
 
     private async Task<HttpResponseMessage> ChangeBloodTypeAsync(TestUser user)
     {
@@ -70,7 +70,7 @@ public sealed class ProfileReverificationHttpTests
     public async Task BloodTypeChange_SaveFailure_LeavesNothingBehind()
     {
         var user = await factory.CreateUserAsync(BloodType.OPositive);
-        var before = UploadedFileCount();
+        var before = await UploadedFileCount();
 
         factory.FailVerificationInserts = true;
         try
@@ -88,6 +88,6 @@ public sealed class ProfileReverificationHttpTests
             Assert.That(profile.User.AddressLine, Is.EqualTo("Fake St"));
             Assert.That(profile.BloodType, Is.EqualTo(BloodType.OPositive));
         });
-        Assert.That(UploadedFileCount(), Is.EqualTo(before));
+        Assert.That(await UploadedFileCount(), Is.EqualTo(before));
     }
 }

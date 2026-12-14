@@ -325,7 +325,11 @@ public sealed class AdminDashboardServiceTests : IDisposable
         public List<string> Deleted { get; } = [];
         public FileValidationResult Validate(IFormFile file) => FileValidationResult.Ok();
         public Task<StoredFile> SaveAsync(IFormFile file, CancellationToken ct = default) => throw new NotSupportedException();
-        public Stream OpenRead(string storedFileName) => throw new NotSupportedException();
-        public void Delete(string storedFileName) => Deleted.Add(storedFileName);
+        public Task<Stream> OpenReadAsync(string storedFileName, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task DeleteAsync(string storedFileName, CancellationToken ct = default)
+        {
+            Deleted.Add(storedFileName);
+            return Task.CompletedTask;
+        }
     }
 }
