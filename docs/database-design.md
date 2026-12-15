@@ -2,11 +2,12 @@
 
 | | |
 |---|---|
-| **Engine** | Microsoft SQL Server (SQL Server LocalDB for development) via `Microsoft.EntityFrameworkCore.SqlServer` |
-| **Database** | Name set by `ConnectionStrings:DefaultConnection` (default `DugtongDb` on `(localdb)\MSSQLLocalDB`). In production set `ConnectionStrings__DefaultConnection` as an environment variable |
+| **Engine** | Microsoft SQL Server via `Microsoft.EntityFrameworkCore.SqlServer`: SQL Server LocalDB for development, **Azure SQL Database** (free serverless offer) in production (D-44) |
+| **Database** | Name set by `ConnectionStrings:DefaultConnection` (default `DugtongDb` on `(localdb)\MSSQLLocalDB`). In production set `ConnectionStrings__DefaultConnection` (the Azure SQL connection string) as an environment variable |
 | **Approach** | EF Core Code-First + Migrations |
 | **Context** | `Dugtong.Data.ApplicationDbContext : IdentityDbContext<ApplicationUser>` |
-| **Migrations** | One SQL Server migration, `InitialSqlServer` in `Data/Migrations/` (Identity tables + all domain and directory tables, see §7) |
+| **Migrations** | Two SQL Server migrations in `Data/Migrations/`: `InitialSqlServer` (Identity tables + all domain and directory tables) and `AddUploadedFiles` (D-43), see §7 |
+| **Resilience** | `EnableRetryOnFailure` (6 retries, up to 30 s) so transient Azure SQL errors, such as a paused serverless database resuming, are retried. Code that opens its own transaction runs it through `Database.CreateExecutionStrategy()` |
 
 ---
 

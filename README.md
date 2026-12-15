@@ -45,7 +45,7 @@ See **[docs/screenshots/README.md](docs/screenshots/README.md)** for the complet
 | Backend | C# / ASP.NET Core MVC (`.NET 11`) |
 | Frontend | Razor Views, Bootstrap 5, CSS design tokens (light/dark mode), vanilla JavaScript, Three.js (progressive 3D landing hero) |
 | Maps & Location | Leaflet.js + OpenStreetMap tiles (optional Google Maps + Places hospital search via `Maps:GoogleApiKey`), Browser Geolocation API |
-| Database & ORM | Microsoft SQL Server (SQL Server LocalDB for development), Entity Framework Core (Code-First with Migrations, `Microsoft.EntityFrameworkCore.SqlServer`) |
+| Database & ORM | Microsoft SQL Server (SQL Server LocalDB for development, Azure SQL Database in production), Entity Framework Core (Code-First with Migrations, `Microsoft.EntityFrameworkCore.SqlServer`) |
 | Authentication | ASP.NET Core Identity (`User` and `Admin` roles) |
 | File Storage | SQL Server `UploadedFiles` table (admin/owner-only access, D-43) |
 | Testing | NUnit (`Dugtong.Tests/`, in-memory SQLite + test web host) |

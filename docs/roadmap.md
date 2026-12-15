@@ -10,7 +10,7 @@ All feature milestones (01-10) are merged to `main` with 543 automated tests, QA
 
 ### 01 · Project Initialization and Setup ✅
 - ✅ ASP.NET Core MVC project with Individual Accounts (Identity)
-- ✅ Local database (SQL Server LocalDB; PostgreSQL briefly for the Render preview, back to SQL Server since D-41)
+- ✅ Local database (SQL Server LocalDB; PostgreSQL briefly for the Render preview, back to SQL Server since D-41; Azure SQL Database in production since D-44)
 - ✅ Git + GitHub repo
 - ✅ `AGENTS.md`, `README.md`, `/docs` (Revision 2; refreshed to match the code in #49)
 - ✅ `App_Data/uploads/` is in `.gitignore`
@@ -75,11 +75,11 @@ All feature milestones (01-10) are merged to `main` with 543 automated tests, QA
 - Bootstrap polish, badges, empty states, alerts, disclaimer
 - Full manual checklist + responsive check
 - **Done when:** the acceptance script passes on a fresh DB
-- **Status:** Done. The acceptance script passed on a fresh SQL Server LocalDB (#57), before the move to PostgreSQL. The suite now has 796 automated tests (as of 2026-12-14).
+- **Status:** Done. The acceptance script passed on a fresh SQL Server LocalDB (#57), before the move to PostgreSQL. The suite now has 800 automated tests (as of 2026-12-15).
 
 ### 11 · Documentation and Deployment 🟡 (deployment optional)
 - ✅ Update docs to match the code, add screenshots (fake data) (#49)
-- 🟡 Deployment (#58): needs a SQL Server / Azure SQL database (the earlier Render PostgreSQL preview no longer matches the code), persistent storage for uploads and data-protection keys, a first admin and blood bank listings ([deployment.md](deployment.md))
+- 🟡 Deployment (#58): Render web service + Azure SQL Database (free offer, D-44); uploads are in the database (D-43). Still to do on the live site: a first admin and blood bank listings. Data-protection keys live on Render's temporary disk (no `DataProtection:KeyPath` set), so sign-ins end on each restart ([deployment.md](deployment.md))
 - ✅ Presentation (include the RA 10173 privacy notes) and release v1.0.0 (#50)
 
 ---
