@@ -30,7 +30,7 @@ In the Render dashboard open **dugtong → Environment**:
 3. Add `Seed__AdminPassword` if you want the `admin@dugtong.test` account (see below).
 4. **Save, rebuild, and deploy.**
 
-On startup the app applies the EF Core migrations (`InitialSqlServer`) to the empty database, so no manual SQL is needed. Transient errors (including the one Azure returns while a paused database resumes) are retried by EF Core's `EnableRetryOnFailure`. To apply the schema yourself instead, run `dotnet ef database update --connection "<connection string>"`, or `dotnet ef migrations script --idempotent -o dugtong.sql` and run the script in SSMS.
+On startup the app applies the EF Core migrations (`InitialSqlServer`, `AddUploadedFiles`) to the empty database, so no manual SQL is needed. Transient errors (including the one Azure returns while a paused database resumes) are retried by EF Core's `EnableRetryOnFailure`. To apply the schema yourself instead, run `dotnet ef database update --connection "<connection string>"`, or `dotnet ef migrations script --idempotent -o dugtong.sql` and run the script in SSMS.
 
 ### Other SQL Server hosts
 

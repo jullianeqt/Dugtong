@@ -353,7 +353,7 @@ Same as Revision 1: owner/Admin check, `Accepted → Completed`, and an `INSERT 
 | **Location** | Captured only on button click. Server checks Metro Manila bounds. Stored to 5 decimals. Pre-accept lists never include coordinates. |
 | **Validation** | DataAnnotations on ViewModels + service checks. Client-side validation via `_ValidationScriptsPartial`. |
 | **CSRF** | Global `AutoValidateAntiforgeryTokenAttribute`. JS location posts submit a form with the token. |
-| **Transactions** | Registration (user + profile + verification + docs) and completion (response + history) use `BeginTransactionAsync`. |
+| **Transactions** | Registration (user + profile + verification + docs) uses `BeginTransactionAsync` inside `Database.CreateExecutionStrategy()`, as the SQL Server retry policy requires. Completion (response + history + request) is one `SaveChangesAsync`, which is a single transaction. |
 | **Time** | `TimeProvider`. All timestamps, including request deadlines and `CreatedAt`, are **UTC** (`GetUtcNow()`) and displayed in Manila time as "(PH time)" by `DisplayFormat`. The request form takes Manila time and `ManilaTime` converts it. The donor cooldown and `DonationHistory.DonationDate` use the Manila calendar date. |
 | **Feedback** | TempData alerts in `_Layout`. |
 | **Disclaimer** | `_DisclaimerFooter.cshtml` partial in `_Layout`. |
@@ -371,7 +371,7 @@ Same as Revision 1: owner/Admin check, `Accepted → Completed`, and an `INSERT 
 
 ## 9. Deployment
 
-Development runs on **Visual Studio + SQL Server LocalDB**. A deployment (Milestone 11) needs a reachable SQL Server. Uploads are in the database (D-43), so no persistent disk is needed for them (data-protection keys still are, or a move to Blob Storage, which would be a later decision).
+Development runs on **Visual Studio + SQL Server LocalDB**. Production runs the Docker web service on Render with an **Azure SQL Database** (free serverless offer, D-44), connected through `ConnectionStrings__DefaultConnection`; EF Core retries transient errors such as the database resuming from auto-pause. See [deployment.md](deployment.md). Uploads are in the database (D-43), so no persistent disk is needed for them (data-protection keys still are, or a move to Blob Storage, which would be a later decision).
 
 ## 10. Design decisions
 

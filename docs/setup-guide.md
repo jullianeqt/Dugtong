@@ -50,7 +50,7 @@ On a fresh clone, restore packages first (otherwise `dotnet ef` fails with NETSD
 dotnet restore
 ```
 
-Create or update the database. The migration (`InitialSqlServer`) creates an empty blood bank directory; in Development the seed adds the few listings its demo requests use. Add more at `/Admin/BloodBanks`:
+Create or update the database. The migrations (`InitialSqlServer`, `AddUploadedFiles`) create an empty blood bank directory; in Development the seed adds the few listings its demo requests use. Add more at `/Admin/BloodBanks`:
 
 ```powershell
 dotnet ef database update
