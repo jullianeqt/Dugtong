@@ -363,6 +363,8 @@ Same as Revision 1: owner/Admin check, `Accepted → Completed`, and an `INSERT 
 | Setting | Where | Value |
 |---|---|---|
 | Connection string | `appsettings.json` → `ConnectionStrings:DefaultConnection` (override with User Secrets or env `ConnectionStrings__DefaultConnection`) | `Server=(localdb)\MSSQLLocalDB;Database=DugtongDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True` |
+| Data Protection keys | `DataProtectionKeys` table by default (D-45); `DataProtection:KeyPath` stores them in a folder instead | unset |
+| Starter blood banks | `Seed:StarterBloodBanks` (env `Seed__StarterBloodBanks`) | unset; `true` in `render.yaml` |
 | Upload root | `appsettings.json` → `Storage:UploadRoot` | `App_Data/uploads` |
 | Max upload | `Storage:MaxFileBytes` | `5242880` |
 | Seed admin password | User Secrets `Seed:AdminPassword` | Fake, dev only. No fallback: seeding is skipped if unset |
@@ -371,7 +373,7 @@ Same as Revision 1: owner/Admin check, `Accepted → Completed`, and an `INSERT 
 
 ## 9. Deployment
 
-Development runs on **Visual Studio + SQL Server LocalDB**. Production runs the Docker web service on Render with an **Azure SQL Database** (free serverless offer, D-44), connected through `ConnectionStrings__DefaultConnection`; EF Core retries transient errors such as the database resuming from auto-pause. See [deployment.md](deployment.md). Uploads are in the database (D-43), so no persistent disk is needed for them (data-protection keys still are, or a move to Blob Storage, which would be a later decision).
+Development runs on **Visual Studio + SQL Server LocalDB**. Production runs the Docker web service on Render with an **Azure SQL Database** (free serverless offer, D-44), connected through `ConnectionStrings__DefaultConnection`; EF Core retries transient errors such as the database resuming from auto-pause. See [deployment.md](deployment.md). Uploads (D-43) and Data Protection keys (D-45) are in the database, so the web service needs no persistent disk.
 
 ## 10. Design decisions
 

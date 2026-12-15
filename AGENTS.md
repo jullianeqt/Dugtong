@@ -11,6 +11,8 @@
 > **Revision 6 (2026-12-15):** verification uploads are stored in the database (`UploadedFiles` table), not on disk, so they survive restarts on hosts with a temporary disk. See D-43 in [`docs/decisions.md`](docs/decisions.md).
 >
 > **Revision 7 (2026-12-15):** production uses an **Azure SQL Database** (free serverless offer) with the Render web service. EF Core retries transient errors; code that opens its own transaction must use `Database.CreateExecutionStrategy()`. See D-44 in [`docs/decisions.md`](docs/decisions.md).
+>
+> **Revision 8 (2026-12-15):** Data Protection keys are stored in the database (`DataProtectionKeys`), so sign-ins survive restarts. `Seed:StarterBloodBanks=true` fills an empty blood bank directory with curated listings on startup. See D-45 in [`docs/decisions.md`](docs/decisions.md).
 
 ---
 

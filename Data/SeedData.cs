@@ -12,6 +12,7 @@ namespace Dugtong.Data;
 
 /// <summary>
 /// Idempotent startup seeding: the Identity roles, the admin account (when a password is configured),
+/// the starter blood bank directory (when <c>Seed:StarterBloodBanks</c> is on and the directory is empty),
 /// and (Development only) the demo data.
 /// </summary>
 public static class SeedData
@@ -24,6 +25,12 @@ public static class SeedData
     /// <c>Seed__AdminPassword</c> environment variable on Render. Used only when the account is first created.
     /// </summary>
     public const string AdminPasswordKey = "Seed:AdminPassword";
+
+    /// <summary>
+    /// Configuration key (<c>Seed__StarterBloodBanks=true</c> on Render): when the blood bank directory is
+    /// empty, fill it with the curated Metro Manila listings. Admins edit them like any other listing.
+    /// </summary>
+    public const string StarterBloodBanksKey = "Seed:StarterBloodBanks";
 
     /// <summary>Configuration key (User Secrets) holding the shared password of every demo account.</summary>
     public const string DemoPasswordKey = "Seed:DemoPassword";
@@ -48,6 +55,19 @@ public static class SeedData
                 sp.GetRequiredService<UserManager<ApplicationUser>>(),
                 config[AdminPasswordKey],
                 logger);
+        }
+        else if (!env.IsEnvironment("Testing") && !await HasAdminAsync(sp.GetRequiredService<UserManager<ApplicationUser>>()))
+        {
+            logger.LogWarning("No admin account exists. Set {Key} (environment variable Seed__AdminPassword) to create {Email}.",
+                AdminPasswordKey, DevAdminEmail);
+        }
+
+        if (!env.IsEnvironment("Testing") && config.GetValue<bool>(StarterBloodBanksKey))
+        {
+            var added = await DemoBloodBankPins.EnsureStarterDirectoryAsync(
+                sp.GetRequiredService<ApplicationDbContext>(), (sp.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow().UtcDateTime);
+            if (added > 0)
+                logger.LogInformation("Added {Count} starter blood bank listings to the empty directory.", added);
         }
 
         if (env.IsDevelopment())
@@ -470,6 +490,9 @@ public static class SeedData
             UploadedAt = uploadedAt,
         };
     }
+
+    private static async Task<bool> HasAdminAsync(UserManager<ApplicationUser> users) =>
+        (await users.GetUsersInRoleAsync(Roles.Admin)).Count > 0;
 
     public static async Task EnsureRolesAsync(RoleManager<IdentityRole> roleManager)
     {

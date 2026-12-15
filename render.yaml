@@ -20,3 +20,7 @@ services:
       # Password for the seeded admin (admin@dugtong.test). Read only when the account is first created.
       - key: Seed__AdminPassword
         sync: false
+      # Fill the empty blood bank directory with the curated Metro Manila listings on startup.
+      # Does nothing once the directory has any listing, so admin edits and deletions stay.
+      - key: Seed__StarterBloodBanks
+        value: "true"

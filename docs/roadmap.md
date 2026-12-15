@@ -75,11 +75,11 @@ All feature milestones (01-10) are merged to `main` with 543 automated tests, QA
 - Bootstrap polish, badges, empty states, alerts, disclaimer
 - Full manual checklist + responsive check
 - **Done when:** the acceptance script passes on a fresh DB
-- **Status:** Done. The acceptance script passed on a fresh SQL Server LocalDB (#57), before the move to PostgreSQL. The suite now has 800 automated tests (as of 2026-12-15).
+- **Status:** Done. The acceptance script passed on a fresh SQL Server LocalDB (#57), before the move to PostgreSQL. The suite now has 806 automated tests (as of 2026-12-15).
 
 ### 11 · Documentation and Deployment 🟡 (deployment optional)
 - ✅ Update docs to match the code, add screenshots (fake data) (#49)
-- 🟡 Deployment (#58): Render web service + Azure SQL Database (free offer, D-44); uploads are in the database (D-43). Still to do on the live site: a first admin and blood bank listings. Data-protection keys live on Render's temporary disk (no `DataProtection:KeyPath` set), so sign-ins end on each restart ([deployment.md](deployment.md))
+- 🟡 Deployment (#58): Render web service + Azure SQL Database (free offer, D-44). Uploads (D-43) and sign-in keys (D-45) are in the database, and startup fills the empty blood bank directory with curated listings. Still to do on the live site: set `Seed__AdminPassword` in the Render dashboard to create the first admin ([deployment.md](deployment.md))
 - ✅ Presentation (include the RA 10173 privacy notes) and release v1.0.0 (#50)
 
 ---
