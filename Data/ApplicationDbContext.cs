@@ -1,11 +1,12 @@
 ﻿using Dugtong.Models;
 using Dugtong.Models.Enums;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dugtong.Data
 {
-    public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<ApplicationUser>(options)
+    public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<ApplicationUser>(options), IDataProtectionKeyContext
     {
         public DbSet<DonorProfile> DonorProfiles => Set<DonorProfile>();
         public DbSet<AccountVerification> AccountVerifications => Set<AccountVerification>();
@@ -17,6 +18,9 @@ namespace Dugtong.Data
         public DbSet<BloodBank> BloodBanks => Set<BloodBank>();
         public DbSet<BloodDrive> BloodDrives => Set<BloodDrive>();
         public DbSet<Story> Stories => Set<Story>();
+
+        /// <summary>ASP.NET Core Data Protection keys (sign-in cookies, antiforgery), kept here so they survive restarts.</summary>
+        public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
         protected override void OnModelCreating(ModelBuilder b)
         {

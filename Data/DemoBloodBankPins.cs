@@ -3,7 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Dugtong.Data;
 
-/// <summary>Development-only enrichment/removal of the original, unchanged blood-bank seed rows.</summary>
+/// <summary>
+/// Curated Metro Manila blood bank listings: the Development demo rows, their enrichment/removal, and the
+/// opt-in starter directory for a new deployment (<c>Seed:StarterBloodBanks</c>).
+/// </summary>
 internal static class DemoBloodBankPins
 {
     private static readonly DateTime ImportedAt = new(2026, 12, 12, 6, 26, 39, DateTimeKind.Utc);
@@ -64,6 +67,19 @@ internal static class DemoBloodBankPins
             });
         }
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Fills an <b>empty</b> directory with the curated listings, so a new deployment has blood banks to
+    /// choose from. Does nothing once the directory holds any row, so an admin's edits and deletions stay.
+    /// Returns the number of listings added.
+    /// </summary>
+    public static async Task<int> EnsureStarterDirectoryAsync(ApplicationDbContext db, DateTime utcNow)
+    {
+        if (await db.BloodBanks.AnyAsync())
+            return 0;
+        await EnsureListingsAsync(db, Pins.Select(p => p.Name), utcNow);
+        return Pins.Length;
     }
 
     public static async Task ReconcileAsync(ApplicationDbContext db)

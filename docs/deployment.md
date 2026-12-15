@@ -38,7 +38,7 @@ Any SQL Server the web service can reach works the same way: set `ConnectionStri
 
 ## After the first deploy
 
-Outside Development the app creates the `User` and `Admin` roles, and the `admin@dugtong.test` account only if `Seed__AdminPassword` is set. It creates **no demo data or blood banks** (`SeedData` seeds those in Development only, and the migration inserts no blood banks). Until you do the steps below, nobody can be verified and no request can be posted.
+Outside Development the app creates the `User` and `Admin` roles, the `admin@dugtong.test` account only if `Seed__AdminPassword` is set (otherwise the log warns "No admin account exists"), and the starter blood bank directory if `Seed__StarterBloodBanks` is `true` (set in `render.yaml`). It creates **no demo data**. Until there is an admin, nobody can be verified and no request can be posted.
 
 1. **Create the first admin.** The quickest way: in the host's environment settings (Render: **dugtong → Environment**) add `Seed__AdminPassword` with a strong password (uppercase, lowercase, number and symbol, at least 6 characters), save, and let the service redeploy. On startup the app creates **`admin@dugtong.test`** with that password (the log shows "Created the admin account"). Sign in with it. The setting is read only when the account is first created: changing it later does not change the password (use **Manage account → Password** instead), and removing it does not delete the account.
 
@@ -53,11 +53,11 @@ Outside Development the app creates the `User` and `Admin` roles, and the `admin
    ```
 
    Sign out and back in so the new role is in your cookie. `/Dashboard` now opens `/Admin`.
-2. **Add blood banks.** Go to `/Admin/BloodBanks` and add the Metro Manila blood banks requesters can choose. Blood requests require one (rule 17).
+2. **Check the blood banks.** With `Seed__StarterBloodBanks=true` (the Blueprint sets it), the first startup fills the empty directory with 11 curated Metro Manila blood banks and hospitals (Philippine Red Cross, Philippine Blood Center, PGH, NKTI, St. Luke's QC, UERM, Makati Medical Center, The Medical City), each with an address, hours and a map pin (the log shows "Added 11 starter blood bank listings"). It never runs again once the directory has any listing, so your edits and deletions stay. Open `/Admin/BloodBanks`, confirm the hours and add phone numbers before relying on them. Without the setting, add listings there yourself. Blood requests require one (rule 17).
 3. Optionally add blood drives (`/Admin/BloodDrives`) and stories (`/Admin/Stories`).
 
 ## Free preview limits
 
-The Blueprint uses free instances to avoid charges. Free web service filesystems are ephemeral. Verification documents are stored in the database (D-43), so they survive restarts, but data-protection keys do not: everyone is signed out after a restart. Documents uploaded before D-43 were lost with the old disk; ask those users to resubmit. Use fictional demo data only. Persist data-protection keys and configure backups before collecting real account data.
+The Blueprint uses free instances to avoid charges. Free web service filesystems are ephemeral. Verification documents (D-43) and the Data Protection keys behind sign-in cookies and antiforgery tokens (D-45) are stored in the database, so both survive restarts and redeploys. Documents uploaded before D-43 were lost with the old disk; ask those users to resubmit. The keys are not encrypted inside the database, so keep the database firewall and credentials private. Configure backups before collecting real account data.
 
 The app has no separate image-upload feature added for this deployment. Existing account-verification document upload flows are part of the current app.

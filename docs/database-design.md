@@ -6,7 +6,7 @@
 | **Database** | Name set by `ConnectionStrings:DefaultConnection` (default `DugtongDb` on `(localdb)\MSSQLLocalDB`). In production set `ConnectionStrings__DefaultConnection` (the Azure SQL connection string) as an environment variable |
 | **Approach** | EF Core Code-First + Migrations |
 | **Context** | `Dugtong.Data.ApplicationDbContext : IdentityDbContext<ApplicationUser>` |
-| **Migrations** | Two SQL Server migrations in `Data/Migrations/`: `InitialSqlServer` (Identity tables + all domain and directory tables) and `AddUploadedFiles` (D-43), see §7 |
+| **Migrations** | Three SQL Server migrations in `Data/Migrations/`: `InitialSqlServer` (Identity tables + all domain and directory tables), `AddUploadedFiles` (D-43) and `AddDataProtectionKeys` (D-45), see §7 |
 | **Resilience** | `EnableRetryOnFailure` (6 retries, up to 30 s) so transient Azure SQL errors, such as a paused serverless database resuming, are retried. Code that opens its own transaction runs it through `Database.CreateExecutionStrategy()` |
 
 ---
@@ -218,6 +218,10 @@ On **approve**, the service copies `DeclaredBloodType` → `DonorProfile.BloodTy
 | `CreatedAt` | `datetime2` | **UTC** |
 
 Kept apart from `VerificationDocuments` so loading documents never loads the file bytes.
+
+### 3.4b `DataProtectionKeys` (D-45)
+
+ASP.NET Core's own table (`Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`): `Id` (PK), `FriendlyName`, `Xml`. It holds the keys that protect sign-in cookies and antiforgery tokens, written by the framework, never by app code. No foreign keys.
 
 ### 3.5 `BloodRequests`
 | Column | Type | Rules |
@@ -440,7 +444,7 @@ dotnet ef migrations add <Name>                # when the model changes (Add-Mig
 dotnet ef database drop --force                # dev only: start over
 ```
 
-Migrations live in `Data/Migrations/`. `InitialSqlServer` creates the Identity tables, the `ApplicationUser` columns on `AspNetUsers`, the domain tables, indexes, the `CK_BloodRequest_Units` check, `Restrict` FKs, the request removal columns, the `BloodRequests.BloodBankId` link and the `BloodBanks`, `BloodDrives` and `Stories` tables. `AddUploadedFiles` adds the `UploadedFiles` table (D-43). Outside Development the app applies pending migrations on startup.
+Migrations live in `Data/Migrations/`. `InitialSqlServer` creates the Identity tables, the `ApplicationUser` columns on `AspNetUsers`, the domain tables, indexes, the `CK_BloodRequest_Units` check, `Restrict` FKs, the request removal columns, the `BloodRequests.BloodBankId` link and the `BloodBanks`, `BloodDrives` and `Stories` tables. `AddUploadedFiles` adds the `UploadedFiles` table (D-43). `AddDataProtectionKeys` adds the `DataProtectionKeys` table (D-45). Outside Development the app applies pending migrations on startup.
 
 Rules: never edit pushed migrations, commit the migration and snapshot together, and use PascalCase names.
 
@@ -460,4 +464,4 @@ Rules: never edit pushed migrations, commit the migration and snapshot together,
 
 Seeding runs only in the Development environment. See [setup-guide.md](setup-guide.md) for the account list.
 
-**Blood banks.** `InitialSqlServer` inserts **no** blood banks, so a new production database starts with an empty directory. An admin adds listings at `/Admin/BloodBanks`. Blood requests need at least one listing (rule 17). In Development, `DemoBloodBankPins.EnsureListingsAsync` adds the six listings the demo requests use when they are missing.
+**Blood banks.** `InitialSqlServer` inserts **no** blood banks, so a new production database starts with an empty directory. With `Seed:StarterBloodBanks` set to `true` (Render: `Seed__StarterBloodBanks`), startup fills an **empty** directory with the 11 curated listings in `DemoBloodBankPins` (public facilities, not personal data) and never touches it again once any listing exists. Otherwise an admin adds listings at `/Admin/BloodBanks`. Blood requests need at least one listing (rule 17). In Development, `DemoBloodBankPins.EnsureListingsAsync` adds the six listings the demo requests use when they are missing.

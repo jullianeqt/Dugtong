@@ -23,9 +23,17 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     // its own transaction must run it through Database.CreateExecutionStrategy() (see Register).
     options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(
         maxRetryCount: 6, maxRetryDelay: TimeSpan.FromSeconds(30), errorNumbersToAdd: null)));
+// Keep the Data Protection keys (sign-in cookies, antiforgery tokens) in the database so sign-ins survive
+// restarts and redeploys on hosts with a temporary disk (Render). DataProtection:KeyPath overrides this
+// with a folder, e.g. for IIS.
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("Dugtong");
 if (builder.Configuration["DataProtection:KeyPath"] is { Length: > 0 } keyPath)
 {
-    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyPath));
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
+}
+else
+{
+    dataProtection.PersistKeysToDbContext<ApplicationDbContext>();
 }
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection("Storage"));
