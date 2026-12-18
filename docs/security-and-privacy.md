@@ -100,7 +100,8 @@ var accepted = await _db.DonationResponses
 | Risk | Mitigation |
 |---|---|
 | Broken access control | Matrix §2, ownership in queries, 404 for others, integration tests |
-| CSRF | Global `AutoValidateAntiforgeryTokenAttribute`. JS location posts go through a form with the token. |
+| CSRF | Global `AutoValidateAntiforgeryTokenAttribute`. Sensitive actions (mode switch, verification resubmit/attach, all admin POSTs) also carry `[ValidateAntiForgeryToken]`. JS location posts go through a form with the token. |
+| Duplicate form submission | **Post/Redirect/Get (PRG).** Every successful POST ends with `RedirectToAction` (or a local `returnUrl` redirect), and status messages ride on `TempData`, so a browser refresh never resubmits the form. Failed validation returns the same view with `ModelState` errors. |
 | XSS | Razor encoding. No `Html.Raw` on user input. |
 | SQL injection | EF LINQ only |
 | Brute force | Identity lockout (5 attempts) |
