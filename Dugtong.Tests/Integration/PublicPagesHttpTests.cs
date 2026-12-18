@@ -139,13 +139,13 @@ public sealed class PublicPagesHttpTests
     }
 
     [Test]
-    public async Task Help_WithoutSupportEmail_PointsToTheAdministrator()
+    public async Task Help_WithoutSupportEmail_LinksToTheDefaultTeamInbox()
     {
         var html = await factory.NewClient().GetStringAsync("/Home/Help");
 
         Assert.That(html, Does.Contain("id=\"myths\""));
         Assert.That(html, Does.Contain("id=\"contact\""));
-        Assert.That(html, Does.Contain("Contact your DUG+ONG administrator"));
+        Assert.That(html, Does.Contain("https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=dugtongph%40gmail.com"));
         Assert.That(html, Does.Not.Contain("mailto:"));
     }
 
